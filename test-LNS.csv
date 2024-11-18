@@ -1,0 +1,5 @@
+number of agents,runtime,solution cost,initial solution cost,lower bound,sum of distance,iterations,group size,runtime of initial solution,restart times,area under curve,LL expanded nodes,LL generated,LL reopened,LL runs,preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size
+100,120.004,51614,52054,51612,51612,799,32,0.305158,0,527.174,22461330,47279169,7559,25624,6.55499,LNS(PP;PP),NewCity_572-1.scen,1,2,32
+100,120,4286,4834,4278,4278,38265,32,0.00729576,0,1009.67,74033588,193491141,608725,1201250,0.0524,LNS(PP;PP),random-64-64-10-random-1.scen,1,1,32
+100,120,4286,4834,4278,4278,35065,32,0.00770989,0,1012.66,67844360,177319317,557535,1100823,0.0618627,LNS(PP;PP),random-64-64-10-random-1.scen,1,1,32
+100,120,4292,4834,4278,4278,182390,2,0.00791689,0,1712.68,27292197,69352181,215,364878,0.0538236,LNS(PP;PP),random-64-64-10-random-1.scen,1,0,2
