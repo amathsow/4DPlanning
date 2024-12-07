@@ -1,5 +1,4 @@
 #include "LNS.h"
-#include "ECBS.h"
 #include <queue>
 
 LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_name, const string & replan_algo_name,
@@ -50,6 +49,7 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
     }
 
     int N = instance.getDefaultNumberOfAgents();
+    cout << "number of agents = " << N << " agents" << endl;
     agents.reserve(N);
     for (int i = 0; i < N; i++)
         agents.emplace_back(instance, i, use_sipp);
@@ -168,11 +168,8 @@ bool LNS::run()
             neighbor.old_sum_of_costs += agents[neighbor.agents[i]].path.size() - 1;
         }
 
-        if (replan_algo_name == "EECBS")
-            succ = runEECBS();
-        else if (replan_algo_name == "CBS")
-            succ = runCBS();
-        else if (replan_algo_name == "PP")
+        
+        if (replan_algo_name == "PP")
             succ = runPP();
         else
         {
@@ -225,9 +222,8 @@ bool LNS::getInitialSolution()
     neighbor.old_sum_of_costs = MAX_COST;
     neighbor.sum_of_costs = 0;
     bool succ = false;
-    if (init_algo_name == "EECBS")
-        succ = runEECBS();
-    else if (init_algo_name == "PP")
+
+    if (init_algo_name == "PP")
         succ = runPP();
     else if (init_algo_name == "PIBT")
         succ = runPIBT();
@@ -235,8 +231,6 @@ bool LNS::getInitialSolution()
         succ = runPPS();
     else if (init_algo_name == "winPIBT")
         succ = runWinPIBT();
-    else if (init_algo_name == "CBS")
-        succ = runCBS();
     else
     {
         cerr <<  "Initial MAPF solver " << init_algo_name << " does not exist!" << endl;
@@ -255,124 +249,6 @@ bool LNS::getInitialSolution()
 
 }
 
-bool LNS::runEECBS()
-{
-    vector<SingleAgentSolver*> search_engines;
-    search_engines.reserve(neighbor.agents.size());
-    for (int i : neighbor.agents)
-    {
-        search_engines.push_back(agents[i].path_planner);
-    }
-
-    ECBS ecbs(search_engines, screen - 1, &path_table);
-    ecbs.setPrioritizeConflicts(true);
-    ecbs.setDisjointSplitting(false);
-    ecbs.setBypass(true);
-    ecbs.setRectangleReasoning(true);
-    ecbs.setCorridorReasoning(true);
-    ecbs.setHeuristicType(heuristics_type::WDG, heuristics_type::GLOBAL);
-    ecbs.setTargetReasoning(true);
-    ecbs.setMutexReasoning(false);
-    ecbs.setConflictSelectionRule(conflict_selection::EARLIEST);
-    ecbs.setNodeSelectionRule(node_selection::NODE_CONFLICTPAIRS);
-    ecbs.setSavingStats(false);
-    double w;
-    if (iteration_stats.empty())
-        w = 5; // initial run
-    else
-        w = 1.1; // replan
-    ecbs.setHighLevelSolver(high_level_solver_type::EES, w);
-    runtime = ((fsec)(Time::now() - start_time)).count();
-    double T = time_limit - runtime;
-    if (!iteration_stats.empty()) // replan
-        T = min(T, replan_time_limit);
-    bool succ = ecbs.solve(T, 0);
-    if (succ && ecbs.solution_cost < neighbor.old_sum_of_costs) // accept new paths
-    {
-        auto id = neighbor.agents.begin();
-        for (size_t i = 0; i < neighbor.agents.size(); i++)
-        {
-            agents[*id].path = *ecbs.paths[i];
-            path_table.insertPath(agents[*id].id, agents[*id].path);
-            ++id;
-        }
-        neighbor.sum_of_costs = ecbs.solution_cost;
-        if (sum_of_costs_lowerbound < 0)
-            sum_of_costs_lowerbound = ecbs.getLowerBound();
-    }
-    else // stick to old paths
-    {
-        if (!neighbor.old_paths.empty())
-        {
-            for (int id : neighbor.agents)
-            {
-                path_table.insertPath(agents[id].id, agents[id].path);
-            }
-            neighbor.sum_of_costs = neighbor.old_sum_of_costs;
-        }
-        if (!succ)
-            num_of_failures++;
-    }
-    return succ;
-}
-bool LNS::runCBS()
-{
-    if (screen >= 2)
-        cout << "old sum of costs = " << neighbor.old_sum_of_costs << endl;
-    vector<SingleAgentSolver*> search_engines;
-    search_engines.reserve(neighbor.agents.size());
-    for (int i : neighbor.agents)
-    {
-        search_engines.push_back(agents[i].path_planner);
-    }
-
-    CBS cbs(search_engines, screen - 1, &path_table);
-    cbs.setPrioritizeConflicts(true);
-    cbs.setDisjointSplitting(false);
-    cbs.setBypass(true);
-    cbs.setRectangleReasoning(true);
-    cbs.setCorridorReasoning(true);
-    cbs.setHeuristicType(heuristics_type::WDG, heuristics_type::ZERO);
-    cbs.setTargetReasoning(true);
-    cbs.setMutexReasoning(false);
-    cbs.setConflictSelectionRule(conflict_selection::EARLIEST);
-    cbs.setNodeSelectionRule(node_selection::NODE_CONFLICTPAIRS);
-    cbs.setSavingStats(false);
-    cbs.setHighLevelSolver(high_level_solver_type::ASTAR, 1);
-    runtime = ((fsec)(Time::now() - start_time)).count();
-    double T = time_limit - runtime; // time limit
-    if (!iteration_stats.empty()) // replan
-        T = min(T, replan_time_limit);
-    bool succ = cbs.solve(T, 0);
-    if (succ && cbs.solution_cost <= neighbor.old_sum_of_costs) // accept new paths
-    {
-        auto id = neighbor.agents.begin();
-        for (size_t i = 0; i < neighbor.agents.size(); i++)
-        {
-            agents[*id].path = *cbs.paths[i];
-            path_table.insertPath(agents[*id].id, agents[*id].path);
-            ++id;
-        }
-        neighbor.sum_of_costs = cbs.solution_cost;
-        if (sum_of_costs_lowerbound < 0)
-            sum_of_costs_lowerbound = cbs.getLowerBound();
-    }
-    else // stick to old paths
-    {
-        if (!neighbor.old_paths.empty())
-        {
-            for (int id : neighbor.agents)
-            {
-                path_table.insertPath(agents[id].id, agents[id].path);
-            }
-            neighbor.sum_of_costs = neighbor.old_sum_of_costs;
-
-        }
-        if (!succ)
-            num_of_failures++;
-    }
-    return succ;
-}
 bool LNS::runPP()
 {
     auto shuffled_agents = neighbor.agents;

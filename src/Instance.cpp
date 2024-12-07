@@ -7,40 +7,21 @@
 int RANDOM_WALK_STEPS = 100000;
 
 Instance::Instance(const string& map_fname, const string& agent_fname, 
-	int num_of_agents, int num_of_rows, int num_of_cols, int num_of_obstacles, int warehouse_width):
-	map_fname(map_fname), agent_fname(agent_fname), num_of_agents(num_of_agents)
+                   int num_of_agents, int num_of_rows, int num_of_cols, int num_of_depth, 
+                   int num_of_obstacles, int warehouse_width)
+    : map_fname(map_fname), agent_fname(agent_fname), 
+      num_of_agents(num_of_agents), num_of_rows(num_of_rows), 
+      num_of_cols(num_of_cols), num_of_depth(num_of_depth) 
 {
-	bool succ = loadMap();
-	if (!succ)
-	{
-		if (num_of_rows > 0 && num_of_cols > 0 && num_of_obstacles >= 0 && 
-			num_of_obstacles < num_of_rows * num_of_cols) // generate random grid
-		{
-			generateConnectedRandomGrid(num_of_rows, num_of_cols, num_of_obstacles);
-			saveMap();
-		}
-		else
-		{
-			cerr << "Map file " << map_fname << " not found." << endl;
-			exit(-1);
-		}
-	}
+    map_size = num_of_rows * num_of_cols * num_of_depth;
+    my_map.resize(map_size, false);
 
-	succ = loadAgents();
-	if (!succ)
-	{
-		if (num_of_agents > 0)
-		{
-			generateRandomAgents(warehouse_width);
-			saveNathan();
-		}
-		else
-		{
-			cerr << "Agent file " << agent_fname << " not found." << endl;
-			exit(-1);
-		}
-	}
-
+    if (!loadMap()) {
+        generateConnectedRandomGrid(num_of_rows, num_of_cols, num_of_depth, num_of_obstacles);
+    }
+    if (!loadAgents()) {
+        generateRandomAgents(warehouse_width);
+    }
 }
 
 
@@ -66,373 +47,463 @@ int Instance::randomWalk(int curr, int steps) const
 
 void Instance::generateRandomAgents(int warehouse_width)
 {
-	cout << "Generate " << num_of_agents << " random start and goal locations " << endl;
-	vector<bool> starts(map_size, false);
-	vector<bool> goals(map_size, false);
-	start_locations.resize(num_of_agents);
-	goal_locations.resize(num_of_agents);
+    cout << "Generate " << num_of_agents << " random start and goal locations " << endl;
+    vector<bool> starts(map_size, false);
+    vector<bool> goals(map_size, false);
+    start_locations.resize(num_of_agents);
+    goal_locations.resize(num_of_agents);
 
-	if (warehouse_width == 0)//Generate agents randomly
-	{
-		// Choose random start locations
-		int k = 0;
-		while ( k < num_of_agents)
-		{
-			int x = rand() % num_of_rows, y = rand() % num_of_cols;
-			int start = linearizeCoordinate(x, y);
-			if (my_map[start] || starts[start])
-				continue;
+    if (warehouse_width == 0) // Generate agents randomly
+    {
+        // Choose random start locations
+        int k = 0;
+        while (k < num_of_agents)
+        {
+            int x = rand() % num_of_rows;
+            int y = rand() % num_of_cols;
+            int z = rand() % num_of_depth;
+            int start = linearizeCoordinate(x, y, z);
+            if (my_map[start] || starts[start])
+                continue;
 
-			// find goal
-            x = rand() % num_of_rows;
-            y = rand() % num_of_cols;
-            int goal = linearizeCoordinate(x, y);
-            while (my_map[goal] || goals[goal])
-            {
+            // Find goal
+            do {
                 x = rand() % num_of_rows;
                 y = rand() % num_of_cols;
-                goal = linearizeCoordinate(x, y);
-            }
+                z = rand() % num_of_depth;
+            } while (my_map[linearizeCoordinate(x, y, z)] || goals[linearizeCoordinate(x, y, z)]);
+
+            int goal = linearizeCoordinate(x, y, z);
             if (!isConnected(start, goal))
                 continue;
 
-			// update start
+            // Update start and goal
             start_locations[k] = start;
             starts[start] = true;
-			//update goal
-			goal_locations[k] = goal;
-			goals[goal] = true;
 
-			k++;
-		}
-	}
-	else //Generate agents for warehouse scenario
-	{
-		// Choose random start locations
-		int k = 0;
-		while (k < num_of_agents)
-		{
-			int x = rand() % num_of_rows, y = rand() % warehouse_width;
-			if (k % 2 == 0)
-				y = num_of_cols - y - 1;
-			int start = linearizeCoordinate(x, y);
-			if (starts[start])
-				continue;
-			// update start
-			start_locations[k] = start;
-			starts[start] = true;
+            goal_locations[k] = goal;
+            goals[goal] = true;
 
-			k++;
-		}
-		// Choose random goal locations
-		k = 0;
-		while (k < num_of_agents)
-		{
-			int x = rand() % num_of_rows, y = rand() % warehouse_width;
-			if (k % 2 == 1)
-				y = num_of_cols - y - 1;
-			int goal = linearizeCoordinate(x, y);
-			if (goals[goal])
-				continue;
-			// update goal
-			goal_locations[k] = goal;
-			goals[goal] = true;
-			k++;
-		}
-	}
+            k++;
+        }
+    }
+    else // Generate agents for warehouse scenario
+    {
+        // Choose random start locations
+        int k = 0;
+        while (k < num_of_agents)
+        {
+            int x = rand() % num_of_rows;
+            int y = rand() % warehouse_width;
+            int z = rand() % num_of_depth;
+
+            if (k % 2 == 0)
+                y = num_of_cols - y - 1;
+
+            int start = linearizeCoordinate(x, y, z);
+            if (starts[start])
+                continue;
+
+            // Update start
+            start_locations[k] = start;
+            starts[start] = true;
+
+            k++;
+        }
+
+        // Choose random goal locations
+        k = 0;
+        while (k < num_of_agents)
+        {
+            int x = rand() % num_of_rows;
+            int y = rand() % warehouse_width;
+            int z = rand() % num_of_depth;
+
+            if (k % 2 == 1)
+                y = num_of_cols - y - 1;
+
+            int goal = linearizeCoordinate(x, y, z);
+            if (goals[goal])
+                continue;
+
+            // Update goal
+            goal_locations[k] = goal;
+            goals[goal] = true;
+
+            k++;
+        }
+    }
 }
+
 
 
 bool Instance::addObstacle(int obstacle)
 {
-	if (my_map[obstacle])
-		return false;
-	my_map[obstacle] = true;
-	int obstacle_x = getRowCoordinate(obstacle);
-	int obstacle_y = getColCoordinate(obstacle);
-	int x[4] = { obstacle_x, obstacle_x + 1, obstacle_x, obstacle_x - 1 };
-	int y[4] = { obstacle_y - 1, obstacle_y, obstacle_y + 1, obstacle_y };
-	int start = 0;
-	int goal = 1;
-	while (start < 3 && goal < 4)
-	{
-		if (x[start] < 0 || x[start] >= num_of_rows || y[start] < 0 || y[start] >= num_of_cols 
-			|| my_map[linearizeCoordinate(x[start], y[start])])
-			start++;
-		else if (goal <= start)
-			goal = start + 1;
-		else if (x[goal] < 0 || x[goal] >= num_of_rows || y[goal] < 0 || y[goal] >= num_of_cols 
-			|| my_map[linearizeCoordinate(x[goal], y[goal])])
-			goal++;
-		else if (isConnected(linearizeCoordinate(x[start], y[start]), linearizeCoordinate(x[goal], y[goal]))) // cannot find a path from start to goal 
-		{
-			start = goal;
-			goal++;
-		}
-		else
-		{
-			my_map[obstacle] = false;
-			return false;
-		}
-	}
-	return true;
+    if (my_map[obstacle])
+        return false;
+
+    my_map[obstacle] = true;
+
+    int obstacle_x = getRowCoordinate(obstacle);
+    int obstacle_y = getColCoordinate(obstacle);
+    int obstacle_z = getDepthCoordinate(obstacle);
+
+    // Define potential neighbor coordinates in 3D (6-neighborhood)
+    int dx[6] = { 0,  1,  0, -1,  0,  0 };
+    int dy[6] = {-1,  0,  1,  0,  0,  0 };
+    int dz[6] = { 0,  0,  0,  0,  1, -1 };
+
+    int start = -1, goal = -1;
+
+    // Identify two valid neighbors for connectivity testing
+    for (int i = 0; i < 6; i++)
+    {
+        int nx = obstacle_x + dx[i];
+        int ny = obstacle_y + dy[i];
+        int nz = obstacle_z + dz[i];
+
+        if (nx >= 0 && nx < num_of_rows &&
+            ny >= 0 && ny < num_of_cols &&
+            nz >= 0 && nz < num_of_depth)
+        {
+            int neighbor = linearizeCoordinate(nx, ny, nz);
+            if (!my_map[neighbor]) // Valid non-obstacle neighbor
+            {
+                if (start == -1)
+                    start = neighbor;
+                else if (goal == -1)
+                {
+                    goal = neighbor;
+                    break; // We have both start and goal neighbors
+                }
+            }
+        }
+    }
+
+    if (start == -1 || goal == -1 || !isConnected(start, goal))
+    {
+        my_map[obstacle] = false; // Revert obstacle placement
+        return false;
+    }
+
+    return true; // Obstacle added successfully
 }
+
 
 bool Instance::isConnected(int start, int goal)
 {
-	std::queue<int> open;
-	vector<bool> closed(map_size, false);
-	open.push(start);
-	closed[start] = true;
-	while (!open.empty())
-	{
-		int curr = open.front(); open.pop();
-		if (curr == goal)
-			return true;
-		for (int next : getNeighbors(curr))
-		{
-			if (closed[next])
-				continue;
-			open.push(next);
-			closed[next] = true;
-		}
-	}
-	return false;
+    std::queue<int> open;
+    vector<bool> closed(map_size, false);
+
+    open.push(start);
+    closed[start] = true;
+
+    while (!open.empty())
+    {
+        int curr = open.front();
+        open.pop();
+
+        if (curr == goal)
+            return true;
+
+        // Traverse all valid neighbors
+        for (int next : getNeighbors(curr))
+        {
+            if (closed[next])
+                continue;
+
+            open.push(next);
+            closed[next] = true;
+        }
+    }
+
+    return false;
 }
 
-void Instance::generateConnectedRandomGrid(int rows, int cols, int obstacles)
-{
-	cout << "Generate a " << rows << " x " << cols << " grid with " << obstacles << " obstacles. " << endl;
-	int i, j;
-	num_of_rows = rows + 2;
-	num_of_cols = cols + 2;
-	map_size = num_of_rows * num_of_cols;
-	my_map.resize(map_size, false);
-	// add padding
-	i = 0;
-	for (j = 0; j<num_of_cols; j++)
-		my_map[linearizeCoordinate(i, j)] = true;
-	i = num_of_rows - 1;
-	for (j = 0; j<num_of_cols; j++)
-		my_map[linearizeCoordinate(i, j)] = true;
-	j = 0;
-	for (i = 0; i<num_of_rows; i++)
-		my_map[linearizeCoordinate(i, j)] = true;
-	j = num_of_cols - 1;
-	for (i = 0; i<num_of_rows; i++)
-		my_map[linearizeCoordinate(i, j)] = true;
 
-	// add obstacles uniformly at random
-	i = 0;
-	while (i < obstacles)
-	{
-		int loc = rand() % map_size;
-		if (addObstacle(loc))
-		{
-			printMap();
-			i++;
-		}
-	}
+void Instance::generateConnectedRandomGrid(int rows, int cols, int depth, int obstacles) {
+    my_map.assign(rows * cols * depth, false);
+    int total_cells = rows * cols * depth;
+
+    // Randomly place obstacles while ensuring connectivity
+    int placed_obstacles = 0;
+    while (placed_obstacles < obstacles) {
+        int obstacle = rand() % total_cells;
+        if (!my_map[obstacle] && addObstacle(obstacle)) {
+            placed_obstacles++;
+        }
+    }
 }
 
 bool Instance::loadMap()
 {
-	using namespace boost;
-	using namespace std;
-	ifstream myfile(map_fname.c_str());
-	if (!myfile.is_open())
-		return false;
-	string line;
-	tokenizer< char_separator<char> >::iterator beg;
-	getline(myfile, line);
-	if (line[0] == 't') // Nathan's benchmark
-	{
-        nathan_benchmark = true;
-		char_separator<char> sep(" ");
-		getline(myfile, line);
-		tokenizer< char_separator<char> > tok(line, sep);
-		beg = tok.begin();
-		beg++;
-		num_of_rows = atoi((*beg).c_str()); // read number of rows
-		getline(myfile, line);
-		tokenizer< char_separator<char> > tok2(line, sep);
-		beg = tok2.begin();
-		beg++;
-		num_of_cols = atoi((*beg).c_str()); // read number of cols
-		getline(myfile, line); // skip "map"
-	}
-	else // my benchmark
-	{
-        nathan_benchmark = false;
-		char_separator<char> sep(",");
-		tokenizer< char_separator<char> > tok(line, sep);
-		beg = tok.begin();
-		num_of_rows = atoi((*beg).c_str()); // read number of rows
-		beg++;
-		num_of_cols = atoi((*beg).c_str()); // read number of cols
-	}
-	map_size = num_of_cols * num_of_rows;
-	my_map.resize(map_size, false);
-	// read map (and start/goal locations)
-	for (int i = 0; i < num_of_rows; i++) {
-		getline(myfile, line);
-		for (int j = 0; j < num_of_cols; j++) {
-			my_map[linearizeCoordinate(i, j)] = (line[j] != '.');
-		}
-	}
-	myfile.close();
+    using namespace boost;
+    using namespace std;
 
-	return true;
+    ifstream myfile(map_fname.c_str());
+    if (!myfile.is_open())
+        return false;
+
+    string line;
+    tokenizer<char_separator<char>>::iterator beg;
+
+    // Read the map dimensions and format
+    getline(myfile, line);
+    if (line[0] == 't') // Nathan's benchmark
+    {
+        nathan_benchmark = true;
+        char_separator<char> sep(" ");
+        getline(myfile, line);
+        tokenizer<char_separator<char>> tok(line, sep);
+        beg = tok.begin();
+        beg++;
+        num_of_rows = atoi((*beg).c_str()); // Read number of rows
+        getline(myfile, line);
+        tokenizer<char_separator<char>> tok2(line, sep);
+        beg = tok2.begin();
+        beg++;
+        num_of_cols = atoi((*beg).c_str()); // Read number of cols
+        getline(myfile, line);
+        tokenizer<char_separator<char>> tok3(line, sep);
+        beg = tok3.begin();
+        beg++;
+        num_of_depth = atoi((*beg).c_str()); // Read number of depth layers
+        getline(myfile, line); // Skip "map"
+    }
+    else // Custom benchmark
+    {
+        nathan_benchmark = false;
+        char_separator<char> sep(",");
+        tokenizer<char_separator<char>> tok(line, sep);
+        beg = tok.begin();
+        num_of_rows = atoi((*beg).c_str()); // Read number of rows
+        beg++;
+        num_of_cols = atoi((*beg).c_str()); // Read number of cols
+        beg++;
+        num_of_depth = atoi((*beg).c_str()); // Read number of depth layers
+    }
+
+    // Calculate total map size
+    map_size = num_of_cols * num_of_rows * num_of_depth;
+    my_map.resize(map_size, false);
+
+    // Read the map (and obstacles) for all layers
+    for (int z = 0; z < num_of_depth; z++)
+    {
+        for (int i = 0; i < num_of_rows; i++)
+        {
+            getline(myfile, line);
+            for (int j = 0; j < num_of_cols; j++)
+            {
+                // Determine if the current voxel is an obstacle
+                my_map[linearizeCoordinate(i, j, z)] = (line[j] != '.');
+            }
+        }
+    }
+
+    myfile.close();
+    return true;
 }
 
 
 void Instance::printMap() const
 {
-	for (int i = 0; i< num_of_rows; i++)
-	{
-		for (int j = 0; j < num_of_cols; j++)
-		{
-			if (this->my_map[linearizeCoordinate(i, j)])
-				cout << '@';
-			else
-				cout << '.';
-		}
-		cout << endl;
-	}
+    // Loop through each depth layer
+    for (int z = 0; z < num_of_depth; z++)
+    {
+        cout << "Layer " << z << ":" << endl;
+        
+        // Loop through each row
+        for (int i = 0; i < num_of_rows; i++)
+        {
+            // Loop through each column in the current layer
+            for (int j = 0; j < num_of_cols; j++)
+            {
+                // Print '@' if obstacle, otherwise print '.'
+                if (this->my_map[linearizeCoordinate(i, j, z)])
+                    cout << '@';
+                else
+                    cout << '.';
+            }
+            cout << endl;
+        }
+        cout << endl; // Print a blank line between layers for clarity
+    }
 }
+
 
 
 void Instance::saveMap() const
 {
-	ofstream myfile;
-	myfile.open(map_fname);
-	if (!myfile.is_open())
-	{
-		cout << "Fail to save the map to " << map_fname << endl;
-		return;
-	}
-	myfile << num_of_rows << "," << num_of_cols << endl;
-	for (int i = 0; i < num_of_rows; i++)
-	{
-		for (int j = 0; j < num_of_cols; j++)
-		{
-			if (my_map[linearizeCoordinate(i, j)])
-				myfile << "@";
-			else
-				myfile << ".";
-		}
-		myfile << endl;
-	}
-	myfile.close();
+    ofstream myfile;
+    myfile.open(map_fname);
+    if (!myfile.is_open())
+    {
+        cout << "Fail to save the map to " << map_fname << endl;
+        return;
+    }
+
+    // Save dimensions first: rows, columns, and depth (z)
+    myfile << num_of_rows << "," << num_of_cols << "," << num_of_depth << endl;
+
+    // Loop through each depth layer
+    for (int z = 0; z < num_of_depth; z++)
+    {
+        // For each layer, write rows and columns
+        for (int i = 0; i < num_of_rows; i++)
+        {
+            for (int j = 0; j < num_of_cols; j++)
+            {
+                // Save '@' if obstacle, otherwise save '.'
+                if (my_map[linearizeCoordinate(i, j, z)])
+                    myfile << "@";
+                else
+                    myfile << ".";
+            }
+            myfile << endl;
+        }
+        // Optionally, separate layers with a blank line or special marker
+        myfile << endl;  // Uncomment if you want a blank line between layers
+    }
+
+    myfile.close();
 }
+
 
 
 bool Instance::loadAgents()
 {
-	using namespace std;
-	using namespace boost;
+    using namespace std;
+    using namespace boost;
 
-	string line;
-	ifstream myfile (agent_fname.c_str());
-	if (!myfile.is_open()) 
-	return false;
+    string line;
+    ifstream myfile(agent_fname.c_str());
+    if (!myfile.is_open()) 
+        return false;
 
-	getline(myfile, line);
-	if (nathan_benchmark) // Nathan's benchmark
-	{
-		if (num_of_agents == 0)
-		{
-			cerr << "The number of agents should be larger than 0" << endl;
-			exit(-1);
-		}
-		start_locations.resize(num_of_agents);
-		goal_locations.resize(num_of_agents);
-		char_separator<char> sep("\t");
-		for (int i = 0; i < num_of_agents; i++)
-		{
-			getline(myfile, line);
-			if (line.empty())
+    getline(myfile, line);
+    if (nathan_benchmark) // Nathan's benchmark
+    {
+        if (num_of_agents == 0)
+        {
+            cerr << "The number of agents should be larger than 0" << endl;
+            exit(-1);
+        }
+        start_locations.resize(num_of_agents);
+        goal_locations.resize(num_of_agents);
+        char_separator<char> sep("\t");
+        for (int i = 0; i < num_of_agents; i++)
+        {
+            getline(myfile, line);
+            if (line.empty())
             {
-			    cerr << "Error! The instance has only " << i << " agents" << endl;
-			    exit(-1);
+                cerr << "Error! The instance has only " << i << " agents" << endl;
+                exit(-1);
             }
-			tokenizer< char_separator<char> > tok(line, sep);
-			tokenizer< char_separator<char> >::iterator beg = tok.begin();
-			beg++; // skip the first number
-			beg++; // skip the map name
-			beg++; // skip the columns
-			beg++; // skip the rows
-				   // read start [row,col] for agent i
-			int col = atoi((*beg).c_str());
-			beg++;
-			int row = atoi((*beg).c_str());
-			start_locations[i] = linearizeCoordinate(row, col);
-			// read goal [row,col] for agent i
-			beg++;
-			col = atoi((*beg).c_str());
-			beg++;
-			row = atoi((*beg).c_str());
-			goal_locations[i] = linearizeCoordinate(row, col);
-		}
-	}
-	else // My benchmark
-	{
-		char_separator<char> sep(",");
-		tokenizer< char_separator<char> > tok(line, sep);
-		tokenizer< char_separator<char> >::iterator beg = tok.begin();
-		num_of_agents = atoi((*beg).c_str());
-		start_locations.resize(num_of_agents);
-		goal_locations.resize(num_of_agents);
-		for (int i = 0; i<num_of_agents; i++)
-		{
-			getline(myfile, line);
-			tokenizer< char_separator<char> > col_tok(line, sep);
-			tokenizer< char_separator<char> >::iterator c_beg = col_tok.begin();
-			pair<int, int> curr_pair;
-			// read start [row,col] for agent i
-			int row = atoi((*c_beg).c_str());
-			c_beg++;
-			int col = atoi((*c_beg).c_str());
-			start_locations[i] = linearizeCoordinate(row, col);
-			// read goal [row,col] for agent i
-			c_beg++;
-			row = atoi((*c_beg).c_str());
-			c_beg++;
-			col = atoi((*c_beg).c_str());
-			goal_locations[i] = linearizeCoordinate(row, col);
-		}
-	}
-	myfile.close();
-	return true;
+            tokenizer< char_separator<char> > tok(line, sep);
+            tokenizer< char_separator<char> >::iterator beg = tok.begin();
+            beg++; // skip the first number (agent id)
+            beg++; // skip the map name
+            beg++; // skip the columns
+            beg++; // skip the rows
+            beg++; // skip the depth (if applicable)
 
+            // Read start [row, col, depth] for agent i
+            int col = atoi((*beg).c_str());
+            beg++;
+            int row = atoi((*beg).c_str());
+            beg++;
+            int depth = atoi((*beg).c_str()); // Depth for 3D grid
+            start_locations[i] = linearizeCoordinate(row, col, depth);
+
+            // Read goal [row, col, depth] for agent i
+            beg++;
+            col = atoi((*beg).c_str());
+            beg++;
+            row = atoi((*beg).c_str());
+            beg++;
+            depth = atoi((*beg).c_str()); // Depth for 3D grid
+            goal_locations[i] = linearizeCoordinate(row, col, depth);
+        }
+    }
+    else // My benchmark
+    {
+        char_separator<char> sep(",");
+        tokenizer< char_separator<char> > tok(line, sep);
+        tokenizer< char_separator<char> >::iterator beg = tok.begin();
+        num_of_agents = atoi((*beg).c_str());
+        start_locations.resize(num_of_agents);
+        goal_locations.resize(num_of_agents);
+
+        for (int i = 0; i < num_of_agents; i++)
+        {
+            getline(myfile, line);
+            tokenizer< char_separator<char> > col_tok(line, sep);
+            tokenizer< char_separator<char> >::iterator c_beg = col_tok.begin();
+            pair<int, int> curr_pair;
+
+            // Read start [row, col, depth] for agent i
+            int row = atoi((*c_beg).c_str());
+            c_beg++;
+            int col = atoi((*c_beg).c_str());
+            c_beg++;
+            int depth = atoi((*c_beg).c_str()); // Depth for 3D grid
+            start_locations[i] = linearizeCoordinate(row, col, depth);
+
+            // Read goal [row, col, depth] for agent i
+            c_beg++;
+            row = atoi((*c_beg).c_str());
+            c_beg++;
+            col = atoi((*c_beg).c_str());
+            c_beg++;
+            depth = atoi((*c_beg).c_str()); // Depth for 3D grid
+            goal_locations[i] = linearizeCoordinate(row, col, depth);
+        }
+    }
+
+    myfile.close();
+    return true;
 }
+
 
 
 void Instance::printAgents() const
 {
-  for (int i = 0; i < num_of_agents; i++) 
-  {
-    cout << "Agent" << i << " : S=(" << getRowCoordinate(start_locations[i]) << "," << getColCoordinate(start_locations[i]) 
-				<< ") ; G=(" << getRowCoordinate(goal_locations[i]) << "," << getColCoordinate(goal_locations[i]) << ")" << endl;
-  }
+    for (int i = 0; i < num_of_agents; i++) 
+    {
+        cout << "Agent" << i << " : S=(" 
+             << getRowCoordinate(start_locations[i]) << "," 
+             << getColCoordinate(start_locations[i]) << ","
+             << getDepthCoordinate(start_locations[i]) << ") ; G=("
+             << getRowCoordinate(goal_locations[i]) << ","
+             << getColCoordinate(goal_locations[i]) << ","
+             << getDepthCoordinate(goal_locations[i]) << ")" << endl;
+    }
 }
 
 
 void Instance::saveAgents() const
 {
-  ofstream myfile;
-  myfile.open(agent_fname);
-  if (!myfile.is_open())
-  {
-	  cout << "Fail to save the agents to " << agent_fname << endl;
-	  return;
-  }
-  myfile << num_of_agents << endl;
-  for (int i = 0; i < num_of_agents; i++)
-    myfile << getRowCoordinate(start_locations[i]) << "," << getColCoordinate(start_locations[i]) << ","
-           << getRowCoordinate(goal_locations[i]) << "," << getColCoordinate(goal_locations[i]) << "," << endl;
-  myfile.close();
+    ofstream myfile;
+    myfile.open(agent_fname);
+    if (!myfile.is_open())
+    {
+        cout << "Fail to save the agents to " << agent_fname << endl;
+        return;
+    }
+    myfile << num_of_agents << endl;
+    for (int i = 0; i < num_of_agents; i++)
+    {
+        myfile << getRowCoordinate(start_locations[i]) << ","
+               << getColCoordinate(start_locations[i]) << ","
+               << getDepthCoordinate(start_locations[i]) << ","
+               << getRowCoordinate(goal_locations[i]) << ","
+               << getColCoordinate(goal_locations[i]) << ","
+               << getDepthCoordinate(goal_locations[i]) << endl;
+    }
+    myfile.close();
 }
+
 
 void Instance::saveNathan() const
 {
@@ -445,23 +516,50 @@ void Instance::saveNathan() const
     }
     myfile << "version 1" << endl;
     for (int i = 0; i < num_of_agents; i++)
-        myfile << i<<"\t"<<map_fname<<"\t"<<this->num_of_cols<<"\t"<<this->num_of_rows<<"\t"
-                << getColCoordinate(start_locations[i]) << "\t" << getRowCoordinate(start_locations[i]) << "\t"
-                << getColCoordinate(goal_locations[i]) << "\t" << getRowCoordinate(goal_locations[i]) << "\t"  <<0<< endl;
+    {
+        myfile << i << "\t"
+               << map_fname << "\t"
+               << this->num_of_cols << "\t" 
+               << this->num_of_rows << "\t"
+               << getColCoordinate(start_locations[i]) << "\t"
+               << getRowCoordinate(start_locations[i]) << "\t"
+               << getDepthCoordinate(start_locations[i]) << "\t" // Add start depth
+               << getColCoordinate(goal_locations[i]) << "\t"
+               << getRowCoordinate(goal_locations[i]) << "\t"
+               << getDepthCoordinate(goal_locations[i]) << "\t" // Add goal depth
+               << 0 << endl;
+    }
     myfile.close();
 }
 
 
-list<int> Instance::getNeighbors(int curr) const
-{
-	list<int> neighbors;
-	int candidates[4] = {curr + 1, curr - 1, curr + num_of_cols, curr - num_of_cols};
-	for (int next : candidates)
-	{
-		if (validMove(curr, next))
-			neighbors.emplace_back(next);
-	}
-	return neighbors;
+
+
+list<int> Instance::getNeighbors(int curr) const {
+    list<int> neighbors;
+    int x, y, z;
+    tie(x, y, z) = getCoordinate(curr);
+
+    // Check all 6 possible neighbors in 3D
+    for (auto [dx, dy, dz] : {make_tuple(-1, 0, 0), make_tuple(1, 0, 0), 
+                              make_tuple(0, -1, 0), make_tuple(0, 1, 0), 
+                              make_tuple(0, 0, -1), make_tuple(0, 0, 1)}) 
+    {
+        int nx = x + dx;
+        int ny = y + dy;
+        int nz = z + dz;
+
+        if (nx >= 0 && nx < num_of_rows &&
+            ny >= 0 && ny < num_of_cols &&
+            nz >= 0 && nz < num_of_depth) 
+        {
+            int neighbor = linearizeCoordinate(nx, ny, nz);
+            if (!my_map[neighbor]) {
+                neighbors.push_back(neighbor);
+            }
+        }
+    }
+    return neighbors;
 }
 
 void Instance::savePaths(const string & file_name, const vector<Path*>& paths) const
@@ -475,14 +573,19 @@ void Instance::savePaths(const string & file_name, const vector<Path*>& paths) c
         for (const auto &state : (*paths[i]))
         {
             if (nathan_benchmark)
-                output << "(" << getColCoordinate(state.location) << "," << getRowCoordinate(state.location) << ")->";
+                output << "(" << getColCoordinate(state.location) << ","
+                       << getRowCoordinate(state.location) << ","
+                       << getDepthCoordinate(state.location) << ")->"; // Include depth (z)
             else
-                output << "(" << getRowCoordinate(state.location) << "," << getColCoordinate(state.location) << ")->";
+                output << "(" << getRowCoordinate(state.location) << ","
+                       << getColCoordinate(state.location) << ","
+                       << getDepthCoordinate(state.location) << ")->"; // Include depth (z)
         }
         output << endl;
     }
     output.close();
 }
+
 
 bool Instance::validateSolution(const vector<Path*>& paths, int sum_of_costs, int num_of_colliding_pairs) const
 {
@@ -530,19 +633,19 @@ bool Instance::validateSolution(const vector<Path*>& paths, int sum_of_costs, in
              " is different from that of the solution " << sum << endl;
         exit(-1);
     }
-    // check for colliions
+    // Check for collisions (vertex and edge in 3D)
     int collisions = 0;
     for (auto i = 0; i < start_locations.size(); i++)
     {
         for (auto j = i + 1; j < start_locations.size(); j++)
         {
             bool found_collision = false;
-            const auto a1 = paths[i]->size() <= paths[j]->size()? i : j;
-            const auto a2 = paths[i]->size() <= paths[j]->size()? j : i;
+            const auto a1 = paths[i]->size() <= paths[j]->size() ? i : j;
+            const auto a2 = paths[i]->size() <= paths[j]->size() ? j : i;
             int t = 1;
             for (; t < (int) paths[a1]->size(); t++)
             {
-                if (paths[a1]->at(t).location == paths[a2]->at(t).location) // vertex conflict
+                if (paths[a1]->at(t).location == paths[a2]->at(t).location) // vertex conflict (check x, y, z)
                 {
                     if (num_of_colliding_pairs == 0)
                     {
@@ -554,13 +657,13 @@ bool Instance::validateSolution(const vector<Path*>& paths, int sum_of_costs, in
                     found_collision = true;
                     break;
                 }
-                else if (paths[a1]->at(t).location == paths[a2]->at(t-1).location &&
-                        paths[a1]->at(t-1).location == paths[a2]->at(t).location) // edge conflict
+                else if (paths[a1]->at(t).location == paths[a2]->at(t - 1).location &&
+                         paths[a1]->at(t - 1).location == paths[a2]->at(t).location) // edge conflict (check x, y, z)
                 {
                     if (num_of_colliding_pairs == 0)
                     {
                         cerr << "Find an edge conflict between agents " << a1 << " and " << a2 <<
-                             " at edge (" << paths[a1]->at(t-1).location << "," << paths[a1]->at(t).location <<
+                             " at edge (" << paths[a1]->at(t - 1).location << "," << paths[a1]->at(t).location <<
                              ") at timestep " << t << endl;
                         exit(-1);
                     }
@@ -574,7 +677,7 @@ bool Instance::validateSolution(const vector<Path*>& paths, int sum_of_costs, in
                 auto target = paths[a1]->back().location;
                 for (; t < (int) paths[a2]->size(); t++)
                 {
-                    if (paths[a2]->at(t).location == target)  // target conflict
+                    if (paths[a2]->at(t).location == target)  // target conflict (check x, y, z)
                     {
                         if (num_of_colliding_pairs == 0)
                         {
