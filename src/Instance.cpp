@@ -22,6 +22,9 @@ Instance::Instance(const string& map_fname, const string& agent_fname,
     if (!loadAgents()) {
         generateRandomAgents(warehouse_width);
     }
+
+    printMap();
+
 }
 
 
@@ -248,58 +251,91 @@ bool Instance::loadMap()
     tokenizer<char_separator<char>>::iterator beg;
 
     // Read the map dimensions and format
-    getline(myfile, line);
-    if (line[0] == 't') // Nathan's benchmark
+    getline(myfile, line); // Read the first line of the file, which contains the header
+    istringstream iss(line); // Create a string stream to parse the line
+    
+    string fileFormat;
+    iss >> fileFormat; // Extract the first word (should be "voxel")
+
+    if (fileFormat == "voxel") // Check if the header starts with "voxel"
     {
-        nathan_benchmark = true;
-        char_separator<char> sep(" ");
-        getline(myfile, line);
-        tokenizer<char_separator<char>> tok(line, sep);
-        beg = tok.begin();
-        beg++;
-        num_of_rows = atoi((*beg).c_str()); // Read number of rows
-        getline(myfile, line);
-        tokenizer<char_separator<char>> tok2(line, sep);
-        beg = tok2.begin();
-        beg++;
-        num_of_cols = atoi((*beg).c_str()); // Read number of cols
-        getline(myfile, line);
-        tokenizer<char_separator<char>> tok3(line, sep);
-        beg = tok3.begin();
-        beg++;
-        num_of_depth = atoi((*beg).c_str()); // Read number of depth layers
-        getline(myfile, line); // Skip "map"
+        iss >> num_of_cols >> num_of_rows >> num_of_depth; // Extract the number of columns, rows, and depth from the header
     }
-    else // Custom benchmark
+    else // Handle unsupported file formats
     {
-        nathan_benchmark = false;
-        char_separator<char> sep(",");
-        tokenizer<char_separator<char>> tok(line, sep);
-        beg = tok.begin();
-        num_of_rows = atoi((*beg).c_str()); // Read number of rows
-        beg++;
-        num_of_cols = atoi((*beg).c_str()); // Read number of cols
-        beg++;
-        num_of_depth = atoi((*beg).c_str()); // Read number of depth layers
+        cerr << "Unrecognized file format." << endl; // Print an error message if the header is invalid
+        //return false; // Exit the function as the file format is not supported
     }
+    
+    // getline(myfile, line);
+    // if (line[0] == 't') // Nathan's benchmark
+    // {
+    //     nathan_benchmark = true;
+    //     char_separator<char> sep(" ");
+    //     getline(myfile, line);
+    //     tokenizer<char_separator<char>> tok(line, sep);
+    //     beg = tok.begin();
+    //     beg++;
+    //     num_of_rows = atoi((*beg).c_str()); // Read number of rows
+    //     getline(myfile, line);
+    //     tokenizer<char_separator<char>> tok2(line, sep);
+    //     beg = tok2.begin();
+    //     beg++;
+    //     num_of_cols = atoi((*beg).c_str()); // Read number of cols
+    //     getline(myfile, line);
+    //     tokenizer<char_separator<char>> tok3(line, sep);
+    //     beg = tok3.begin();
+    //     beg++;
+    //     num_of_depth = atoi((*beg).c_str()); // Read number of depth layers
+    //     getline(myfile, line); // Skip "map"
+    // }
+    // else // Custom benchmark
+    // {
+    //     nathan_benchmark = false;
+    //     char_separator<char> sep(",");
+    //     tokenizer<char_separator<char>> tok(line, sep);
+    //     beg = tok.begin();
+    //     num_of_rows = atoi((*beg).c_str()); // Read number of rows
+    //     beg++;
+    //     num_of_cols = atoi((*beg).c_str()); // Read number of cols
+    //     beg++;
+    //     num_of_depth = atoi((*beg).c_str()); // Read number of depth layers
+    // }
 
     // Calculate total map size
     map_size = num_of_cols * num_of_rows * num_of_depth;
     my_map.resize(map_size, false);
 
+    // Print map dimensions
+    cout << "num_of_cols:" << num_of_cols << endl;
+    cout << "num_of_rows:" << num_of_rows << endl;
+    cout << "num_of_depth:" << num_of_depth << endl;
+
     // Read the map (and obstacles) for all layers
-    for (int z = 0; z < num_of_depth; z++)
+    int x, y, z;
+    while (getline(myfile, line))
     {
-        for (int i = 0; i < num_of_rows; i++)
+        istringstream voxel_line(line);
+        voxel_line >> x >> y >> z;
+        if (x >= 0 && x < num_of_rows && y >= 0 && y < num_of_cols && z >= 0 && z < num_of_depth)
         {
-            getline(myfile, line);
-            for (int j = 0; j < num_of_cols; j++)
-            {
-                // Determine if the current voxel is an obstacle
-                my_map[linearizeCoordinate(i, j, z)] = (line[j] != '.');
-            }
+            my_map[linearizeCoordinate(x, y, z)] = true; // Mark the corresponding voxel as an obstacle
         }
     }
+
+    // // Read the map (and obstacles) for all layers
+    // for (int z = 0; z < num_of_depth; z++)
+    // {
+    //     for (int i = 0; i < num_of_rows; i++)
+    //     {
+    //         getline(myfile, line);
+    //         for (int j = 0; j < num_of_cols; j++)
+    //         {
+    //             // Determine if the current voxel is an obstacle
+    //             my_map[linearizeCoordinate(i, j, z)] = (line[j] != '.');
+    //         }
+    //     }
+    // }
 
     myfile.close();
     return true;
@@ -308,27 +344,45 @@ bool Instance::loadMap()
 
 void Instance::printMap() const
 {
-    // Loop through each depth layer
-    for (int z = 0; z < num_of_depth; z++)
+    
+    for (int z = 0; z < num_of_depth; ++z)
     {
         cout << "Layer " << z << ":" << endl;
-        
-        // Loop through each row
-        for (int i = 0; i < num_of_rows; i++)
+        for (int i = 0; i < num_of_rows; ++i)
         {
-            // Loop through each column in the current layer
-            for (int j = 0; j < num_of_cols; j++)
+            for (int j = 0; j < num_of_cols; ++j)
             {
-                // Print '@' if obstacle, otherwise print '.'
-                if (this->my_map[linearizeCoordinate(i, j, z)])
+                if (my_map[linearizeCoordinate(i, j, z)])
                     cout << '@';
                 else
                     cout << '.';
             }
             cout << endl;
         }
-        cout << endl; // Print a blank line between layers for clarity
+        cout << endl;
     }
+
+    // // Loop through each depth layer
+    // for (int z = 0; z < num_of_depth; z++)
+    // {
+    //     cout << "Layer " << z << ":" << endl;
+        
+    //     // Loop through each row
+    //     for (int i = 0; i < num_of_rows; i++)
+    //     {
+    //         // Loop through each column in the current layer
+    //         for (int j = 0; j < num_of_cols; j++)
+    //         {
+    //             // Print '@' if obstacle, otherwise print '.'
+    //             if (this->my_map[linearizeCoordinate(i, j, z)])
+    //                 cout << '@';
+    //             else
+    //                 cout << '.';
+    //         }
+    //         cout << endl;
+    //     }
+    //     cout << endl; // Print a blank line between layers for clarity
+    // }
 }
 
 
