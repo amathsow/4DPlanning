@@ -23,7 +23,7 @@ Instance::Instance(const string& map_fname, const string& agent_fname,
         generateRandomAgents(warehouse_width);
     }
 
-    printMap();
+    //printMap();
 
 }
 

@@ -139,7 +139,7 @@ int BasicLNS::sampleDestroyHeuristic(BanditStats* stats)
             int count = recent_rewards.size();
             double meanReward = count > 0 ? sum_rewards / count : 0;
             
-            double explorationTerm = sqrt((2 * dynamicAlpha * log(iterationCount + 1)) / (count > 0 ? count : 1));
+            double explorationTerm = sqrt((2 * dynamicAlpha) / (count > 0 ? count : 1));
             double alphaUCBValue = meanReward + explorationTerm;
 
             if (alphaUCBValue > maxAlphaUCBValue) {

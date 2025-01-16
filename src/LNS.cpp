@@ -787,7 +787,8 @@ void LNS::writePathsToFile(const string & file_name) const
         output << "Agent " << agent.id << ":";
         for (const auto &state : agent.path)
             output << "(" << instance.getRowCoordinate(state.location) << "," <<
-                            instance.getColCoordinate(state.location) << ")->";
+                            instance.getColCoordinate(state.location) << "," <<
+                            instance.getDepthCoordinate(state.location) << ")->";
         output << endl;
     }
     output.close();
