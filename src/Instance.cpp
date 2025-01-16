@@ -428,90 +428,78 @@ void Instance::saveMap() const
 bool Instance::loadAgents()
 {
     using namespace std;
-    using namespace boost;
-
     string line;
     ifstream myfile(agent_fname.c_str());
     if (!myfile.is_open()) 
         return false;
 
+    // Skip version line
     getline(myfile, line);
-    if (nathan_benchmark) // Nathan's benchmark
+    if (line != "version 1")
     {
-        if (num_of_agents == 0)
-        {
-            cerr << "The number of agents should be larger than 0" << endl;
-            exit(-1);
-        }
-        start_locations.resize(num_of_agents);
-        goal_locations.resize(num_of_agents);
-        char_separator<char> sep("\t");
-        for (int i = 0; i < num_of_agents; i++)
-        {
-            getline(myfile, line);
-            if (line.empty())
-            {
-                cerr << "Error! The instance has only " << i << " agents" << endl;
-                exit(-1);
-            }
-            tokenizer< char_separator<char> > tok(line, sep);
-            tokenizer< char_separator<char> >::iterator beg = tok.begin();
-            beg++; // skip the first number (agent id)
-            beg++; // skip the map name
-            beg++; // skip the columns
-            beg++; // skip the rows
-            beg++; // skip the depth (if applicable)
-
-            // Read start [row, col, depth] for agent i
-            int col = atoi((*beg).c_str());
-            beg++;
-            int row = atoi((*beg).c_str());
-            beg++;
-            int depth = atoi((*beg).c_str()); // Depth for 3D grid
-            start_locations[i] = linearizeCoordinate(row, col, depth);
-
-            // Read goal [row, col, depth] for agent i
-            beg++;
-            col = atoi((*beg).c_str());
-            beg++;
-            row = atoi((*beg).c_str());
-            beg++;
-            depth = atoi((*beg).c_str()); // Depth for 3D grid
-            goal_locations[i] = linearizeCoordinate(row, col, depth);
-        }
+        cerr << "Error: Unsupported scenario version" << endl;
+        return false;
     }
-    else // My benchmark
+
+    // Skip map filename line
+    getline(myfile, line);
+
+    // Count number of agents if not specified
+    if (num_of_agents == 0)
     {
-        char_separator<char> sep(",");
-        tokenizer< char_separator<char> > tok(line, sep);
-        tokenizer< char_separator<char> >::iterator beg = tok.begin();
-        num_of_agents = atoi((*beg).c_str());
-        start_locations.resize(num_of_agents);
-        goal_locations.resize(num_of_agents);
+        string temp_line;
+        while (getline(myfile, temp_line))
+            if (!temp_line.empty())
+                num_of_agents++;
+        myfile.clear();
+        myfile.seekg(0);
+        getline(myfile, line); // Skip version
+        getline(myfile, line); // Skip map name
+    }
 
-        for (int i = 0; i < num_of_agents; i++)
+    start_locations.resize(num_of_agents);
+    goal_locations.resize(num_of_agents);
+
+    // Read each agent's data
+    for (int i = 0; i < num_of_agents; i++)
+    {
+        getline(myfile, line);
+        if (line.empty())
         {
-            getline(myfile, line);
-            tokenizer< char_separator<char> > col_tok(line, sep);
-            tokenizer< char_separator<char> >::iterator c_beg = col_tok.begin();
-            pair<int, int> curr_pair;
+            cerr << "Error: Unexpected empty line for agent " << i << endl;
+            return false;
+        }
 
-            // Read start [row, col, depth] for agent i
-            int row = atoi((*c_beg).c_str());
-            c_beg++;
-            int col = atoi((*c_beg).c_str());
-            c_beg++;
-            int depth = atoi((*c_beg).c_str()); // Depth for 3D grid
-            start_locations[i] = linearizeCoordinate(row, col, depth);
+        istringstream iss(line);
+        int x, y, z, goal_x, goal_y, goal_z;
+        float optimal_length, optimality_bound;
 
-            // Read goal [row, col, depth] for agent i
-            c_beg++;
-            row = atoi((*c_beg).c_str());
-            c_beg++;
-            col = atoi((*c_beg).c_str());
-            c_beg++;
-            depth = atoi((*c_beg).c_str()); // Depth for 3D grid
-            goal_locations[i] = linearizeCoordinate(row, col, depth);
+        // Read coordinates directly
+        if (!(iss >> x >> y >> z >> goal_x >> goal_y >> goal_z >> optimal_length >> optimality_bound))
+        {
+            cerr << "Error parsing line for agent " << i << endl;
+            return false;
+        }
+
+        // Verify coordinates are within bounds
+        if (x < 0 || x >= num_of_cols || y < 0 || y >= num_of_rows || 
+            z < 0 || z >= num_of_depth ||
+            goal_x < 0 || goal_x >= num_of_cols || goal_y < 0 || goal_y >= num_of_rows || 
+            goal_z < 0 || goal_z >= num_of_depth)
+        {
+            cerr << "Error: Coordinates out of bounds for agent " << i << endl;
+            return false;
+        }
+
+        // Store locations (note: file uses (x,y,z) but we store as (row,col,depth))
+        start_locations[i] = linearizeCoordinate(y, x, z);
+        goal_locations[i] = linearizeCoordinate(goal_y, goal_x, goal_z);
+
+        // Verify positions are not obstacles
+        if (my_map[start_locations[i]] || my_map[goal_locations[i]])
+        {
+            cerr << "Error: Agent " << i << " start or goal position overlaps with obstacle" << endl;
+            return false;
         }
     }
 
