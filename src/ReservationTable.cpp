@@ -1,28 +1,28 @@
 #include "ReservationTable.h"
 
-void ReservationTable::insert2SIT(int location, int t_min, int t_max)
+void ReservationTable::insert2SIT(int location, double t_min, double t_max)
 {
 	assert(t_min >= 0 and t_min < t_max and !sit[location].empty());
     for (auto it = sit[location].begin(); it != sit[location].end();)
     {
-        if (t_min >= get<1>(*it))
+        if (t_min >= std::get<1>(*it))
 			++it; 
-        else if (t_max <= get<0>(*it))
+        else if (t_max <= std::get<0>(*it))
             break;
-        else if (get<0>(*it) < t_min && get<1>(*it) <= t_max)
+        else if (std::get<0>(*it) < t_min && std::get<1>(*it) <= t_max)
         {
-            (*it) = make_tuple(get<0>(*it), t_min, get<2>(*it));
+            (*it) = std::make_tuple(std::get<0>(*it), t_min, std::get<2>(*it));
 			++it;
         }
-        else if (t_min <= get<0>(*it) && t_max < get<1>(*it))
+        else if (t_min <= std::get<0>(*it) && t_max < std::get<1>(*it))
         {
-            (*it) = make_tuple(t_max, get<1>(*it), get<2>(*it));
+            (*it) = std::make_tuple(t_max, std::get<1>(*it), std::get<2>(*it));
             break;
         }
-        else if (get<0>(*it) < t_min && t_max < get<1>(*it))
+        else if (std::get<0>(*it) < t_min && t_max < std::get<1>(*it))
         {
-            sit[location].insert(it, make_tuple(get<0>(*it), t_min, get<2>(*it)));
-            (*it) = make_tuple(t_max, get<1>(*it), get<2>(*it));
+            sit[location].insert(it, std::make_tuple(std::get<0>(*it), t_min, std::get<2>(*it)));
+            (*it) = std::make_tuple(t_max, std::get<1>(*it), std::get<2>(*it));
             break;
         }
         else
@@ -32,86 +32,87 @@ void ReservationTable::insert2SIT(int location, int t_min, int t_max)
     }
 }
 
-void ReservationTable::insertSoftConstraint2SIT(int location, int t_min, int t_max)
+void ReservationTable::insertSoftConstraint2SIT(int location, double t_min, double t_max)
 {
-    assert(t_min >= 0 && t_min < t_max and !sit[location].empty());
+    assert(t_min >= 0 && t_min < t_max && !sit[location].empty());
     for (auto it = sit[location].begin(); it != sit[location].end(); ++it)
     {
-        if (t_min >= get<1>(*it) || get<2>(*it))
+        if (t_min >= std::get<1>(*it) || std::get<2>(*it))
             continue;
-        else if (t_max <= get<0>(*it))
+        else if (t_max <= std::get<0>(*it))
             break;
 
-        auto i_min = get<0>(*it);
-        auto i_max = get<1>(*it);
+        auto i_min = std::get<0>(*it);
+        auto i_max = std::get<1>(*it);
         if (i_min < t_min && i_max <= t_max)
         {
-            if (it != sit[location].end() and std::next(it) != sit[location].end() and
-                    (location != goal_location || i_max != constraint_table.length_min) and
-                    i_max == get<0>(*std::next(it)) and get<2>(*std::next(it))) // we can merge the current interval with the next one
+            if (it != sit[location].end() && std::next(it) != sit[location].end() &&
+                    (location != goal_location || i_max != constraint_table.length_min) &&
+                    i_max == std::get<0>(*std::next(it)) && std::get<2>(*std::next(it)))
             {
-                (*it) = make_tuple(i_min, t_min, false);
+                (*it) = std::make_tuple(i_min, t_min, false);
                 ++it;
-                (*it) = make_tuple(t_min, get<1>(*it), true);
+                (*it) = std::make_tuple(t_min, std::get<1>(*it), true);
             }
             else
             {
-                sit[location].insert(it, make_tuple(i_min, t_min, false));
-                (*it) = make_tuple(t_min, i_max, true);
+                sit[location].insert(it, std::make_tuple(i_min, t_min, false));
+                (*it) = std::make_tuple(t_min, i_max, true);
             }
-
         }
         else if (t_min <= i_min && t_max < i_max)
         {
-            if (it != sit[location].begin() and (location != goal_location || i_min != constraint_table.length_min) and
-                    i_min == get<1>(*std::prev(it)) and get<2>(*std::prev(it))) // we can merge the current interval with the previous one
+            if (it != sit[location].begin() && 
+                (location != goal_location || i_min != constraint_table.length_min) &&
+                i_min == std::get<1>(*std::prev(it)) && std::get<2>(*std::prev(it)))
             {
-                (*std::prev(it)) = make_tuple(get<0>(*std::prev(it)), t_max, true);
+                (*std::prev(it)) = std::make_tuple(std::get<0>(*std::prev(it)), t_max, true);
             }
             else
             {
-                sit[location].insert(it, make_tuple(i_min, t_max, true));
+                sit[location].insert(it, std::make_tuple(i_min, t_max, true));
             }
-            (*it) = make_tuple(t_max, i_max, false);
+            (*it) = std::make_tuple(t_max, i_max, false);
         }
         else if (i_min < t_min && t_max < i_max)
         {
-            sit[location].insert(it, make_tuple(i_min, t_min, false));
-            sit[location].insert(it, make_tuple(t_min, t_max, true));
-            (*it) = make_tuple(t_max, i_max, false);
+            sit[location].insert(it, std::make_tuple(i_min, t_min, false));
+            sit[location].insert(it, std::make_tuple(t_min, t_max, true));
+            (*it) = std::make_tuple(t_max, i_max, false);
         }
-        else // constraint_min <= get<0>(*it) && get<1> <= constraint_max
+        else
         {
-            if (it != sit[location].begin() and (location != goal_location || i_min != constraint_table.length_min) and
-                i_min == get<1>(*std::prev(it)) and get<2>(*std::prev(it))) // we can merge the current interval with the previous one
+            if (it != sit[location].begin() && 
+                (location != goal_location || i_min != constraint_table.length_min) &&
+                i_min == std::get<1>(*std::prev(it)) && std::get<2>(*std::prev(it)))
             {
-                if (it != sit[location].end() and std::next(it) != sit[location].end() and
-                        (location != goal_location || i_max != constraint_table.length_min) and
-                        i_max == get<0>(*std::next(it)) and get<2>(*std::next(it))) // we can merge the current interval with the next one
+                if (it != sit[location].end() && std::next(it) != sit[location].end() &&
+                    (location != goal_location || i_max != constraint_table.length_min) &&
+                    i_max == std::get<0>(*std::next(it)) && std::get<2>(*std::next(it)))
                 {
-                    (*std::prev(it)) = make_tuple(get<0>(*std::prev(it)), get<1>(*std::next(it)), true);
+                    (*std::prev(it)) = std::make_tuple(std::get<0>(*std::prev(it)), std::get<1>(*std::next(it)), true);
                     sit[location].erase(std::next(it));
                     it = sit[location].erase(it);
                 }
                 else
                 {
-                    (*std::prev(it)) = make_tuple(get<0>(*std::prev(it)), i_max, true);
+                    (*std::prev(it)) = std::make_tuple(std::get<0>(*std::prev(it)), i_max, true);
                     it = sit[location].erase(it);
                 }
                 --it;
             }
             else
             {
-                if (it != sit[location].end() and std::next(it) != sit[location].end() and
-                        (location != goal_location || i_max != constraint_table.length_min) and
-                        i_max == get<0>(*std::next(it)) and get<2>(*std::next(it))) // we can merge the current interval with the next one
+                if (it != sit[location].end() && std::next(it) != sit[location].end() &&
+                    (location != goal_location || i_max != constraint_table.length_min) &&
+                    i_max == std::get<0>(*std::next(it)) && std::get<2>(*std::next(it)))
                 {
-                    (*it) = make_tuple(i_min, get<1>(*std::next(it)), true);
+                    (*it) = std::make_tuple(i_min, std::get<1>(*std::next(it)), true);
                     sit[location].erase(std::next(it));
                 }
                 else
                 {
-                    (*it) = make_tuple(i_min, i_max, true);
+                    (*it) = std::make_tuple(i_min, i_max, true);
                 }
             }
         }
@@ -258,90 +259,141 @@ void ReservationTable::updateSIT(int location)
 }
 
 // return <upper_bound, low, high,  vertex collision, edge collision>
-list<tuple<int, int, int, bool, bool>> ReservationTable::get_safe_intervals(int from, int to, int lower_bound, int upper_bound)
+std::list<std::tuple<double, double, double, bool, bool>> ReservationTable::get_safe_intervals(
+    int from, int to, double lower_bound, double upper_bound)
 {
-    list<tuple<int, int, int, bool, bool>> rst;
-    if (lower_bound >= upper_bound)
-        return rst;
-
-    if (sit[to].empty())
+    std::list<std::tuple<double, double, double, bool, bool>> safe_intervals;
+    
+    if (sit[to].empty()) {
         updateSIT(to);
+    }
 
-    for(auto interval : sit[to])
-    {
-        if (lower_bound >= get<1>(interval))
+    for (const auto& interval : sit[to]) {
+        if (lower_bound >= std::get<1>(interval)) {
             continue;
-        else if (upper_bound <= get<0>(interval))
-            break;
-        // the interval overlaps with [lower_bound, upper_bound)
-        auto t1 = get_earliest_arrival_time(from, to,
-                max(lower_bound, get<0>(interval)), min(upper_bound, get<1>(interval)));
-        if (t1 < 0) // the interval is not reachable
-            continue;
-        else if (get<2>(interval)) // the interval has collisions
-        {
-            rst.emplace_back(get<1>(interval), t1, get<1>(interval), true, false);
         }
-        else // the interval does not have collisions
-        { // so we need to check the move action has collisions or not
-            auto t2 = get_earliest_no_collision_arrival_time(from, to, interval, t1, upper_bound);
-            if (t1 == t2)
-                rst.emplace_back(get<1>(interval), t1, get<1>(interval), false, false);
-            else if (t2 < 0)
-                rst.emplace_back(get<1>(interval), t1, get<1>(interval), false, true);
-            else
-            {
-                rst.emplace_back(get<1>(interval), t1, t2, false, true);
-                rst.emplace_back(get<1>(interval), t2, get<1>(interval), false, false);
-            }
+        if (upper_bound <= std::get<0>(interval)) {
+            break;
+        }
+
+        double t1 = getEarliestSafeArrival(from, to, 
+            std::max(lower_bound, std::get<0>(interval)), interval);
+
+        if (t1 < 0) { // No safe arrival time found
+            continue;
+        }
+
+        if (std::get<2>(interval)) { // Interval has collisions
+            safe_intervals.emplace_back(
+                std::get<1>(interval), t1, std::get<1>(interval), true, false);
+        }
+        else { // Interval is collision-free
+            safe_intervals.emplace_back(
+                std::get<1>(interval), t1, std::get<1>(interval), false, false);
         }
     }
-    return rst;
+
+    return safe_intervals;
 }
 
-Interval ReservationTable::get_first_safe_interval(size_t location)
+TimeInterval ReservationTable::get_first_safe_interval(size_t location)
 {
     if (sit[location].empty())
-	    updateSIT(location);
+        updateSIT(location);
     return sit[location].front();
 }
 
 // find a safe interval with t_min as given
-bool ReservationTable::find_safe_interval(Interval& interval, size_t location, int t_min)
+bool ReservationTable::find_safe_interval(TimeInterval& interval, size_t location, double t_min)
 {
-	if (t_min >= min(constraint_table.length_max, MAX_TIMESTEP - 1) + 1)
-		return false;
+    if (t_min >= std::min(constraint_table.length_max + 1.0, static_cast<double>(MAX_TIMESTEP)))
+        return false;
     if (sit[location].empty())
-	    updateSIT(location);
-    for( auto & i : sit[location])
+        updateSIT(location);
+    for (const auto& i : sit[location])
     {
-        if ((int)get<0>(i) <= t_min && t_min < (int)get<1>(i))
+        if (std::get<0>(i) <= t_min && t_min < std::get<1>(i))
         {
-            interval = Interval(t_min, get<1>(i), get<2>(i));
+            interval = std::make_tuple(t_min, std::get<1>(i), std::get<2>(i));
             return true;
         }
-        else if (t_min < (int)get<0>(i))
+        else if (t_min < std::get<0>(i))
             break;
     }
     return false;
 }
 
-int ReservationTable::get_earliest_arrival_time(int from, int to, int lower_bound, int upper_bound) const
+// Helper functions for continuous time collision checking
+bool ReservationTable::checkPursuitConflict(const Point3D& pos1, const Point3D& pos2, 
+                                          const Vector3D& vel1, const Vector3D& vel2) const 
 {
-    for (auto t = lower_bound; t < upper_bound; t++)
-    {
-        if (!constraint_table.constrained(from, to, t))
-            return t;
+    double dot_product = vel1.dot(vel2);
+    double v1_mag = vel1.magnitude();
+    double v2_mag = vel2.magnitude();
+    
+    if (v1_mag > 0 && v2_mag > 0) {
+        double cos_angle = dot_product / (v1_mag * v2_mag);
+        return cos_angle > 0.7; // Parallel movement (within ~45 degrees)
     }
-    return -1;
+    return false;
 }
-int ReservationTable::get_earliest_no_collision_arrival_time(int from, int to, const Interval& interval,
-                                                             int lower_bound, int upper_bound) const
+
+bool ReservationTable::checkHeadOnConflict(const Point3D& pos1, const Point3D& pos2,
+                                         const Vector3D& vel1, const Vector3D& vel2) const 
 {
-    for (auto t = max(lower_bound, get<0>(interval)); t < min(upper_bound, get<1>(interval)); t++)
-    {
-        if (!constraint_table.hasEdgeConflict(from, to, t))
-            return t;
+    double dot_product = vel1.dot(vel2);
+    double v1_mag = vel1.magnitude();
+    double v2_mag = vel2.magnitude();
+    
+    if (v1_mag > 0 && v2_mag > 0) {
+        double cos_angle = dot_product / (v1_mag * v2_mag);
+        return cos_angle < -0.7; // Opposite movement
     }
-    return -1;
+    return false;
+}
+
+bool ReservationTable::checkIntersectionConflict(const Point3D& pos1, const Point3D& pos2,
+                                               const Vector3D& vel1, const Vector3D& vel2) const 
+{
+    double dot_product = vel1.dot(vel2);
+    double v1_mag = vel1.magnitude();
+    double v2_mag = vel2.magnitude();
+    
+    if (v1_mag > 0 && v2_mag > 0) {
+        double cos_angle = dot_product / (v1_mag * v2_mag);
+        return cos_angle >= -0.7 && cos_angle <= 0.7; // Crossing paths
+    }
+    return false;
+}
+
+bool ReservationTable::checkCollisionInInterval(int from, int to, double start_time, double end_time) const 
+{
+    Point3D pos_from = constraint_table.getAgentPosition(from, start_time);
+    Point3D pos_to = constraint_table.getAgentPosition(to, start_time);
+    Vector3D vel_from = constraint_table.getAgentVelocity(from, start_time);
+    Vector3D vel_to = constraint_table.getAgentVelocity(to, start_time);
+
+    if (checkPursuitConflict(pos_from, pos_to, vel_from, vel_to) ||
+        checkHeadOnConflict(pos_from, pos_to, vel_from, vel_to) ||
+        checkIntersectionConflict(pos_from, pos_to, vel_from, vel_to)) 
+    {
+        return true;
+    }
+
+    double required_separation = constraint_table.getRequiredSeparation(from, to);
+    return pos_from.distance(pos_to) < required_separation;
+}
+
+double ReservationTable::getEarliestSafeArrival(int from, int to, double start_time, const TimeInterval& interval) const 
+{
+    double t_min = std::get<0>(interval);
+    double t_max = std::get<1>(interval);
+    double step = 0.1; // Time step for checking collisions
+
+    for (double t = std::max(start_time, t_min); t < t_max; t += step) {
+        if (!checkCollisionInInterval(from, to, t, t + step)) {
+            return t;
+        }
+    }
+    return -1; // No safe arrival time found
 }

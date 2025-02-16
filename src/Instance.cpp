@@ -248,59 +248,10 @@ bool Instance::loadMap()
         return false;
 
     string line;
-    tokenizer<char_separator<char>>::iterator beg;
-
-    // Read the map dimensions and format
-    getline(myfile, line); // Read the first line of the file, which contains the header
-    istringstream iss(line); // Create a string stream to parse the line
-    
-    string fileFormat;
-    iss >> fileFormat; // Extract the first word (should be "voxel")
-
-    if (fileFormat == "voxel") // Check if the header starts with "voxel"
-    {
-        iss >> num_of_cols >> num_of_rows >> num_of_depth; // Extract the number of columns, rows, and depth from the header
-    }
-    else // Handle unsupported file formats
-    {
-        cerr << "Unrecognized file format." << endl; // Print an error message if the header is invalid
-        //return false; // Exit the function as the file format is not supported
-    }
-    
-    // getline(myfile, line);
-    // if (line[0] == 't') // Nathan's benchmark
-    // {
-    //     nathan_benchmark = true;
-    //     char_separator<char> sep(" ");
-    //     getline(myfile, line);
-    //     tokenizer<char_separator<char>> tok(line, sep);
-    //     beg = tok.begin();
-    //     beg++;
-    //     num_of_rows = atoi((*beg).c_str()); // Read number of rows
-    //     getline(myfile, line);
-    //     tokenizer<char_separator<char>> tok2(line, sep);
-    //     beg = tok2.begin();
-    //     beg++;
-    //     num_of_cols = atoi((*beg).c_str()); // Read number of cols
-    //     getline(myfile, line);
-    //     tokenizer<char_separator<char>> tok3(line, sep);
-    //     beg = tok3.begin();
-    //     beg++;
-    //     num_of_depth = atoi((*beg).c_str()); // Read number of depth layers
-    //     getline(myfile, line); // Skip "map"
-    // }
-    // else // Custom benchmark
-    // {
-    //     nathan_benchmark = false;
-    //     char_separator<char> sep(",");
-    //     tokenizer<char_separator<char>> tok(line, sep);
-    //     beg = tok.begin();
-    //     num_of_rows = atoi((*beg).c_str()); // Read number of rows
-    //     beg++;
-    //     num_of_cols = atoi((*beg).c_str()); // Read number of cols
-    //     beg++;
-    //     num_of_depth = atoi((*beg).c_str()); // Read number of depth layers
-    // }
+    // Read the first line containing dimensions
+    getline(myfile, line);
+    istringstream dims(line);
+    dims >> num_of_cols >> num_of_rows >> num_of_depth;
 
     // Calculate total map size
     map_size = num_of_cols * num_of_rows * num_of_depth;
@@ -311,7 +262,7 @@ bool Instance::loadMap()
     cout << "num_of_rows:" << num_of_rows << endl;
     cout << "num_of_depth:" << num_of_depth << endl;
 
-    // Read the map (and obstacles) for all layers
+    // Read obstacle coordinates
     int x, y, z;
     while (getline(myfile, line))
     {
@@ -322,20 +273,6 @@ bool Instance::loadMap()
             my_map[linearizeCoordinate(x, y, z)] = true; // Mark the corresponding voxel as an obstacle
         }
     }
-
-    // // Read the map (and obstacles) for all layers
-    // for (int z = 0; z < num_of_depth; z++)
-    // {
-    //     for (int i = 0; i < num_of_rows; i++)
-    //     {
-    //         getline(myfile, line);
-    //         for (int j = 0; j < num_of_cols; j++)
-    //         {
-    //             // Determine if the current voxel is an obstacle
-    //             my_map[linearizeCoordinate(i, j, z)] = (line[j] != '.');
-    //         }
-    //     }
-    // }
 
     myfile.close();
     return true;
@@ -433,32 +370,24 @@ bool Instance::loadAgents()
     if (!myfile.is_open()) 
         return false;
 
-    // Skip version line
+    // Read dimensions and number of agents
     getline(myfile, line);
-    if (line != "version 1")
-    {
-        cerr << "Error: Unsupported scenario version" << endl;
-        return false;
-    }
+    istringstream header(line);
+    int width, height, depth;
+    header >> width >> height >> depth;
 
-    // Skip map filename line
+    // Read number of agents if not specified
     getline(myfile, line);
-
-    // Count number of agents if not specified
     if (num_of_agents == 0)
     {
-        string temp_line;
-        while (getline(myfile, temp_line))
-            if (!temp_line.empty())
-                num_of_agents++;
-        myfile.clear();
-        myfile.seekg(0);
-        getline(myfile, line); // Skip version
-        getline(myfile, line); // Skip map name
+        num_of_agents = stoi(line);
     }
 
     start_locations.resize(num_of_agents);
     goal_locations.resize(num_of_agents);
+
+    // Skip the empty line
+    getline(myfile, line);
 
     // Read each agent's data
     for (int i = 0; i < num_of_agents; i++)
@@ -471,29 +400,29 @@ bool Instance::loadAgents()
         }
 
         istringstream iss(line);
-        int x, y, z, goal_x, goal_y, goal_z;
-        float optimal_length, optimality_bound;
+        int start_x, start_y, start_z, goal_x, goal_y, goal_z;
+        double start_time, radius, speed, optimal_path;
 
-        // Read coordinates directly
-        if (!(iss >> x >> y >> z >> goal_x >> goal_y >> goal_z >> optimal_length >> optimality_bound))
+        // Read coordinates and other data
+        if (!(iss >> start_x >> start_y >> start_z >> goal_x >> goal_y >> goal_z >> optimal_path >> start_time >> radius >> speed))
         {
             cerr << "Error parsing line for agent " << i << endl;
             return false;
         }
 
         // Verify coordinates are within bounds
-        if (x < 0 || x >= num_of_cols || y < 0 || y >= num_of_rows || 
-            z < 0 || z >= num_of_depth ||
-            goal_x < 0 || goal_x >= num_of_cols || goal_y < 0 || goal_y >= num_of_rows || 
+        if (start_x < 0 || start_x >= num_of_rows || start_y < 0 || start_y >= num_of_cols || 
+            start_z < 0 || start_z >= num_of_depth ||
+            goal_x < 0 || goal_x >= num_of_rows || goal_y < 0 || goal_y >= num_of_cols || 
             goal_z < 0 || goal_z >= num_of_depth)
         {
             cerr << "Error: Coordinates out of bounds for agent " << i << endl;
             return false;
         }
 
-        // Store locations (note: file uses (x,y,z) but we store as (row,col,depth))
-        start_locations[i] = linearizeCoordinate(y, x, z);
-        goal_locations[i] = linearizeCoordinate(goal_y, goal_x, goal_z);
+        // Store locations
+        start_locations[i] = linearizeCoordinate(start_x, start_y, start_z);
+        goal_locations[i] = linearizeCoordinate(goal_x, goal_y, goal_z);
 
         // Verify positions are not obstacles
         if (my_map[start_locations[i]] || my_map[goal_locations[i]])
@@ -675,7 +604,7 @@ bool Instance::validateSolution(const vector<Path*>& paths, int sum_of_costs, in
              " is different from that of the solution " << sum << endl;
         exit(-1);
     }
-    // Check for collisions (vertex and edge in 3D)
+    // Check for collisions (vertex and edge conflicts)
     int collisions = 0;
     for (auto i = 0; i < start_locations.size(); i++)
     {
@@ -687,7 +616,7 @@ bool Instance::validateSolution(const vector<Path*>& paths, int sum_of_costs, in
             int t = 1;
             for (; t < (int) paths[a1]->size(); t++)
             {
-                if (paths[a1]->at(t).location == paths[a2]->at(t).location) // vertex conflict (check x, y, z)
+                if (paths[a1]->at(t).location == paths[a2]->at(t).location) // vertex conflict
                 {
                     if (num_of_colliding_pairs == 0)
                     {
@@ -700,7 +629,7 @@ bool Instance::validateSolution(const vector<Path*>& paths, int sum_of_costs, in
                     break;
                 }
                 else if (paths[a1]->at(t).location == paths[a2]->at(t - 1).location &&
-                         paths[a1]->at(t - 1).location == paths[a2]->at(t).location) // edge conflict (check x, y, z)
+                         paths[a1]->at(t - 1).location == paths[a2]->at(t).location) // edge conflict
                 {
                     if (num_of_colliding_pairs == 0)
                     {
@@ -714,18 +643,18 @@ bool Instance::validateSolution(const vector<Path*>& paths, int sum_of_costs, in
                     break;
                 }
             }
+            // Check for target conflicts
             if (!found_collision)
             {
                 auto target = paths[a1]->back().location;
                 for (; t < (int) paths[a2]->size(); t++)
                 {
-                    if (paths[a2]->at(t).location == target)  // target conflict (check x, y, z)
+                    if (paths[a2]->at(t).location == target)  // target conflict
                     {
                         if (num_of_colliding_pairs == 0)
                         {
-                            cerr << "Find a target conflict where agent " << a2 << " (of length " << paths[a2]->size() - 1 <<
-                                 ") traverses agent " << a1 << " (of length " << paths[a1]->size() - 1<<
-                                 ")'s target location " << target << " at timestep " << t << endl;
+                            cerr << "Find a target conflict where agent " << a2 << " traverses agent " << a1 << 
+                                 "'s target location " << target << " at timestep " << t << endl;
                             exit(-1);
                         }
                         collisions++;

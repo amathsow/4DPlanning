@@ -279,6 +279,8 @@ void ConstraintTable::copy(const ConstraintTable& other)
 	landmarks = other.landmarks;
     path_table_for_CT = other.path_table_for_CT;
     path_table_for_CAT = other.path_table_for_CAT;
+    agent_info = other.agent_info;
+    global_safety_distance = other.global_safety_distance;
 }
 
 
@@ -362,4 +364,99 @@ int ConstraintTable::getHoldingTime(int location, int earliest_timestep) const
 	}
 
 	return rst;
+}
+
+double ConstraintTable::getRequiredSeparation(size_t agent1, size_t agent2) const {
+    const auto& info1 = agent_info.find(agent1);
+    const auto& info2 = agent_info.find(agent2);
+    
+    double radius1 = (info1 != agent_info.end()) ? info1->second.radius : 1.0;
+    double radius2 = (info2 != agent_info.end()) ? info2->second.radius : 1.0;
+    double safety1 = (info1 != agent_info.end()) ? info1->second.safety_distance : global_safety_distance;
+    double safety2 = (info2 != agent_info.end()) ? info2->second.safety_distance : global_safety_distance;
+    
+    return radius1 + radius2 + max(safety1, safety2);
+}
+
+Point3D ConstraintTable::getAgentPosition(size_t agent_id, double time) const {
+    const auto& info = agent_info.find(agent_id);
+    if (info == agent_info.end() || time < info->second.start_time) {
+        return Point3D(0, 0, 0); // Agent hasn't started yet
+    }
+
+    // TODO: Implement proper position interpolation based on path and speed
+    // This would need access to the agent's path and current progress
+    return Point3D(0, 0, 0);
+}
+
+Vector3D ConstraintTable::getAgentVelocity(size_t agent_id, double time) const {
+    const auto& info = agent_info.find(agent_id);
+    if (info == agent_info.end() || time < info->second.start_time) {
+        return Vector3D(0, 0, 0); // Agent hasn't started yet
+    }
+
+    // TODO: Implement proper velocity calculation based on path and speed
+    // This would need access to the agent's path and direction
+    return Vector3D(0, 0, 0);
+}
+
+ConstraintTable::Conflict ConstraintTable::detectConflict(
+    size_t agent1, size_t agent2,
+    const Point3D& pos1, const Point3D& pos2,
+    const Vector3D& vel1, const Vector3D& vel2) const {
+    
+    Conflict conflict;
+    double distance = pos1.distance(pos2);
+    double required_separation = getRequiredSeparation(agent1, agent2);
+
+    if (distance < required_separation) {
+        // Determine conflict type based on velocity vectors
+        Vector3D rel_vel(vel2.x - vel1.x, vel2.y - vel1.y, vel2.z - vel1.z);
+        double dot_product = vel1.dot(vel2);
+        double v1_mag = vel1.magnitude();
+        double v2_mag = vel2.magnitude();
+        
+        if (v1_mag > 0 && v2_mag > 0) {
+            double cos_angle = dot_product / (v1_mag * v2_mag);
+            
+            if (cos_angle > 0.7) { // Parallel movement (within ~45 degrees)
+                conflict.type = ConflictType::PURSUIT;
+            }
+            else if (cos_angle < -0.7) { // Opposite movement
+                conflict.type = ConflictType::HEAD_ON;
+            }
+            else {
+                conflict.type = ConflictType::INTERSECTION;
+            }
+        }
+        
+        conflict.distance = distance;
+        conflict.agent1 = agent1;
+        conflict.agent2 = agent2;
+        conflict.pos1 = pos1;
+        conflict.pos2 = pos2;
+        conflict.vel1 = vel1;
+        conflict.vel2 = vel2;
+    }
+    
+    return conflict;
+}
+
+bool ConstraintTable::willConflict(size_t agent1, size_t agent2, double time) const {
+    const auto& info1 = agent_info.find(agent1);
+    const auto& info2 = agent_info.find(agent2);
+    
+    // Check if both agents have started at this time
+    if (info1 == agent_info.end() || info2 == agent_info.end() ||
+        time < info1->second.start_time || time < info2->second.start_time) {
+        return false;
+    }
+
+    Point3D pos1 = getAgentPosition(agent1, time);
+    Point3D pos2 = getAgentPosition(agent2, time);
+    Vector3D vel1 = getAgentVelocity(agent1, time);
+    Vector3D vel2 = getAgentVelocity(agent2, time);
+    
+    Conflict conflict = detectConflict(agent1, agent2, pos1, pos2, vel1, vel2);
+    return conflict.type != ConflictType::NONE;
 }

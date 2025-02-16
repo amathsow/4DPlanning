@@ -1,5 +1,8 @@
 #include "LNS.h"
 #include <queue>
+#include <fstream>
+#include <sstream>
+#include <iostream>
 
 LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_name, const string & replan_algo_name,
          const string & destroy_name, int neighbor_size, int num_of_iterations, bool use_init_lns,
@@ -60,6 +63,9 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
 
 bool LNS::run()
 {
+    // Sort agents by start time before planning
+    sortAgentsByStartTime();
+
     // only for statistic analysis, and thus is not included in runtime
     sum_of_distances = 0;
     for (const auto & agent : agents)
@@ -786,10 +792,69 @@ void LNS::writePathsToFile(const string & file_name) const
     {
         output << "Agent " << agent.id << ":";
         for (const auto &state : agent.path)
-            output << "(" << instance.getRowCoordinate(state.location) << "," <<
-                            instance.getColCoordinate(state.location) << "," <<
+            output << "(" << instance.getColCoordinate(state.location) << "," <<
+                            instance.getRowCoordinate(state.location) << "," <<
                             instance.getDepthCoordinate(state.location) << ")->";
         output << endl;
     }
     output.close();
+}
+
+// Add this new method to sort agents by start time
+void LNS::sortAgentsByStartTime()
+{
+    // Create pairs of (agent_id, start_time) for sorting
+    vector<pair<size_t, double>> agent_times;
+    agent_times.reserve(agents.size());
+    
+    // Read start times from the scenario file
+    std::ifstream scenario_file(instance.getInstanceName());
+    if (!scenario_file.is_open()) {
+        std::cerr << "Error: Could not open scenario file for reading start times" << std::endl;
+        return;
+    }
+
+    // Skip the first two lines (dimensions and number of agents)
+    std::string line;
+    std::getline(scenario_file, line); // dimensions
+    std::getline(scenario_file, line); // num agents
+    std::getline(scenario_file, line); // empty line
+
+    // Read each agent's data to get start times
+    for (size_t i = 0; i < agents.size(); i++) {
+        std::getline(scenario_file, line);
+        std::istringstream iss(line);
+        int start_x, start_y, start_z, goal_x, goal_y, goal_z;
+        double optimal_path, start_time, radius, speed;
+        
+        if (!(iss >> start_x >> start_y >> start_z >> goal_x >> goal_y >> goal_z >> 
+              optimal_path >> start_time >> radius >> speed)) {
+            std::cerr << "Error reading start time for agent " << i << std::endl;
+            continue;
+        }
+        agent_times.emplace_back(i, start_time);
+    }
+    scenario_file.close();
+
+    // Create random number generator
+    std::random_device rd;
+    std::mt19937 gen(rd());
+    std::uniform_real_distribution<> dis(0.0, 1.0);
+
+    // Sort by start time, breaking ties randomly
+    std::sort(agent_times.begin(), agent_times.end(),
+        [&gen, &dis](const auto& a, const auto& b) {
+            if (std::abs(a.second - b.second) < 1e-6) { // Same start time
+                return dis(gen) < 0.5; // Random priority
+            }
+            return a.second < b.second;
+        });
+
+    // Reorder agents based on sorted order
+    vector<Agent> sorted_agents;
+    sorted_agents.reserve(agents.size());
+    for (const auto& pair : agent_times) {
+        sorted_agents.push_back(std::move(agents[pair.first]));
+    }
+    agents = std::move(sorted_agents);
 }

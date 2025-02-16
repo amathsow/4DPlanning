@@ -78,4 +78,7 @@ private:
     int findRandomAgent() const;
     void randomWalk(int agent_id, int start_location, int start_timestep,
                     set<int>& neighbor, int neighbor_size, int upperbound);
+    
+    // Sort agents by start time, with random priority for equal start times
+    void sortAgentsByStartTime();
 };
