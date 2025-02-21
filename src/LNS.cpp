@@ -4,6 +4,8 @@
 #include <sstream>
 #include <iostream>
 
+
+
 LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_name, const string & replan_algo_name,
          const string & destroy_name, int neighbor_size, int num_of_iterations, bool use_init_lns,
          const string & init_destroy_name, bool use_sipp, int screen, PIBTPPS_option pipp_option, const string & bandit_algorithm_name, int neighborhoodSizes,double alphaUCB, double initialEpsilon, double lambdaDecay, double decayWindow) :
@@ -19,6 +21,7 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
         initial_decayWindow = decayWindow;
         initial_decayWindow_set = true;
     }
+    
     
     if (destroy_name == "Adaptive")
     {
@@ -54,24 +57,35 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
     int N = instance.getDefaultNumberOfAgents();
     cout << "number of agents = " << N << " agents" << endl;
     agents.reserve(N);
-    for (int i = 0; i < N; i++)
+    for (int i = 0; i < N; i++) {
         agents.emplace_back(instance, i, use_sipp);
+        cout << "Agent " << i << ":" << endl;
+        cout << "  Start location: " << agents[i].path_planner->start_location << endl;
+        cout << "  Goal location: " << agents[i].path_planner->goal_location << endl;
+        cout << "  Start time: " << agents[i].path_planner->start_time << endl;
+        cout << "  Radius: " << agents[i].path_planner->radius << endl;
+        cout << "  Speed: " << agents[i].path_planner->speed << endl;
+        cout << endl;
+    }
     preprocessing_time = ((fsec)(Time::now() - start_time)).count();
     if (screen >= 2)
         cout << "Pre-processing time = " << preprocessing_time << " seconds." << endl;
+        
 }
 
 bool LNS::run()
 {
     // Sort agents by start time before planning
-    sortAgentsByStartTime();
+    //sortAgentsByStartTime();
 
     // only for statistic analysis, and thus is not included in runtime
     sum_of_distances = 0;
     for (const auto & agent : agents)
-    {
+    {   
         sum_of_distances += agent.path_planner->my_heuristic[agent.path_planner->start_location];
     }
+
+    
 
     initial_solution_runtime = 0;
     start_time = Time::now();
@@ -803,10 +817,9 @@ void LNS::writePathsToFile(const string & file_name) const
 // Add this new method to sort agents by start time
 void LNS::sortAgentsByStartTime()
 {
-    // Create pairs of (agent_id, start_time) for sorting
-    vector<pair<size_t, double>> agent_times;
+    std::vector<std::pair<size_t, double>> agent_times;
     agent_times.reserve(agents.size());
-    
+
     // Read start times from the scenario file
     std::ifstream scenario_file(instance.getInstanceName());
     if (!scenario_file.is_open()) {
@@ -814,47 +827,42 @@ void LNS::sortAgentsByStartTime()
         return;
     }
 
-    // Skip the first two lines (dimensions and number of agents)
+    // Skip the first three lines (dimensions, num agents, empty line)
     std::string line;
     std::getline(scenario_file, line); // dimensions
     std::getline(scenario_file, line); // num agents
     std::getline(scenario_file, line); // empty line
 
     // Read each agent's data to get start times
-    for (size_t i = 0; i < agents.size(); i++) {
-        std::getline(scenario_file, line);
+    size_t agent_id = 0;
+    while (std::getline(scenario_file, line) && agent_id < agents.size()) {
         std::istringstream iss(line);
         int start_x, start_y, start_z, goal_x, goal_y, goal_z;
-        double optimal_path, start_time, radius, speed;
+        double start_time, radius, speed, optimal_path;
         
-        if (!(iss >> start_x >> start_y >> start_z >> goal_x >> goal_y >> goal_z >> 
-              optimal_path >> start_time >> radius >> speed)) {
-            std::cerr << "Error reading start time for agent " << i << std::endl;
-            continue;
+        // Parse the line: start_x start_y start_z goal_x goal_y goal_z start_time radius speed optimal_path
+        if (iss >> start_x >> start_y >> start_z >> goal_x >> goal_y >> goal_z >> start_time >> radius >> speed >> optimal_path) {
+            agent_times.emplace_back(agent_id, start_time);
         }
-        agent_times.emplace_back(i, start_time);
+        agent_id++;
     }
     scenario_file.close();
 
-    // Create random number generator
-    std::random_device rd;
-    std::mt19937 gen(rd());
-    std::uniform_real_distribution<> dis(0.0, 1.0);
-
-    // Sort by start time, breaking ties randomly
+    // Sort agents based on start times
     std::sort(agent_times.begin(), agent_times.end(),
-        [&gen, &dis](const auto& a, const auto& b) {
-            if (std::abs(a.second - b.second) < 1e-6) { // Same start time
-                return dis(gen) < 0.5; // Random priority
-            }
-            return a.second < b.second;
-        });
+              [](const auto& a, const auto& b) { return a.second < b.second; });
 
-    // Reorder agents based on sorted order
+    // Reorder agents based on sorted start times
     vector<Agent> sorted_agents;
     sorted_agents.reserve(agents.size());
-    for (const auto& pair : agent_times) {
-        sorted_agents.push_back(std::move(agents[pair.first]));
+    for (const auto& [id, time] : agent_times) {
+        sorted_agents.push_back(agents[id]);
     }
+
+    // Explicitly update agent IDs after sorting
+    for (size_t i = 0; i < sorted_agents.size(); ++i) {
+        sorted_agents[i].id = i;
+    }
+
     agents = std::move(sorted_agents);
 }

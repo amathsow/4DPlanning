@@ -251,16 +251,21 @@ bool Instance::loadMap()
     // Read the first line containing dimensions
     getline(myfile, line);
     istringstream dims(line);
-    dims >> num_of_cols >> num_of_rows >> num_of_depth;
+    dims >> num_of_rows >> num_of_cols >> num_of_depth;  // Match scenario file order: width, height, depth
 
     // Calculate total map size
     map_size = num_of_cols * num_of_rows * num_of_depth;
     my_map.resize(map_size, false);
 
     // Print map dimensions
-    cout << "num_of_cols:" << num_of_cols << endl;
-    cout << "num_of_rows:" << num_of_rows << endl;
+    cout << "num_of_rows (width):" << num_of_rows << endl;
+    cout << "num_of_cols (height):" << num_of_cols << endl;
     cout << "num_of_depth:" << num_of_depth << endl;
+
+    // Read number of obstacles
+    getline(myfile, line);
+    int num_obstacles = stoi(line);
+    cout << "Number of obstacles: " << num_obstacles << endl;
 
     // Read obstacle coordinates
     int x, y, z;
@@ -270,7 +275,7 @@ bool Instance::loadMap()
         voxel_line >> x >> y >> z;
         if (x >= 0 && x < num_of_rows && y >= 0 && y < num_of_cols && z >= 0 && z < num_of_depth)
         {
-            my_map[linearizeCoordinate(x, y, z)] = true; // Mark the corresponding voxel as an obstacle
+            my_map[linearizeCoordinate(x, y, z)] = true; // x is row, y is col
         }
     }
 
@@ -385,6 +390,7 @@ bool Instance::loadAgents()
 
     start_locations.resize(num_of_agents);
     goal_locations.resize(num_of_agents);
+    agent_info.resize(num_of_agents);
 
     // Skip the empty line
     getline(myfile, line);
@@ -401,11 +407,11 @@ bool Instance::loadAgents()
 
         istringstream iss(line);
         int start_x, start_y, start_z, goal_x, goal_y, goal_z;
-        double start_time, radius, speed, optimal_path;
+        double start_time, radius, speed;  // Still read it but don't store it
 
-        // Read coordinates and other data
-        if (!(iss >> start_x >> start_y >> start_z >> goal_x >> goal_y >> goal_z >> optimal_path >> start_time >> radius >> speed))
-        {
+        if (!(iss >> start_x >> start_y >> start_z >> 
+              goal_x >> goal_y >> goal_z >> 
+              start_time >> radius >> speed)) {
             cerr << "Error parsing line for agent " << i << endl;
             return false;
         }
@@ -423,6 +429,11 @@ bool Instance::loadAgents()
         // Store locations
         start_locations[i] = linearizeCoordinate(start_x, start_y, start_z);
         goal_locations[i] = linearizeCoordinate(goal_x, goal_y, goal_z);
+
+        // Store agent parameters (without optimal_path)
+        agent_info[i].start_time = start_time;
+        agent_info[i].radius = radius;
+        agent_info[i].speed = speed;
 
         // Verify positions are not obstacles
         if (my_map[start_locations[i]] || my_map[goal_locations[i]])

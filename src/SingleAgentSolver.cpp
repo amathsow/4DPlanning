@@ -37,12 +37,14 @@ void SingleAgentSolver::compute_heuristics()
 	Node root(goal_location, 0);
 	my_heuristic[goal_location] = 0;
 	heap.push(root);  // add root to heap
+   
 	while (!heap.empty())
 	{
 		Node curr = heap.top();
 		heap.pop();
 		for (int next_location : instance.getNeighbors(curr.location))
 		{
+            
 			if (my_heuristic[next_location] > curr.value + 1)
 			{
 				my_heuristic[next_location] = curr.value + 1;

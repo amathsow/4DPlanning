@@ -91,9 +91,14 @@ public:
 
 	int start_location;
 	int goal_location;
+	double start_time;
+	double radius;
+	double speed;
+	
 	vector<int> my_heuristic;  // this is the precomputed heuristic for this agent
 	int compute_heuristic(int from, int to) const  // compute admissible heuristic between two locations
 	{
+		cout << "compute_heuristic" << endl;
 		return max(get_DH_heuristic(from, to), instance.getManhattanDistance(from, to));
 	}
 	const Instance& instance;
@@ -112,9 +117,12 @@ public:
     uint64_t getNumExpanded() const { return num_expanded; }
 
 	SingleAgentSolver(const Instance& instance, int agent) :
-		instance(instance), //agent(agent), 
+		instance(instance),
 		start_location(instance.start_locations[agent]),
-		goal_location(instance.goal_locations[agent])
+		goal_location(instance.goal_locations[agent]),
+		start_time(instance.getAgentStartTime(agent)),
+		radius(instance.getAgentRadius(agent)),
+		speed(instance.getAgentSpeed(agent))
 	{
 		compute_heuristics();
 	}
@@ -132,6 +140,9 @@ public:
         num_generated = 0;
         num_reopened = 0;
     }
+
+    void compute_heuristics();
+
 protected:
     uint64_t num_expanded = 0;
     uint64_t num_generated = 0;
@@ -140,7 +151,6 @@ protected:
 	// int lower_bound; // Threshold for FOCAL
 	double w = 1; // suboptimal bound
 
-	void compute_heuristics();
 	int get_DH_heuristic(int from, int to) const { return abs(my_heuristic[from] - my_heuristic[to]); }
 };
 

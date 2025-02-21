@@ -4,9 +4,9 @@
 class Instance
 {
 public:
-    int num_of_cols; // y-dimension
-    int num_of_rows; // x-dimension
-    int num_of_depth; // z-dimension
+    int num_of_cols; // height (y-dimension)
+    int num_of_rows; // width (x-dimension)
+    int num_of_depth; // depth (z-dimension)
     int map_size;
     
     Instance() = default;
@@ -32,21 +32,25 @@ public:
     
     list<int> getNeighbors(int curr) const;
     
-    inline int linearizeCoordinate(int row, int col, int depth) const { 
-        return (num_of_cols * num_of_rows * depth + num_of_cols * row + col); 
+    // Convert 3D coordinates to linear index
+    // x (width), y (height), z (depth)
+    inline int linearizeCoordinate(int x, int y, int z) const { 
+        return (num_of_cols * num_of_rows * z + num_of_cols * y + x); 
     }
     
+    // Convert linear index back to 3D coordinates
+    // Returns (x, y, z) = (width, height, depth)
     inline tuple<int, int, int> getCoordinate(int id) const {
-        int depth = id / (num_of_cols * num_of_rows);
-        int remaining = id % (num_of_cols * num_of_rows);
-        int row = remaining / num_of_cols;
-        int col = remaining % num_of_cols;
-        return {row, col, depth};
+        int z = id / (num_of_rows * num_of_cols);
+        int remaining = id % (num_of_rows * num_of_cols);
+        int y = remaining / num_of_cols;
+        int x = remaining % num_of_cols;
+        return {x, y, z};  // Returns (x, y, z)
     }
     
-    inline int getRowCoordinate(int id) const { return get<0>(getCoordinate(id)); }
-    inline int getColCoordinate(int id) const { return get<1>(getCoordinate(id)); }
-    inline int getDepthCoordinate(int id) const { return get<2>(getCoordinate(id)); }
+    inline int getRowCoordinate(int id) const { return get<1>(getCoordinate(id)); }  // y
+    inline int getColCoordinate(int id) const { return get<0>(getCoordinate(id)); }  // x
+    inline int getDepthCoordinate(int id) const { return get<2>(getCoordinate(id)); }  // z
     
     inline int getCols() const { return num_of_cols; }
     
@@ -92,6 +96,18 @@ public:
     void savePaths(const string& file_name, const vector<Path*>& paths) const;
     bool validateSolution(const vector<Path*>& paths, int sum_of_costs, int num_of_colliding_pairs) const;
 
+    // Add these structures to store agent parameters
+    struct AgentInfo {
+        double start_time;
+        double radius;
+        double speed;
+    };
+    
+    // Add getter methods
+    double getAgentStartTime(int id) const { return agent_info[id].start_time; }
+    double getAgentRadius(int id) const { return agent_info[id].radius; }
+    double getAgentSpeed(int id) const { return agent_info[id].speed; }
+
 private:
     vector<bool> my_map; // 3D voxel grid represented as a 1D vector
     string map_fname;
@@ -100,6 +116,8 @@ private:
     vector<int> start_locations;
     vector<int> goal_locations;
     bool nathan_benchmark = true;
+    
+    vector<AgentInfo> agent_info; // Store agent parameters
     
     bool loadMap();
     void printMap() const;
