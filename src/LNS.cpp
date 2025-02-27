@@ -271,16 +271,23 @@ bool LNS::getInitialSolution()
 
 bool LNS::runPP()
 {
-    auto shuffled_agents = neighbor.agents;
-    std::random_shuffle(shuffled_agents.begin(), shuffled_agents.end());
+    auto agents_to_plan = neighbor.agents;
+
+    
+    // Sort agents by start time instead of random shuffling
+    std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
+              [this](int a, int b) { 
+                  return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
+              });
+    
     if (screen >= 2) {
-        for (auto id : shuffled_agents)
+        for (auto id : agents_to_plan)
             cout << id << "(" << agents[id].path_planner->my_heuristic[agents[id].path_planner->start_location] <<
                 "->" << agents[id].path.size() - 1 << "), ";
         cout << endl;
     }
-    int remaining_agents = (int)shuffled_agents.size();
-    auto p = shuffled_agents.begin();
+    int remaining_agents = (int)agents_to_plan.size();
+    auto p = agents_to_plan.begin();
     neighbor.sum_of_costs = 0;
     runtime = ((fsec)(Time::now() - start_time)).count();
     double T = time_limit - runtime; // time limit
@@ -288,10 +295,10 @@ bool LNS::runPP()
         T = min(T, replan_time_limit);
     auto time = Time::now();
     ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, &path_table);
-    while (p != shuffled_agents.end() && ((fsec)(Time::now() - time)).count() < T)
+    while (p != agents_to_plan.end() && ((fsec)(Time::now() - time)).count() < T)
     {
         int id = *p;
-        if (screen >= 3)
+        if (screen >= 1)
             cout << "Remaining agents = " << remaining_agents <<
                  ", remaining time = " << T - ((fsec)(Time::now() - time)).count() << " seconds. " << endl
                  << "Agent " << agents[id].id << endl;
@@ -310,9 +317,9 @@ bool LNS::runPP()
     }
     else // stick to old paths
     {
-        if (p != shuffled_agents.end())
+        if (p != agents_to_plan.end())
             num_of_failures++;
-        auto p2 = shuffled_agents.begin();
+        auto p2 = agents_to_plan.begin();
         while (p2 != p)
         {
             int a = *p2;

@@ -29,13 +29,21 @@ Path SpaceTimeAStar::findPath(const ConstraintTable& constraint_table)
 {
     reset();
     Path path;
+    cout << "Starting path finding from " << start_location << " to " << goal_location << endl;
+    
     if (constraint_table.constrained(start_location, 0))
     {
+        cout << "Start location is constrained at time 0" << endl;
         return path;
     }
-    auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min); // the earliest timestep that the agent can hold its goal location. The length_min is considered here.
-    auto static_timestep = constraint_table.getMaxTimestep() + 1; // everything is static after this timestep
+    
+    auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
+    auto static_timestep = constraint_table.getMaxTimestep() + 1;
     auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
+    
+    cout << "Holding time: " << holding_time << ", Static timestep: " << static_timestep 
+         << ", Last collision: " << last_target_collision_time << endl;
+    
     // generate start and add it to the OPEN & FOCAL list
     auto h = max(max(my_heuristic[start_location], holding_time), last_target_collision_time + 1);
     auto start = new AStarNode(start_location, 0, h, nullptr, 0, 0);
@@ -43,8 +51,21 @@ Path SpaceTimeAStar::findPath(const ConstraintTable& constraint_table)
     start->in_openlist = true;
     start->focal_handle = focal_list.push(start); // we only use focal list; no open list is used
     allNodes_table.insert(start);
+    
+    int expand_count = 0;
+    const int max_expansions = 100000; // Limit expansions to prevent infinite loops
+    
     while (!focal_list.empty())
     {
+        expand_count++;
+        if (expand_count % 1000 == 0) {
+            cout << "Expanded " << expand_count << " nodes..." << endl;
+        }
+        if (expand_count >= max_expansions) {
+            cout << "Exceeded maximum node expansions (" << max_expansions << "), aborting search" << endl;
+            releaseNodes();
+            return path;
+        }
         auto* curr = focal_list.top();
         focal_list.pop();
         curr->in_openlist = false;
@@ -426,4 +447,3 @@ void SpaceTimeAStar::releaseNodes()
 		delete node;
 	allNodes_table.clear();
 }
-
