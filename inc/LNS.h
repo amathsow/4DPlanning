@@ -58,6 +58,8 @@ private:
     unordered_set<int> tabu_list; // used by randomwalk strategy
     list<int> intersections;
 
+    ConstraintTable global_constraint_table;
+
     bool runEECBS();
     bool runCBS();
     bool runPP();

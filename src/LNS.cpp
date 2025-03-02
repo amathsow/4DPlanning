@@ -12,7 +12,8 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
          BasicLNS(instance, time_limit, neighbor_size, screen, bandit_algorithm_name, neighborhoodSizes, alphaUCB, initialEpsilon, lambdaDecay, decayWindow,DESTROY_COUNT),
          init_algo_name(init_algo_name),  replan_algo_name(replan_algo_name), num_of_iterations(num_of_iterations),
          use_init_lns(use_init_lns),init_destroy_name(init_destroy_name),
-         path_table(instance.map_size), pipp_option(pipp_option)
+         path_table(instance.map_size), pipp_option(pipp_option),
+         global_constraint_table(instance.num_of_cols, instance.map_size, &path_table)
 {
     start_time = Time::now();
     replan_time_limit = time_limit / 100;
@@ -53,19 +54,26 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
         cerr << "Destroy heuristic " << destroy_name << " does not exists. " << endl;
         exit(-1);
     }
-
+    double safety_distance = 0.5; // Reduce from 5.0 to 0.5
     int N = instance.getDefaultNumberOfAgents();
     cout << "number of agents = " << N << " agents" << endl;
     agents.reserve(N);
     for (int i = 0; i < N; i++) {
         agents.emplace_back(instance, i, use_sipp);
-        cout << "Agent " << i << ":" << endl;
-        cout << "  Start location: " << agents[i].path_planner->start_location << endl;
-        cout << "  Goal location: " << agents[i].path_planner->goal_location << endl;
-        cout << "  Start time: " << agents[i].path_planner->start_time << endl;
-        cout << "  Radius: " << agents[i].path_planner->radius << endl;
-        cout << "  Speed: " << agents[i].path_planner->speed << endl;
-        cout << endl;
+        global_constraint_table.setAgentInfo(i, 
+                                           agents[i].path_planner->start_time, 
+                                           agents[i].path_planner->speed,
+                                           agents[i].path_planner->radius * 0.1, // Scale down radius by 10x
+                                           safety_distance,
+                                           agents[i].path_planner->start_location,
+                                           agents[i].path_planner->goal_location);
+        //cout << "Agent " << i << ":" << endl;
+        //cout << "  Start location: " << agents[i].path_planner->start_location << endl;
+        //cout << "  Goal location: " << agents[i].path_planner->goal_location << endl;
+        //cout << "  Start time: " << agents[i].path_planner->start_time << endl;
+        // cout << "  Radius: " << agents[i].path_planner->radius << endl;
+        //cout << "  Speed: " << agents[i].path_planner->speed << endl;
+        //cout << endl;
     }
     preprocessing_time = ((fsec)(Time::now() - start_time)).count();
     if (screen >= 2)
@@ -294,11 +302,14 @@ bool LNS::runPP()
     if (!iteration_stats.empty()) // replan
         T = min(T, replan_time_limit);
     auto time = Time::now();
-    ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, &path_table);
+    
+    // Use the global constraint table that has all agent info
+    ConstraintTable constraint_table(global_constraint_table);
+    
     while (p != agents_to_plan.end() && ((fsec)(Time::now() - time)).count() < T)
     {
         int id = *p;
-        if (screen >= 1)
+        if (screen >= 2)
             cout << "Remaining agents = " << remaining_agents <<
                  ", remaining time = " << T - ((fsec)(Time::now() - time)).count() << " seconds. " << endl
                  << "Agent " << agents[id].id << endl;

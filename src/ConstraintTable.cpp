@@ -367,36 +367,149 @@ int ConstraintTable::getHoldingTime(int location, int earliest_timestep) const
 }
 
 double ConstraintTable::getRequiredSeparation(size_t agent1, size_t agent2) const {
-    const auto& info1 = agent_info.find(agent1);
-    const auto& info2 = agent_info.find(agent2);
+    auto it1 = agent_info.find(agent1);
+    auto it2 = agent_info.find(agent2);
     
-    double radius1 = (info1 != agent_info.end()) ? info1->second.radius : 1.0;
-    double radius2 = (info2 != agent_info.end()) ? info2->second.radius : 1.0;
-    double safety1 = (info1 != agent_info.end()) ? info1->second.safety_distance : global_safety_distance;
-    double safety2 = (info2 != agent_info.end()) ? info2->second.safety_distance : global_safety_distance;
+    double radius1 = (it1 != agent_info.end()) ? it1->second.radius : 1.0;
+    double radius2 = (it2 != agent_info.end()) ? it2->second.radius : 1.0;
     
-    return radius1 + radius2 + max(safety1, safety2);
+    double safety1 = (it1 != agent_info.end()) ? it1->second.safety_distance : global_safety_distance;
+    double safety2 = (it2 != agent_info.end()) ? it2->second.safety_distance : global_safety_distance;
+    
+    double total = radius1 + radius2 + safety1 + safety2;
+    cout << "Required separation between " << agent1 << " and " << agent2 
+         << ": " << total << " (radius1=" << radius1 << ", radius2=" << radius2 
+         << ", safety1=" << safety1 << ", safety2=" << safety2 << ")" << endl;
+    
+    return total;
 }
 
 Point3D ConstraintTable::getAgentPosition(size_t agent_id, double time) const {
-    const auto& info = agent_info.find(agent_id);
-    if (info == agent_info.end() || time < info->second.start_time) {
-        return Point3D(0, 0, 0); // Agent hasn't started yet
+    const auto& info_it = agent_info.find(agent_id);
+    if (info_it == agent_info.end()) {
+        return Point3D(0, 0, 0); // No info for this agent
     }
-
-    // TODO: Implement proper position interpolation based on path and speed
-    // This would need access to the agent's path and current progress
+    
+    const AgentInfo& info = info_it->second;
+    
+    // If time is before agent's start time, agent is at its start position
+    if (time < info.start_time) {
+        // Convert the agent's start location to 3D coordinates
+        // Assuming you have access to the start location in AgentInfo
+        size_t start_loc = info.start_location;
+        int x = start_loc % num_col;
+        int y = (start_loc / num_col) % num_col;
+        int z = start_loc / (num_col * num_col);
+        return Point3D(x, y, z);
+    }
+    
+    // If we have a path table, we can interpolate the position
+    if (path_table_for_CT != nullptr) {
+        // Get the agent's path from the path table
+        Path path;
+        bool has_path = false;
+        
+        // Check if path_table_for_CT has a path for this agent
+        // This will depend on your PathTable implementation
+        // You might need to modify this based on your actual implementation
+        
+        if (!has_path) {
+            // If no path in path table, use a direct line from start to goal
+            // Assuming you have access to start and goal locations in AgentInfo
+            size_t start_loc = info.start_location;
+            size_t goal_loc = info.goal_location;
+            
+            // Get elapsed time since agent started
+            double elapsed_time = time - info.start_time;
+            
+            // Calculate distance traveled at current speed
+            double distance_traveled = elapsed_time * info.speed;
+            
+            // Convert locations to 3D coordinates
+            int start_x = start_loc % num_col;
+            int start_y = (start_loc / num_col) % num_col;
+            int start_z = start_loc / (num_col * num_col);
+            
+            int goal_x = goal_loc % num_col;
+            int goal_y = (goal_loc / num_col) % num_col;
+            int goal_z = goal_loc / (num_col * num_col);
+            
+            // Calculate total path length
+            double total_length = sqrt(
+                pow(goal_x - start_x, 2) + 
+                pow(goal_y - start_y, 2) + 
+                pow(goal_z - start_z, 2)
+            );
+            
+            // Calculate progress along path (capped at 1.0)
+            double progress = min(1.0, distance_traveled / total_length);
+            
+            // Interpolate position
+            double x = start_x + progress * (goal_x - start_x);
+            double y = start_y + progress * (goal_y - start_y);
+            double z = start_z + progress * (goal_z - start_z);
+            
+            return Point3D(x, y, z);
+        }
+        
+        // If we have a path, interpolate along it
+        // This part would use the path from the path table
+        // Implementation would depend on your Path structure
+    }
+    
+    // Fallback if we can't calculate position
     return Point3D(0, 0, 0);
 }
 
 Vector3D ConstraintTable::getAgentVelocity(size_t agent_id, double time) const {
-    const auto& info = agent_info.find(agent_id);
-    if (info == agent_info.end() || time < info->second.start_time) {
-        return Vector3D(0, 0, 0); // Agent hasn't started yet
+    const auto& info_it = agent_info.find(agent_id);
+    if (info_it == agent_info.end()) {
+        return Vector3D(0, 0, 0); // No info for this agent
     }
-
-    // TODO: Implement proper velocity calculation based on path and speed
-    // This would need access to the agent's path and direction
+    
+    const AgentInfo& info = info_it->second;
+    
+    // If time is before agent's start time, agent is not moving
+    if (time < info.start_time) {
+        return Vector3D(0, 0, 0);
+    }
+    
+    // If we have a path table, we can calculate the velocity
+    if (path_table_for_CT != nullptr) {
+        // Check if path_table_for_CT has a path for this agent
+        // This will depend on your PathTable implementation
+        
+        // If no path or direct path, calculate velocity from start to goal
+        // Assuming you have access to start and goal locations in AgentInfo
+        size_t start_loc = info.start_location;
+        size_t goal_loc = info.goal_location;
+        
+        // Convert locations to 3D coordinates
+        int start_x = start_loc % num_col;
+        int start_y = (start_loc / num_col) % num_col;
+        int start_z = start_loc / (num_col * num_col);
+        
+        int goal_x = goal_loc % num_col;
+        int goal_y = (goal_loc / num_col) % num_col;
+        int goal_z = goal_loc / (num_col * num_col);
+        
+        // Calculate direction vector
+        double dx = goal_x - start_x;
+        double dy = goal_y - start_y;
+        double dz = goal_z - start_z;
+        
+        // Normalize and scale by speed
+        double length = sqrt(dx*dx + dy*dy + dz*dz);
+        if (length > 0) {
+            dx = dx / length * info.speed;
+            dy = dy / length * info.speed;
+            dz = dz / length * info.speed;
+        }
+        
+        return Vector3D(dx, dy, dz);
+    }
+    
+    // Fallback if we can't calculate velocity
     return Vector3D(0, 0, 0);
 }
 

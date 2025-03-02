@@ -28,7 +28,7 @@ void SIPP::updatePath(const LLNode* goal, vector<PathEntry> &path)
 // find path by A*
 // Returns a path that minimizes the collisions with the paths in the path table, breaking ties by the length
 Path SIPP::findPath(const ConstraintTable& constraint_table)
-{
+{   
     reset();
     ReservationTable reservation_table(constraint_table, goal_location);
     Path path;

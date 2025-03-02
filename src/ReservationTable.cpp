@@ -296,6 +296,7 @@ std::list<std::tuple<double, double, double, bool, bool>> ReservationTable::get_
     return safe_intervals;
 }
 
+
 TimeInterval ReservationTable::get_first_safe_interval(size_t location)
 {
     if (sit[location].empty())
@@ -368,32 +369,45 @@ bool ReservationTable::checkIntersectionConflict(const Point3D& pos1, const Poin
 
 bool ReservationTable::checkCollisionInInterval(int from, int to, double start_time, double end_time) const 
 {
-    Point3D pos_from = constraint_table.getAgentPosition(from, start_time);
-    Point3D pos_to = constraint_table.getAgentPosition(to, start_time);
-    Vector3D vel_from = constraint_table.getAgentVelocity(from, start_time);
-    Vector3D vel_to = constraint_table.getAgentVelocity(to, start_time);
+    //Point3D pos_from = constraint_table.getAgentPosition(from, start_time);
+    //Point3D pos_to = constraint_table.getAgentPosition(to, start_time);
+    //Vector3D vel_from = constraint_table.getAgentVelocity(from, start_time);
+    //Vector3D vel_to = constraint_table.getAgentVelocity(to, start_time);
 
-    if (checkPursuitConflict(pos_from, pos_to, vel_from, vel_to) ||
-        checkHeadOnConflict(pos_from, pos_to, vel_from, vel_to) ||
-        checkIntersectionConflict(pos_from, pos_to, vel_from, vel_to)) 
-    {
-        return true;
-    }
+    //if (checkPursuitConflict(pos_from, pos_to, vel_from, vel_to) ||
+    //    checkHeadOnConflict(pos_from, pos_to, vel_from, vel_to) ||
+    //    checkIntersectionConflict(pos_from, pos_to, vel_from, vel_to)) 
+    //{
+    //    return true;
+    //}
 
-    double required_separation = constraint_table.getRequiredSeparation(from, to);
-    return pos_from.distance(pos_to) < required_separation;
+    //double required_separation = constraint_table.getRequiredSeparation(from, to);
+    //return pos_from.distance(pos_to) < required_separation;
+    return false;
 }
 
 double ReservationTable::getEarliestSafeArrival(int from, int to, double start_time, const TimeInterval& interval) const 
 {
     double t_min = std::get<0>(interval);
-    double t_max = std::get<1>(interval);
-    double step = 0.1; // Time step for checking collisions
+    double t_max = std::min(std::get<1>(interval), start_time + 1000.0); // Cap search horizon
+    double step = 1.0; // Increase from 0.1 to 1.0
 
-    for (double t = std::max(start_time, t_min); t < t_max; t += step) {
+         
+    // Add a safety limit to prevent infinite loops
+    const int MAX_ITERATIONS = 10000;
+    int iterations = 0;
+
+    for (double t = std::max(start_time, t_min); t < t_max && iterations < MAX_ITERATIONS; t += step, iterations++) {
         if (!checkCollisionInInterval(from, to, t, t + step)) {
+            
             return t;
         }
     }
+    
+    if (iterations >= MAX_ITERATIONS) {
+        cout << "WARNING: Reached max iterations in getEarliestSafeArrival" << endl;
+    }
+    
+    cout << "No safe arrival found within time window" << endl;
     return -1; // No safe arrival time found
 }

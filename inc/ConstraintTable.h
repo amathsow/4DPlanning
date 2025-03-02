@@ -45,8 +45,12 @@ public:
         double speed;
         double radius;
         double safety_distance;
-        AgentInfo(double st = 0, double sp = 1, double r = 1, double sd = 1) 
-            : start_time(st), speed(sp), radius(r), safety_distance(sd) {}
+        size_t start_location;
+        size_t goal_location;
+        AgentInfo(double st = 0, double sp = 1, double r = 1, double sd = 1, 
+                 size_t sl = 0, size_t gl = 0) 
+            : start_time(st), speed(sp), radius(r), safety_distance(sd),
+              start_location(sl), goal_location(gl) {}
     };
 
     enum ConflictType {
@@ -117,8 +121,10 @@ public:
 
     // New methods for agent properties and conflict detection
     void setAgentInfo(size_t agent_id, double start_time, double speed, 
-                     double radius, double safety_distance) {
-        agent_info[agent_id] = AgentInfo(start_time, speed, radius, safety_distance);
+                     double radius, double safety_distance,
+                     size_t start_location, size_t goal_location) {
+        agent_info[agent_id] = AgentInfo(start_time, speed, radius, safety_distance,
+                                        start_location, goal_location);
     }
 
     Conflict detectConflict(size_t agent1, size_t agent2, 
