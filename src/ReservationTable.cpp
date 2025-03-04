@@ -367,8 +367,21 @@ bool ReservationTable::checkIntersectionConflict(const Point3D& pos1, const Poin
     return false;
 }
 
-bool ReservationTable::checkCollisionInInterval(int from, int to, double start_time, double end_time) const 
+bool ReservationTable::checkCollisionInInterval(int from, int to, double start_time, double end_time) const
 {
+    for (const auto& agent_pair : constraint_table.agent_info) {
+        size_t agent_id = agent_pair.first;
+        const auto& agent_data = agent_pair.second;
+
+        cout << "Agent Info for Agent " << agent_id << ":" << endl;
+        cout << "  Start Location: " << agent_data.start_location << endl;
+        cout << "  Goal Location: " << agent_data.goal_location << endl;
+        cout << "  Start Time: " << agent_data.start_time << endl;
+        cout << "  Radius: " << agent_data.radius << endl;
+        cout << "  Speed: " << agent_data.speed << endl;
+        cout << endl; // Add an empty line for better readability
+    }
+
     //Point3D pos_from = constraint_table.getAgentPosition(from, start_time);
     //Point3D pos_to = constraint_table.getAgentPosition(to, start_time);
     //Vector3D vel_from = constraint_table.getAgentVelocity(from, start_time);
@@ -376,7 +389,7 @@ bool ReservationTable::checkCollisionInInterval(int from, int to, double start_t
 
     //if (checkPursuitConflict(pos_from, pos_to, vel_from, vel_to) ||
     //    checkHeadOnConflict(pos_from, pos_to, vel_from, vel_to) ||
-    //    checkIntersectionConflict(pos_from, pos_to, vel_from, vel_to)) 
+    //    checkIntersectionConflict(pos_from, pos_to, vel_from, vel_to))
     //{
     //    return true;
     //}
