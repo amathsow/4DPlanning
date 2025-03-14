@@ -353,18 +353,48 @@ bool ReservationTable::checkHeadOnConflict(const Point3D& pos1, const Point3D& p
     return false;
 }
 
-bool ReservationTable::checkIntersectionConflict(const Point3D& pos1, const Point3D& pos2,
-                                               const Vector3D& vel1, const Vector3D& vel2) const 
-{
-    double dot_product = vel1.dot(vel2);
-    double v1_mag = vel1.magnitude();
-    double v2_mag = vel2.magnitude();
+// bool ReservationTable::checkIntersectionConflict(const Point3D& pos1, const Point3D& pos2,
+//                                                const Vector3D& vel1, const Vector3D& vel2) const 
+// {
+//     double dot_product = vel1.dot(vel2);
+//     double v1_mag = vel1.magnitude();
+//     double v2_mag = vel2.magnitude();
     
-    if (v1_mag > 0 && v2_mag > 0) {
-        double cos_angle = dot_product / (v1_mag * v2_mag);
-        return cos_angle >= -0.7 && cos_angle <= 0.7; // Crossing paths
-    }
-    return false;
+//     if (v1_mag > 0 && v2_mag > 0) {
+//         double cos_angle = dot_product / (v1_mag * v2_mag);
+//         return cos_angle >= -0.7 && cos_angle <= 0.7; // Crossing paths
+//     }
+//     return false;
+// }
+
+bool ReservationTable::checkIntersectionConflict(const Point3D& pos1, const Point3D& pos2, 
+    const Vector3D& vel1, const Vector3D& vel2,
+    size_t agent1, size_t agent2) const
+{
+    
+    Vector3D rel_vel(vel1.x - vel2.x, vel1.y - vel2.y, vel1.z - vel2.z);
+    Vector3D rel_pos(pos1.x - pos2.x, pos1.y - pos2.y, pos1.z - pos2.z);
+
+    double rel_vel_dot = rel_vel.dot(rel_vel);
+    if (rel_vel_dot == 0) return false; // Avoid division by zero
+
+    double t_min = -rel_pos.dot(rel_vel) / rel_vel_dot;
+    if (t_min < 0) return false; // Ignore past collisions
+
+    Point3D pos1_min(
+    pos1.x + vel1.x * t_min,
+    pos1.y + vel1.y * t_min,
+    pos1.z + vel1.z * t_min
+    );
+    Point3D pos2_min(
+    pos2.x + vel2.x * t_min,
+    pos2.y + vel2.y * t_min,
+    pos2.z + vel2.z * t_min
+    );
+
+    double min_distance = pos1_min.distance(pos2_min);
+
+    return min_distance < constraint_table.getRequiredSeparation(agent1, agent2);
 }
 
 bool ReservationTable::checkCollisionInInterval(int from, int to, double start_time, double end_time) const 
@@ -384,7 +414,8 @@ bool ReservationTable::checkCollisionInInterval(int from, int to, double start_t
 
     //double required_separation = constraint_table.getRequiredSeparation(from, to);
     //return pos_from.distance(pos_to) < required_separation;
-    return false;
+    // return false;
+    
 }
 
 double ReservationTable::getEarliestSafeArrival(int from, int to, double start_time, const TimeInterval& interval) const 
