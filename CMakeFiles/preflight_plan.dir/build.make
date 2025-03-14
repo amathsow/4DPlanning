@@ -53,10 +53,10 @@ RM = /usr/bin/cmake -E rm -f
 EQUALS = =
 
 # The top-level source directory on which CMake was run.
-CMAKE_SOURCE_DIR = /home/wifi/Documents/git/new/4DPlanning
+CMAKE_SOURCE_DIR = /home/wifi/Documents/git/new3/4DPlanning
 
 # The top-level build directory on which CMake was run.
-CMAKE_BINARY_DIR = /home/wifi/Documents/git/new/4DPlanning
+CMAKE_BINARY_DIR = /home/wifi/Documents/git/new3/4DPlanning
 
 # Include any dependencies generated for this target.
 include CMakeFiles/preflight_plan.dir/depend.make
@@ -72,343 +72,358 @@ include CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o: src/BasicLNS.cpp
 CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o -MF CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/BasicLNS.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o -MF CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/BasicLNS.cpp
 
 CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/BasicLNS.cpp > CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/BasicLNS.cpp > CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/BasicLNS.cpp -o CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/BasicLNS.cpp -o CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o: src/ConstraintTable.cpp
 CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o -MF CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/ConstraintTable.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o -MF CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/ConstraintTable.cpp
 
 CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/ConstraintTable.cpp > CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/ConstraintTable.cpp > CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/ConstraintTable.cpp -o CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/ConstraintTable.cpp -o CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.s
+
+CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
+CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.o: src/Direction3D.cpp
+CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.o -MF CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/Direction3D.cpp
+
+CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/Direction3D.cpp > CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.i
+
+CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/Direction3D.cpp -o CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o: src/InitLNS.cpp
 CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o -MF CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/InitLNS.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o -MF CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/InitLNS.cpp
 
 CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/InitLNS.cpp > CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/InitLNS.cpp > CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/InitLNS.cpp -o CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/InitLNS.cpp -o CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/Instance.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/Instance.cpp.o: src/Instance.cpp
 CMakeFiles/preflight_plan.dir/src/Instance.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/preflight_plan.dir/src/Instance.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/Instance.cpp.o -MF CMakeFiles/preflight_plan.dir/src/Instance.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/Instance.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/Instance.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/preflight_plan.dir/src/Instance.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/Instance.cpp.o -MF CMakeFiles/preflight_plan.dir/src/Instance.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/Instance.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/Instance.cpp
 
 CMakeFiles/preflight_plan.dir/src/Instance.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/Instance.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/Instance.cpp > CMakeFiles/preflight_plan.dir/src/Instance.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/Instance.cpp > CMakeFiles/preflight_plan.dir/src/Instance.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/Instance.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/Instance.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/Instance.cpp -o CMakeFiles/preflight_plan.dir/src/Instance.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/Instance.cpp -o CMakeFiles/preflight_plan.dir/src/Instance.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/LNS.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/LNS.cpp.o: src/LNS.cpp
 CMakeFiles/preflight_plan.dir/src/LNS.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/preflight_plan.dir/src/LNS.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/LNS.cpp.o -MF CMakeFiles/preflight_plan.dir/src/LNS.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/LNS.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/LNS.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/preflight_plan.dir/src/LNS.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/LNS.cpp.o -MF CMakeFiles/preflight_plan.dir/src/LNS.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/LNS.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/LNS.cpp
 
 CMakeFiles/preflight_plan.dir/src/LNS.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/LNS.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/LNS.cpp > CMakeFiles/preflight_plan.dir/src/LNS.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/LNS.cpp > CMakeFiles/preflight_plan.dir/src/LNS.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/LNS.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/LNS.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/LNS.cpp -o CMakeFiles/preflight_plan.dir/src/LNS.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/LNS.cpp -o CMakeFiles/preflight_plan.dir/src/LNS.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.o: src/PIBT/graph.cpp
 CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/PIBT/graph.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/graph.cpp
 
 CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/PIBT/graph.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/graph.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/PIBT/graph.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/graph.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/graph.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.o: src/PIBT/grid.cpp
 CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/PIBT/grid.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/grid.cpp
 
 CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/PIBT/grid.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/grid.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/PIBT/grid.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/grid.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/grid.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.o: src/PIBT/mapf.cpp
 CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/PIBT/mapf.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/mapf.cpp
 
 CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/PIBT/mapf.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/mapf.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/PIBT/mapf.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/mapf.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/mapf.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.o: src/PIBT/node.cpp
 CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/PIBT/node.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/node.cpp
 
 CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/PIBT/node.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/node.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/PIBT/node.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/node.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/node.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.o: src/PIBT/pibt.cpp
 CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/PIBT/pibt.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/pibt.cpp
 
 CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/PIBT/pibt.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/pibt.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/PIBT/pibt.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/pibt.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/pibt.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.o: src/PIBT/pibt_agent.cpp
 CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/PIBT/pibt_agent.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/pibt_agent.cpp
 
 CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/PIBT/pibt_agent.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/pibt_agent.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/PIBT/pibt_agent.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/pibt_agent.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/pibt_agent.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.o: src/PIBT/pps.cpp
 CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/PIBT/pps.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/pps.cpp
 
 CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/PIBT/pps.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/pps.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/PIBT/pps.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/pps.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/pps.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.o: src/PIBT/problem.cpp
 CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/PIBT/problem.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/problem.cpp
 
 CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/PIBT/problem.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/problem.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/PIBT/problem.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/problem.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.o: src/PIBT/simplegrid.cpp
 CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/PIBT/simplegrid.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/simplegrid.cpp
 
 CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/PIBT/simplegrid.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/simplegrid.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/PIBT/simplegrid.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/simplegrid.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o: src/PIBT/solver.cpp
 CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/PIBT/solver.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/solver.cpp
 
 CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/PIBT/solver.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/solver.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/PIBT/solver.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/solver.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.o: src/PIBT/task.cpp
 CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/PIBT/task.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/task.cpp
 
 CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/PIBT/task.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/task.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/PIBT/task.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/task.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.o: src/PIBT/winpibt.cpp
 CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/PIBT/winpibt.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_18) "Building CXX object CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/winpibt.cpp
 
 CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/PIBT/winpibt.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/winpibt.cpp > CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/PIBT/winpibt.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/PIBT/winpibt.cpp -o CMakeFiles/preflight_plan.dir/src/PIBT/winpibt.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/PathTable.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/PathTable.cpp.o: src/PathTable.cpp
 CMakeFiles/preflight_plan.dir/src/PathTable.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_18) "Building CXX object CMakeFiles/preflight_plan.dir/src/PathTable.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PathTable.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PathTable.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PathTable.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/PathTable.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_19) "Building CXX object CMakeFiles/preflight_plan.dir/src/PathTable.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/PathTable.cpp.o -MF CMakeFiles/preflight_plan.dir/src/PathTable.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/PathTable.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/PathTable.cpp
 
 CMakeFiles/preflight_plan.dir/src/PathTable.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/PathTable.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/PathTable.cpp > CMakeFiles/preflight_plan.dir/src/PathTable.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/PathTable.cpp > CMakeFiles/preflight_plan.dir/src/PathTable.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/PathTable.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/PathTable.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/PathTable.cpp -o CMakeFiles/preflight_plan.dir/src/PathTable.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/PathTable.cpp -o CMakeFiles/preflight_plan.dir/src/PathTable.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.o: src/ReservationTable.cpp
 CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_19) "Building CXX object CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.o -MF CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/ReservationTable.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_20) "Building CXX object CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.o -MF CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/ReservationTable.cpp
 
 CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/ReservationTable.cpp > CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/ReservationTable.cpp > CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/ReservationTable.cpp -o CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/ReservationTable.cpp -o CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o: src/SIPP.cpp
 CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_20) "Building CXX object CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o -MF CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/SIPP.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_21) "Building CXX object CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o -MF CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/SIPP.cpp
 
 CMakeFiles/preflight_plan.dir/src/SIPP.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/SIPP.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/SIPP.cpp > CMakeFiles/preflight_plan.dir/src/SIPP.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/SIPP.cpp > CMakeFiles/preflight_plan.dir/src/SIPP.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/SIPP.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/SIPP.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/SIPP.cpp -o CMakeFiles/preflight_plan.dir/src/SIPP.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/SIPP.cpp -o CMakeFiles/preflight_plan.dir/src/SIPP.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o: src/SingleAgentSolver.cpp
 CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_21) "Building CXX object CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o -MF CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/SingleAgentSolver.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_22) "Building CXX object CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o -MF CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/SingleAgentSolver.cpp
 
 CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/SingleAgentSolver.cpp > CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/SingleAgentSolver.cpp > CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/SingleAgentSolver.cpp -o CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/SingleAgentSolver.cpp -o CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o: src/SpaceTimeAStar.cpp
 CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_22) "Building CXX object CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o -MF CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/SpaceTimeAStar.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_23) "Building CXX object CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o -MF CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/SpaceTimeAStar.cpp
 
 CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/SpaceTimeAStar.cpp > CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/SpaceTimeAStar.cpp > CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/SpaceTimeAStar.cpp -o CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/SpaceTimeAStar.cpp -o CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/common.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/common.cpp.o: src/common.cpp
 CMakeFiles/preflight_plan.dir/src/common.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_23) "Building CXX object CMakeFiles/preflight_plan.dir/src/common.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/common.cpp.o -MF CMakeFiles/preflight_plan.dir/src/common.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/common.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/common.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_24) "Building CXX object CMakeFiles/preflight_plan.dir/src/common.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/common.cpp.o -MF CMakeFiles/preflight_plan.dir/src/common.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/common.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/common.cpp
 
 CMakeFiles/preflight_plan.dir/src/common.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/common.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/common.cpp > CMakeFiles/preflight_plan.dir/src/common.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/common.cpp > CMakeFiles/preflight_plan.dir/src/common.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/common.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/common.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/common.cpp -o CMakeFiles/preflight_plan.dir/src/common.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/common.cpp -o CMakeFiles/preflight_plan.dir/src/common.cpp.s
 
 CMakeFiles/preflight_plan.dir/src/driver.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/driver.cpp.o: src/driver.cpp
 CMakeFiles/preflight_plan.dir/src/driver.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_24) "Building CXX object CMakeFiles/preflight_plan.dir/src/driver.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/driver.cpp.o -MF CMakeFiles/preflight_plan.dir/src/driver.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/driver.cpp.o -c /home/wifi/Documents/git/new/4DPlanning/src/driver.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_25) "Building CXX object CMakeFiles/preflight_plan.dir/src/driver.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/driver.cpp.o -MF CMakeFiles/preflight_plan.dir/src/driver.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/driver.cpp.o -c /home/wifi/Documents/git/new3/4DPlanning/src/driver.cpp
 
 CMakeFiles/preflight_plan.dir/src/driver.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/driver.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new/4DPlanning/src/driver.cpp > CMakeFiles/preflight_plan.dir/src/driver.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wifi/Documents/git/new3/4DPlanning/src/driver.cpp > CMakeFiles/preflight_plan.dir/src/driver.cpp.i
 
 CMakeFiles/preflight_plan.dir/src/driver.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/driver.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new/4DPlanning/src/driver.cpp -o CMakeFiles/preflight_plan.dir/src/driver.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wifi/Documents/git/new3/4DPlanning/src/driver.cpp -o CMakeFiles/preflight_plan.dir/src/driver.cpp.s
 
 # Object files for target preflight_plan
 preflight_plan_OBJECTS = \
 "CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o" \
 "CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o" \
+"CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.o" \
 "CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o" \
 "CMakeFiles/preflight_plan.dir/src/Instance.cpp.o" \
 "CMakeFiles/preflight_plan.dir/src/LNS.cpp.o" \
@@ -437,6 +452,7 @@ preflight_plan_EXTERNAL_OBJECTS =
 
 preflight_plan: CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o
 preflight_plan: CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o
+preflight_plan: CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.o
 preflight_plan: CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o
 preflight_plan: CMakeFiles/preflight_plan.dir/src/Instance.cpp.o
 preflight_plan: CMakeFiles/preflight_plan.dir/src/LNS.cpp.o
@@ -464,7 +480,7 @@ preflight_plan: /usr/lib/x86_64-linux-gnu/libboost_program_options.so.1.74.0
 preflight_plan: /usr/lib/x86_64-linux-gnu/libboost_system.so.1.74.0
 preflight_plan: /usr/lib/x86_64-linux-gnu/libboost_filesystem.so.1.74.0
 preflight_plan: CMakeFiles/preflight_plan.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/wifi/Documents/git/new/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_25) "Linking CXX executable preflight_plan"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/wifi/Documents/git/new3/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_26) "Linking CXX executable preflight_plan"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/preflight_plan.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.
@@ -476,6 +492,6 @@ CMakeFiles/preflight_plan.dir/clean:
 .PHONY : CMakeFiles/preflight_plan.dir/clean
 
 CMakeFiles/preflight_plan.dir/depend:
-	cd /home/wifi/Documents/git/new/4DPlanning && $(CMAKE_COMMAND) -E cmake_depends "Unix Makefiles" /home/wifi/Documents/git/new/4DPlanning /home/wifi/Documents/git/new/4DPlanning /home/wifi/Documents/git/new/4DPlanning /home/wifi/Documents/git/new/4DPlanning /home/wifi/Documents/git/new/4DPlanning/CMakeFiles/preflight_plan.dir/DependInfo.cmake --color=$(COLOR)
+	cd /home/wifi/Documents/git/new3/4DPlanning && $(CMAKE_COMMAND) -E cmake_depends "Unix Makefiles" /home/wifi/Documents/git/new3/4DPlanning /home/wifi/Documents/git/new3/4DPlanning /home/wifi/Documents/git/new3/4DPlanning /home/wifi/Documents/git/new3/4DPlanning /home/wifi/Documents/git/new3/4DPlanning/CMakeFiles/preflight_plan.dir/DependInfo.cmake --color=$(COLOR)
 .PHONY : CMakeFiles/preflight_plan.dir/depend
 
