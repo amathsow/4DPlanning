@@ -40,5 +40,6 @@ private:
                             const Vector3D& vel1, const Vector3D& vel2) const;
 
     bool checkIntersectionConflict(const Point3D& pos1, const Point3D& pos2, const Vector3D& vel1, const Vector3D& vel2, size_t agent1, size_t agent2) const;
+    
  
 };

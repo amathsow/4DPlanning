@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
 import re
-
+ 
 def read_3dmap_file(file_path):
     with open(file_path, 'r') as file:
         x_max, y_max, z_max = map(int, file.readline().strip().split())

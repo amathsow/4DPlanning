@@ -462,6 +462,7 @@ bool ReservationTable::checkCollisionInInterval(int from, int to, double start_t
     
     
     
+    
 
     //if (checkPursuitConflict(pos_from, pos_to, vel_from, vel_to) ||
     //    checkHeadOnConflict(pos_from, pos_to, vel_from, vel_to) ||
