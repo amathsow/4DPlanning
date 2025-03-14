@@ -353,22 +353,54 @@ bool ReservationTable::checkHeadOnConflict(const Point3D& pos1, const Point3D& p
     return false;
 }
 
-bool ReservationTable::checkIntersectionConflict(const Point3D& pos1, const Point3D& pos2,
-                                               const Vector3D& vel1, const Vector3D& vel2) const 
-{
-    double dot_product = vel1.dot(vel2);
-    double v1_mag = vel1.magnitude();
-    double v2_mag = vel2.magnitude();
+// bool ReservationTable::checkIntersectionConflict(const Point3D& pos1, const Point3D& pos2,
+//                                                const Vector3D& vel1, const Vector3D& vel2) const 
+// {
+//     double dot_product = vel1.dot(vel2);
+//     double v1_mag = vel1.magnitude();
+//     double v2_mag = vel2.magnitude();
     
-    if (v1_mag > 0 && v2_mag > 0) {
-        double cos_angle = dot_product / (v1_mag * v2_mag);
-        return cos_angle >= -0.7 && cos_angle <= 0.7; // Crossing paths
-    }
-    return false;
+//     if (v1_mag > 0 && v2_mag > 0) {
+//         double cos_angle = dot_product / (v1_mag * v2_mag);
+//         return cos_angle >= -0.7 && cos_angle <= 0.7; // Crossing paths
+//     }
+//     return false;
+// }
+
+bool ReservationTable::checkIntersectionConflict(const Point3D& pos1, const Point3D& pos2, 
+    const Vector3D& vel1, const Vector3D& vel2,
+    size_t agent1, size_t agent2) const
+{
+    
+    Vector3D rel_vel(vel1.x - vel2.x, vel1.y - vel2.y, vel1.z - vel2.z);
+    Vector3D rel_pos(pos1.x - pos2.x, pos1.y - pos2.y, pos1.z - pos2.z);
+
+    double rel_vel_dot = rel_vel.dot(rel_vel);
+    if (rel_vel_dot == 0) return false; // Avoid division by zero
+
+    double t_min = -rel_pos.dot(rel_vel) / rel_vel_dot;
+    if (t_min < 0) return false; // Ignore past collisions
+
+    Point3D pos1_min(
+    pos1.x + vel1.x * t_min,
+    pos1.y + vel1.y * t_min,
+    pos1.z + vel1.z * t_min
+    );
+    Point3D pos2_min(
+    pos2.x + vel2.x * t_min,
+    pos2.y + vel2.y * t_min,
+    pos2.z + vel2.z * t_min
+    );
+
+    double min_distance = pos1_min.distance(pos2_min);
+
+    return min_distance < constraint_table.getRequiredSeparation(agent1, agent2);
 }
+
 
 bool ReservationTable::checkCollisionInInterval(int from, int to, double start_time, double end_time) const
 {
+    
     for (const auto& agent_pair : constraint_table.agent_info) {
         size_t agent_id = agent_pair.first;
         const auto& agent_data = agent_pair.second;
@@ -380,12 +412,56 @@ bool ReservationTable::checkCollisionInInterval(int from, int to, double start_t
         cout << "  Radius: " << agent_data.radius << endl;
         cout << "  Speed: " << agent_data.speed << endl;
         cout << endl; // Add an empty line for better readability
+
+        Point3D pos_from = constraint_table.getAgentPosition(from, start_time);
+        Point3D pos_to = constraint_table.getAgentPosition(to, start_time);
+        Vector3D vel_from = constraint_table.getAgentVelocity(from, start_time);
+        Vector3D vel_to = constraint_table.getAgentVelocity(to, start_time);
+
+        double required_separation = constraint_table.getRequiredSeparation(from, to);
+
+        // Time step for checking conflicts
+        double time_step = 0.1; // Adjust as needed
+        for (double t = start_time; t < end_time; t += time_step) {
+            Point3D pos_from_t = Point3D(
+                pos_from.x + vel_from.x * (t - start_time),
+                pos_from.y + vel_from.y * (t - start_time),
+                pos_from.z + vel_from.z * (t - start_time)
+            );
+            Point3D pos_to_t = Point3D(
+                pos_to.x + vel_to.x * (t - start_time),
+                pos_to.y + vel_to.y * (t - start_time),
+                pos_to.z + vel_to.z * (t - start_time)
+            );
+            double distance = pos_from_t.distance(pos_to_t);
+
+            // Pursuit conflict: agents move closely in the same direction
+            if ((vel_from.dot(vel_to) > 0) && (distance < required_separation)) {
+                cout << "Pursuit conflict detected at time " << t << endl;
+                return true;
+            }
+
+            // Head-on conflict: agents move in opposite directions
+            if ((vel_from.dot(vel_to) < 0) && (distance < required_separation)) {
+                cout << "Head-on conflict detected at time " << t << endl;
+                return true;
+            }
+
+            // Intersection conflict: agents cross paths
+            if (checkIntersectionConflict(pos_from_t, pos_to_t, vel_from, vel_to, from, to)) {
+                cout << "Intersection conflict detected at time " << t << endl;
+                return true;
+            }
+            
+        }
     }
 
-    //Point3D pos_from = constraint_table.getAgentPosition(from, start_time);
-    //Point3D pos_to = constraint_table.getAgentPosition(to, start_time);
-    //Vector3D vel_from = constraint_table.getAgentVelocity(from, start_time);
-    //Vector3D vel_to = constraint_table.getAgentVelocity(to, start_time);
+    return false;
+    
+    
+    
+    
+    
 
     //if (checkPursuitConflict(pos_from, pos_to, vel_from, vel_to) ||
     //    checkHeadOnConflict(pos_from, pos_to, vel_from, vel_to) ||
@@ -396,7 +472,8 @@ bool ReservationTable::checkCollisionInInterval(int from, int to, double start_t
 
     //double required_separation = constraint_table.getRequiredSeparation(from, to);
     //return pos_from.distance(pos_to) < required_separation;
-    return false;
+    // return false;
+    
 }
 
 double ReservationTable::getEarliestSafeArrival(int from, int to, double start_time, const TimeInterval& interval) const 
