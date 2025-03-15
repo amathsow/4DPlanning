@@ -185,8 +185,8 @@ def visualize_paths(map_file, paths_file, output_file=None, num_frames_per_step=
 
 if __name__ == "__main__":
     # Default file paths
-    map_file = "/home/amath/Documents/4DPlanning/scenarios/environment.3dmap"
-    paths_file = "/home/amath/Documents/4DPlanning/scenarios/paths.txt"
+    map_file = "/home/amath/Documents/challenges/4DPlanning/scenarios/environment.3dmap"
+    paths_file = "/home/amath/Documents/challenges/4DPlanning/scenarios/paths.txt"
     output_file = "uav_simulation.mp4"
     
     # Check if file paths are provided as command line arguments

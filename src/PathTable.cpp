@@ -59,11 +59,18 @@ void PathTable::getConflictingAgents(int agent_id, set<int>& conflicting_agents,
 {
     if (table.empty())
         return;
+    
+    // First check traditional vertex and edge conflicts for backward compatibility
     if (table[to].size() > to_time && table[to][to_time] != NO_AGENT)
         conflicting_agents.insert(table[to][to_time]); // vertex conflict
+    
     if (table[to].size() >= to_time && table[from].size() > to_time &&
         table[to][to_time - 1] != NO_AGENT && table[from][to_time] == table[to][to_time - 1])
         conflicting_agents.insert(table[from][to_time]); // edge conflict
+    
+    // Additionally check for geometric conflicts with all agents
+    // Note: This requires a reference to constraint_table which might not be available here
+    // So we'll leave the implementation in the main LNS class
 }
 
 void PathTable::get_agents(set<int>& conflicting_agents, int loc) const

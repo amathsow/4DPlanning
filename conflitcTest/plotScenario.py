@@ -56,11 +56,11 @@ def plot_3d_points(x_max, y_max, z_max, points, paths1, paths2):
     plt.show()
 
 # Path to the 3D map file
-map_file_path = 'environment.3dmap'
+map_file_path = '/home/amath/Documents/challenges/4DPlanning/conflitcTest/environment.3dmap'
 
 # Paths to the agent route files
-agent_paths_file1 = 'paths.txt'
-agent_paths_file2 = 'paths_initial.txt'
+agent_paths_file1 = '/home/amath/Documents/challenges/4DPlanning/conflitcTest/paths.txt'
+agent_paths_file2 = '/home/amath/Documents/challenges/4DPlanning/conflitcTest/paths_initial.txt'
 
 # Read the 3D map and agent paths
 x_max, y_max, z_max, points = read_3dmap_file(map_file_path)

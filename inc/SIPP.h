@@ -98,4 +98,3 @@ private:
     bool dominanceCheck(SIPPNode* new_node);
 	void printSearchTree() const;
 };
-

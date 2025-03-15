@@ -58,4 +58,4 @@ def generate_uav_scenarios(grid_size=(100, 100, 4), obstacle_density=0.05, num_a
     print(f"Saved 1 environment file and {num_simulations} scenarios in {output_folder} folder.")
 
 # Example usage
-generate_uav_scenarios(num_agents=100, num_simulations=10, output_folder="uav_scenarios")
+generate_uav_scenarios(num_agents=1000, num_simulations=10, output_folder="uav_scenarios")
