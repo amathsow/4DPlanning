@@ -898,7 +898,14 @@ void LNS::writePathsToFile(const string & file_name) const
 
     for (const auto &agent : agents)
     {
-        output << "Agent " << agent.id << ":";
+        // Include agent ID, radius, and speed in the header
+        output << "Agent " << agent.id 
+               << " [Radius: " << agent.path_planner->radius
+               << ", Speed: " << agent.path_planner->speed
+               << ", Start Time: " << agent.path_planner->start_time
+               << "]:";
+        
+        // Output the path coordinates as before
         for (const auto &state : agent.path)
             output << "(" << instance.getColCoordinate(state.location) << "," <<
                             instance.getRowCoordinate(state.location) << "," <<
@@ -908,55 +915,3 @@ void LNS::writePathsToFile(const string & file_name) const
     output.close();
 }
 
-// Add this new method to sort agents by start time
-void LNS::sortAgentsByStartTime()
-{
-    std::vector<std::pair<size_t, double>> agent_times;
-    agent_times.reserve(agents.size());
-
-    // Read start times from the scenario file
-    std::ifstream scenario_file(instance.getInstanceName());
-    if (!scenario_file.is_open()) {
-        std::cerr << "Error: Could not open scenario file for reading start times" << std::endl;
-        return;
-    }
-
-    // Skip the first three lines (dimensions, num agents, empty line)
-    std::string line;
-    std::getline(scenario_file, line); // dimensions
-    std::getline(scenario_file, line); // num agents
-    std::getline(scenario_file, line); // empty line
-
-    // Read each agent's data to get start times
-    size_t agent_id = 0;
-    while (std::getline(scenario_file, line) && agent_id < agents.size()) {
-        std::istringstream iss(line);
-        int start_x, start_y, start_z, goal_x, goal_y, goal_z;
-        double start_time, radius, speed, optimal_path;
-        
-        // Parse the line: start_x start_y start_z goal_x goal_y goal_z start_time radius speed optimal_path
-        if (iss >> start_x >> start_y >> start_z >> goal_x >> goal_y >> goal_z >> start_time >> radius >> speed >> optimal_path) {
-            agent_times.emplace_back(agent_id, start_time);
-        }
-        agent_id++;
-    }
-    scenario_file.close();
-
-    // Sort agents based on start times
-    std::sort(agent_times.begin(), agent_times.end(),
-              [](const auto& a, const auto& b) { return a.second < b.second; });
-
-    // Reorder agents based on sorted start times
-    vector<Agent> sorted_agents;
-    sorted_agents.reserve(agents.size());
-    for (const auto& [id, time] : agent_times) {
-        sorted_agents.push_back(agents[id]);
-    }
-
-    // Explicitly update agent IDs after sorting
-    for (size_t i = 0; i < sorted_agents.size(); ++i) {
-        sorted_agents[i].id = i;
-    }
-
-    agents = std::move(sorted_agents);
-}

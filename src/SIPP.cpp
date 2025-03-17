@@ -30,7 +30,7 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
     reset();
     ReservationTable reservation_table(constraint_table, goal_location);
     Path path;
-    Interval interval = reservation_table.get_first_safe_interval(start_location);
+    Interval interval = reservation_table.get_first_safe_interval(start_location);   // interval: [t_min, t_max), has collision
     if (get<0>(interval) > 0)
         return path;
     auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
