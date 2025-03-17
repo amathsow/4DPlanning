@@ -123,75 +123,137 @@ void ReservationTable::insertSoftConstraint2SIT(int location, int t_min, int t_m
 void ReservationTable::updateSIT(int location)
 {
     assert(sit[location].empty());
-    
-    // Initialize with full interval (0, MAX_TIMESTEP)
-    sit[location].emplace_back(0, MAX_TIMESTEP, false);
-    
-    // Handle constraints from the constraint table
+    // length constraints for the goal location
+    if (location == goal_location) // we need to divide the same intervals into 2 parts [0, length_min) and [length_min, length_max + 1)
+    {
+        if (constraint_table.length_min > constraint_table.length_max) // the location is blocked for the entire time horizon
+        {
+            sit[location].emplace_back(0, 0, false);
+            return;
+        }
+        if (0 < constraint_table.length_min)
+        {
+            sit[location].emplace_back(0, constraint_table.length_min, false);
+        }
+        assert(constraint_table.length_min >= 0);
+        sit[location].emplace_back(constraint_table.length_min, min(constraint_table.length_max + 1, MAX_TIMESTEP), false);
+    }
+    else
+    {
+        sit[location].emplace_back(0, min(constraint_table.length_max, MAX_TIMESTEP - 1) + 1, false);
+    }
+    // path table
+    if (constraint_table.path_table_for_CT != nullptr and !constraint_table.path_table_for_CT->table.empty())
+    {
+        if (location < constraint_table.map_size) // vertex conflict
+        {
+            for (int t = 0; t < (int)constraint_table.path_table_for_CT->table[location].size(); t++)
+            {
+                if (constraint_table.path_table_for_CT->table[location][t] != NO_AGENT)
+                {
+                    insert2SIT(location, t, t+1);
+                }
+            }
+            if (constraint_table.path_table_for_CT->goals[location] < MAX_TIMESTEP) // target conflict
+                insert2SIT(location, constraint_table.path_table_for_CT->goals[location], MAX_TIMESTEP + 1);
+        }
+        else // edge conflict
+        {
+            auto from = location / constraint_table.map_size - 1;
+            auto to = location % constraint_table.map_size;
+            if (from != to)
+            {
+                int t_max = (int) min(constraint_table.path_table_for_CT->table[from].size(),
+                                      constraint_table.path_table_for_CT->table[to].size() + 1);
+                for (int t = 1; t < t_max; t++)
+                {
+                    if (constraint_table.path_table_for_CT->table[to][t - 1] != NO_AGENT and
+                        constraint_table.path_table_for_CT->table[to][t - 1] ==
+                        constraint_table.path_table_for_CT->table[from][t])
+                    {
+                        insert2SIT(location, t, t+1);
+                    }
+                }
+            }
+        }
+    }
+
+    // negative constraints
     const auto& it = constraint_table.ct.find(location);
     if (it != constraint_table.ct.end())
     {
         for (auto time_range : it->second)
             insert2SIT(location, time_range.first, time_range.second);
     }
-    
-    // Handle landmarks (positive constraints)
-    for (auto landmark : constraint_table.landmarks)
+
+    // positive constraints
+    if (location < constraint_table.map_size)
     {
-        if (landmark.second != location)
+        for (auto landmark : constraint_table.landmarks)
         {
-            insert2SIT(location, landmark.first, landmark.first + 1);
-        }
-    }
-    
-    // Handle geometric conflicts
-    if (constraint_table.agent_info.empty()) {
-        return; // No agents to check for conflicts
-    }
-    
-    // Find which agent corresponds to this location (if any)
-    size_t agent_id = find_agent_at_location(location);
-    if (agent_id == SIZE_MAX) {
-        return; // No agent identified for this location
-    }
-    
-    // For each timestep, check for conflicts with other agents
-    for (int t = 0; t < MAX_TIMESTEP - 1; t++) {
-        // For this agent, get current and next location
-        size_t from = get_agent_location(agent_id, t);
-        size_t to = get_agent_location(agent_id, t+1);
-        
-        if (from == SIZE_MAX || to == SIZE_MAX) {
-            continue; // Skip if locations unknown
-        }
-        
-        // Skip if the current location is not relevant to what we're checking
-        if (from != location && to != location) {
-            continue;
-        }
-        
-        // Check for conflicts with all other agents
-        bool has_conflict = false;
-        for (const auto& other_agent : constraint_table.agent_info) {
-            size_t other_id = other_agent.first;
-            if (other_id == agent_id) continue; // Skip self
-            
-            // Get the other agent's locations at adjacent timesteps
-            size_t other_from = get_agent_location(other_id, t);
-            size_t other_to = get_agent_location(other_id, t+1);
-            
-            if (other_from == SIZE_MAX || other_to == SIZE_MAX) {
-                continue; // Skip if locations unknown
-            }
-            
-            // Check for geometric collision
-            if (constraint_table.hasGeometricCollision(
-                    agent_id, from, to, other_id, other_from, other_to, t, t+1)) {
-                has_conflict = true;
-                insert2SIT(location, t, t+1); // Mark this timestep as unsafe
-                break;
+            if (landmark.second != location)
+            {
+                insert2SIT(location, landmark.first, landmark.first + 1);
             }
         }
+    }
+
+    // soft path table
+    if (constraint_table.path_table_for_CAT != nullptr and
+        !constraint_table.path_table_for_CAT->table.empty())
+    {
+        if (location < constraint_table.map_size) // vertex conflict
+        {
+            for (int t = 0; t < (int)constraint_table.path_table_for_CAT->table[location].size(); t++)
+            {
+                if (!constraint_table.path_table_for_CAT->table[location][t].empty())
+                {
+                    insertSoftConstraint2SIT(location, t, t+1);
+                }
+            }
+            if (constraint_table.path_table_for_CAT->goals[location] < MAX_TIMESTEP) // target conflict
+                insertSoftConstraint2SIT(location, constraint_table.path_table_for_CAT->goals[location], MAX_TIMESTEP + 1);
+        }
+        else // edge conflict
+        {
+            auto from = location / constraint_table.map_size - 1;
+            auto to = location % constraint_table.map_size;
+            if (from != to)
+            {
+                int t_max = (int) min(constraint_table.path_table_for_CAT->table[from].size(),
+                                      constraint_table.path_table_for_CAT->table[to].size() + 1);
+                for (int t = 1; t < t_max; t++)
+                {
+                    bool found = false;
+                    for (auto a1 : constraint_table.path_table_for_CAT->table[to][t - 1])
+                    {
+                        for (auto a2: constraint_table.path_table_for_CAT->table[from][t])
+                        {
+                            if (a1 == a2)
+                            {
+                                insertSoftConstraint2SIT(location, t, t+1);
+                                found = true;
+                                break;
+                            }
+                            if (found)
+                                break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // soft constraints
+    if (!constraint_table.cat.empty())
+    {
+        for (auto t = 0; t < constraint_table.cat[location].size(); t++)
+        {
+            if (constraint_table.cat[location][t])
+                insertSoftConstraint2SIT(location, t, t + 1);
+        }
+        if (constraint_table.cat_goals[location] < MAX_TIMESTEP)
+            insertSoftConstraint2SIT(location, constraint_table.cat_goals[location], MAX_TIMESTEP + 1);
     }
 }
 
