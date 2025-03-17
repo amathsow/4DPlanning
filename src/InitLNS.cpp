@@ -205,7 +205,7 @@ bool InitLNS::runPP()
     runtime = ((fsec)(Time::now() - start_time)).count();
     double T = min(time_limit - runtime, replan_time_limit);
     auto time = Time::now();
-    ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, nullptr, &path_table);
+    ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_depth, nullptr, &path_table);
     while (p != shuffled_agents.end() && ((fsec)(Time::now() - time)).count() < T)
     {
         int id = *p;
@@ -278,7 +278,7 @@ bool InitLNS::getInitialSolution()
     }
     int remaining_agents = (int)neighbor.agents.size();
     std::random_shuffle(neighbor.agents.begin(), neighbor.agents.end());
-    ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, nullptr, &path_table);
+    ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_depth, nullptr, &path_table);
     set<pair<int, int>> colliding_pairs;
     for (auto id : neighbor.agents)
     {

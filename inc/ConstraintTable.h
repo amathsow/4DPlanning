@@ -9,6 +9,8 @@ public:
 	int length_min = 0;
 	int length_max = MAX_TIMESTEP;
 	size_t num_col;
+	size_t num_rows;
+	size_t num_depth = 4;
 	size_t map_size;
     const PathTable * path_table_for_CT;
     const PathTableWC * path_table_for_CAT;
@@ -45,6 +47,9 @@ public:
 
     unordered_map<size_t, AgentInfo> agent_info;
     double global_safety_distance = 0.2;
+    
+    // Counter for geometric collisions
+    mutable int num_geometric_collisions = 0;
 
     // Geometric conflict detection methods
     // Detect if there's a collision between two agent trajectories within a time interval
@@ -54,8 +59,8 @@ public:
                               
     // Calculate collision time between two agents following linear trajectories
     std::pair<bool, std::pair<double, double>> calculateTimeToCollision(
-        size_t agent1_id, const std::pair<double, double>& p1_start, const std::pair<double, double>& v1,
-        size_t agent2_id, const std::pair<double, double>& p2_start, const std::pair<double, double>& v2,
+        size_t agent1_id, const std::tuple<double, double, double>& p1_start, const std::tuple<double, double, double>& v1,
+        size_t agent2_id, const std::tuple<double, double, double>& p2_start, const std::tuple<double, double, double>& v2,
         double t_start, double t_end) const;
         
     // Get the conflict interval during which agents would be in collision
@@ -65,7 +70,7 @@ public:
         double t_start, double t_end) const;
         
     // Calculate velocity vector based on locations and speed
-    std::pair<double, double> calculateVelocityVector(
+    std::tuple<double, double, double> calculateVelocityVector(
         size_t agent_id, size_t from_loc, size_t to_loc) const;
 
     // Deprecated dynamic conflict detection methods (kept for backward compatibility)
@@ -84,16 +89,16 @@ public:
     double getRequiredSeparation(size_t agent1_id, size_t agent2_id, ConflictType conflict_type) const;
     
     // Helper method to calculate direction vector between locations
-    std::pair<double, double> getDirectionVector(size_t from_loc, size_t to_loc) const;
+    std::tuple<double, double, double> getDirectionVector(size_t from_loc, size_t to_loc) const;
     
     // Calculate dot product of two direction vectors to determine if agents are moving in similar directions
-    double calculateDirectionSimilarity(const std::pair<double, double>& dir1, 
-                                      const std::pair<double, double>& dir2) const;
+    double calculateDirectionSimilarity(const std::tuple<double, double, double>& dir1, 
+                                      const std::tuple<double, double, double>& dir2) const;
 
-	ConstraintTable(size_t num_col, size_t map_size, const PathTable* path_table_for_CT = nullptr,
+	ConstraintTable(size_t num_col, size_t map_size, size_t num_depth = 1, const PathTable* path_table_for_CT = nullptr,
 	        const PathTableWC * path_table_for_CAT = nullptr) :
-            num_col(num_col), map_size(map_size), path_table_for_CT(path_table_for_CT),
-            path_table_for_CAT(path_table_for_CAT) {}
+            num_col(num_col), num_rows(map_size / (num_col * num_depth)), map_size(map_size), num_depth(num_depth), 
+            path_table_for_CT(path_table_for_CT), path_table_for_CAT(path_table_for_CAT) {}
 	ConstraintTable(const ConstraintTable& other) { copy(other); }
     ~ConstraintTable() = default;
 
@@ -120,6 +125,20 @@ public:
                                         start_location, goal_location);
     }
 
+    // Helper method to convert location ID to 3D coordinates
+    std::tuple<double, double, double> locationToCoords(size_t location) const {
+        int z = location / (num_col * num_rows);
+        int remaining = location % (num_col * num_rows);
+        int y = remaining / num_col;
+        int x = remaining % num_col;
+        return std::make_tuple(x, y, z);
+    }
+    
+    // Helper method to convert 3D coordinates to location ID
+    size_t coordsToLocation(size_t x, size_t y, size_t z) const {
+        return (num_col * num_rows * z + num_col * y + x);
+    }
+
 protected:
     friend class ReservationTable;
     typedef unordered_map<size_t, list< pair<int, int> > > CT; // constraint table
@@ -133,9 +152,5 @@ protected:
 
     void insertLandmark(size_t loc, int t); // insert a landmark, i.e., the agent has to be at the given location at the given timestep
 	list<pair<int, int> > decodeBarrier(int B1, int B2, int t) const;
-	inline size_t getEdgeIndex(size_t from, size_t to) const { return (1 + from) * map_size + to; }
-    // Helper method to convert location ID to 2D coordinates
-    std::pair<double, double> locationToCoords(size_t location) const {
-        return std::make_pair(location / num_col, location % num_col);
-    }
+    inline size_t getEdgeIndex(size_t from, size_t to) const { return (1 + from) * map_size + to; }
 };

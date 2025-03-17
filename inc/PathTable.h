@@ -7,6 +7,7 @@ class PathTable
 {
 public:
     int makespan = 0;
+    size_t num_cols = 0;  // Number of columns in the grid
     vector< vector<int> > table; // this stores the collision-free paths, the value is the id of the agent
     vector<int> goals; // this stores the goal locatons of the paths: key is the location, while value is the timestep when the agent reaches the goal
     void reset() { auto map_size = table.size(); table.clear(); table.resize(map_size); goals.assign(map_size, MAX_COST); makespan = 0; }
@@ -16,15 +17,17 @@ public:
 
     void get_agents(set<int>& conflicting_agents, int loc) const;
     void get_agents(set<int>& conflicting_agents, int neighbor_size, int loc) const;
-    void getConflictingAgents(int agent_id, set<int>& conflicting_agents, int from, int to, int to_time) const;;
+    void getConflictingAgents(int agent_id, set<int>& conflicting_agents, int from, int to, int to_time) const;
     int getHoldingTime(int location, int earliest_timestep) const;
-    explicit PathTable(int map_size = 0) : table(map_size), goals(map_size, MAX_COST) {}
+    explicit PathTable(int map_size = 0, int num_cols = 0) : table(map_size), goals(map_size, MAX_COST), num_cols(num_cols) {}
+    void setNumCols(int cols) { num_cols = cols; }
 };
 
 class PathTableWC // with collisions
 {
 public:
     int makespan = 0;
+    size_t num_cols = 0;  // Number of columns in the grid
     vector< vector< list<int> > > table; // this stores the paths, the value is the id of the agent
     vector<int> goals; // this stores the goal locatons of the paths: key is the location, while value is the timestep when the agent reaches the goal
     void reset() { auto map_size = table.size(); table.clear(); table.resize(map_size); goals.assign(map_size, MAX_COST); makespan = 0; }
@@ -40,8 +43,9 @@ public:
     // return the agent who reaches its target target_location before timestep earliest_timestep
     int getAgentWithTarget(int target_location, int latest_timestep) const;
     void clear();
-    explicit PathTableWC(int map_size = 0, int num_of_agents = 0) : table(map_size), goals(map_size, MAX_COST),
-        paths(num_of_agents, nullptr) {}
+    explicit PathTableWC(int map_size = 0, int num_of_agents = 0, int num_cols = 0) : table(map_size), goals(map_size, MAX_COST),
+        paths(num_of_agents, nullptr), num_cols(num_cols) {}
+    void setNumCols(int cols) { num_cols = cols; }
 private:
     vector<const Path*> paths;
 };

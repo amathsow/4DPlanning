@@ -13,7 +13,7 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
          init_algo_name(init_algo_name),  replan_algo_name(replan_algo_name), num_of_iterations(num_of_iterations),
          use_init_lns(use_init_lns),init_destroy_name(init_destroy_name),
          path_table(instance.map_size), pipp_option(pipp_option),
-         global_constraint_table(instance.num_of_cols, instance.map_size, &path_table)
+         global_constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_rows, &path_table, nullptr)
 {
     start_time = Time::now();
     replan_time_limit = time_limit / 100;
@@ -704,89 +704,35 @@ void LNS::validateSolution() const
         {
             if (a1_.id >= a2_.id || a2_.path.empty())
                 continue;
-            
-            // Use geometric collision detection for all conflict types
-            const auto & a1 = a1_;
-            const auto & a2 = a2_;
-            
-            // Check conflicts for overlapping portions of paths
-            int min_path_length = min((int)a1.path.size(), (int)a2.path.size());
-            for (int t = 1; t < min_path_length; t++)
+            const auto & a1 = a1_.path.size() <= a2_.path.size()? a1_ : a2_;
+            const auto & a2 = a1_.path.size() <= a2_.path.size()? a2_ : a1_;
+            int t = 1;
+            for (; t < (int) a1.path.size(); t++)
             {
-                // Check if there's a geometric collision between the agents during this timestep
-                if (global_constraint_table.hasGeometricCollision(
-                        a1.id, a1.path[t-1].location, a1.path[t].location,
-                        a2.id, a2.path[t-1].location, a2.path[t].location,
-                        t-1, t))
+                if (a1.path[t].location == a2.path[t].location) // vertex conflict
                 {
-                    // Get the conflict interval to determine type of conflict
-                    auto conflict_interval = global_constraint_table.getConflictInterval(
-                        a1.id, a1.path[t-1].location, a1.path[t].location,
-                        a2.id, a2.path[t-1].location, a2.path[t].location,
-                        t-1, t);
-                    
-                    // Determine conflict type based on positions and directions
-                    auto dir1 = global_constraint_table.getDirectionVector(a1.path[t-1].location, a1.path[t].location);
-                    auto dir2 = global_constraint_table.getDirectionVector(a2.path[t-1].location, a2.path[t].location);
-                    double direction_similarity = global_constraint_table.calculateDirectionSimilarity(dir1, dir2);
-                    
-                    string conflict_type;
-                    if (a1.path[t].location == a2.path[t].location) {
-                        conflict_type = "vertex";
-                    } else if (a1.path[t].location == a2.path[t-1].location && 
-                               a1.path[t-1].location == a2.path[t].location) {
-                        conflict_type = "edge";
-                    } else if (direction_similarity > 0.7) {
-                        conflict_type = "pursuit";
-                    } else if (direction_similarity < -0.7) {
-                        conflict_type = "head-on";
-                    } else {
-                        conflict_type = "intersection";
-                    }
-                    
-                    cerr << "Find a " << conflict_type << " conflict between agents " << a1.id 
-                         << " and " << a2.id << " during timestep " << t 
-                         << " (conflict interval: [" << conflict_interval.first 
-                         << ", " << conflict_interval.second << "])" << endl;
+                    cerr << "Find a vertex conflict between agents " << a1.id << " and " << a2.id <<
+                            " at location " << a1.path[t].location << " at timestep " << t << endl;
+                    exit(-1);
+                }
+                else if (a1.path[t].location == a2.path[t - 1].location &&
+                        a1.path[t - 1].location == a2.path[t].location) // edge conflict
+                {
+                    cerr << "Find an edge conflict between agents " << a1.id << " and " << a2.id <<
+                         " at edge (" << a1.path[t - 1].location << "," << a1.path[t].location <<
+                         ") at timestep " << t << endl;
                     exit(-1);
                 }
             }
-            
-            // Check for goal conflicts (one agent reaches the goal location and stays there)
-            if (a1.path.size() < a2.path.size())
+            int target = a1.path.back().location;
+            for (; t < (int) a2.path.size(); t++)
             {
-                int target = a1.path.back().location;
-                for (int t = min_path_length; t < (int)a2.path.size(); t++)
+                if (a2.path[t].location == target)  // target conflict
                 {
-                    // Use geometric collision detection for goal conflicts
-                    if (global_constraint_table.hasGeometricCollision(
-                            a1.id, target, target,  // Agent 1 stays at its goal
-                            a2.id, a2.path[t-1].location, a2.path[t].location,
-                            t-1, t))
-                    {
-                        cerr << "Find a goal conflict where agent " << a2.id << " (of length " << a2.path.size() - 1
-                             << ") conflicts with agent " << a1.id << " (of length " << a1.path.size() - 1
-                             << ") at its goal location " << target << " at timestep " << t << endl;
-                        exit(-1);
-                    }
-                }
-            }
-            else if (a1.path.size() > a2.path.size())
-            {
-                int target = a2.path.back().location;
-                for (int t = min_path_length; t < (int)a1.path.size(); t++)
-                {
-                    // Use geometric collision detection for goal conflicts
-                    if (global_constraint_table.hasGeometricCollision(
-                            a1.id, a1.path[t-1].location, a1.path[t].location,
-                            a2.id, target, target,  // Agent 2 stays at its goal
-                            t-1, t))
-                    {
-                        cerr << "Find a goal conflict where agent " << a1.id << " (of length " << a1.path.size() - 1
-                             << ") conflicts with agent " << a2.id << " (of length " << a2.path.size() - 1
-                             << ") at its goal location " << target << " at timestep " << t << endl;
-                        exit(-1);
-                    }
+                    cerr << "Find a target conflict where agent " << a2.id << " (of length " << a2.path.size() - 1<<
+                         ") traverses agent " << a1.id << " (of length " << a1.path.size() - 1<<
+                         ")'s target location " << target << " at timestep " << t << endl;
+                    exit(-1);
                 }
             }
         }
@@ -795,6 +741,7 @@ void LNS::validateSolution() const
     {
         cerr << "The computed sum of costs " << sum_of_costs <<
              " is different from the sum of the paths in the solution " << sum << endl;
+        exit(-1);
     }
 }
 

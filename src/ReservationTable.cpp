@@ -339,41 +339,12 @@ int ReservationTable::get_earliest_arrival_time(int from, int to, int lower_boun
 int ReservationTable::get_earliest_no_collision_arrival_time(int from, int to, const Interval& interval,
                                                              int lower_bound, int upper_bound) const
 {
-    // Find the IDs of agents at the 'from' and 'to' locations
-    size_t agent_id = find_agent_at_location(from);
-    if (agent_id == SIZE_MAX) {
-        return lower_bound; // If we can't identify the agent, assume no conflict
-    }
-
-    // Check for each timestep in the range
     for (auto t = max(lower_bound, get<0>(interval)); t < min(upper_bound, get<1>(interval)); t++)
     {
-        bool has_conflict = false;
-        
-        // Check against all agents that might be in the area
-        for (const auto& other_agent : constraint_table.agent_info) {
-            size_t other_id = other_agent.first;
-            if (other_id == agent_id) continue; // Skip the current agent
-            
-            // Get the other agent's previous and current locations at time t-1 and t
-            size_t other_from = get_agent_location(other_id, t-1);
-            size_t other_to = get_agent_location(other_id, t);
-            
-            if (other_from == SIZE_MAX || other_to == SIZE_MAX) continue; // Skip if location unknown
-            
-            // Check for geometric collision during this timestep
-            if (constraint_table.hasGeometricCollision(
-                    agent_id, from, to, other_id, other_from, other_to, t-1, t)) {
-                has_conflict = true;
-                break;
-            }
-        }
-        
-        if (!has_conflict) {
-            return t; // This is the earliest time with no conflict
-        }
+        if (!constraint_table.hasEdgeConflict(from, to, t))
+            return t;
     }
-    return -1; // Conflict found at all times
+    return -1;
 }
 
 // Helper function to find agent ID at a specific location

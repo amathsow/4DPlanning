@@ -68,9 +68,57 @@ void PathTable::getConflictingAgents(int agent_id, set<int>& conflicting_agents,
         table[to][to_time - 1] != NO_AGENT && table[from][to_time] == table[to][to_time - 1])
         conflicting_agents.insert(table[from][to_time]); // edge conflict
     
-    // Additionally check for geometric conflicts with all agents
-    // Note: This requires a reference to constraint_table which might not be available here
-    // So we'll leave the implementation in the main LNS class
+    // Check for geometric conflicts with all agents
+    for (size_t loc = 0; loc < table.size(); loc++) {
+        if (table[loc].empty() || loc == to) continue; // Skip empty locations or already checked location
+        
+        for (int t = max(0, to_time - 1); t <= to_time && t < table[loc].size(); t++) {
+            if (table[loc][t] != NO_AGENT && table[loc][t] != agent_id) {
+                int other_agent = table[loc][t];
+                
+                // Find the other agent's from and to locations
+                size_t other_from = loc;
+                size_t other_to = loc;
+                
+                // Try to find where the other agent moves to
+                if (t+1 < table[loc].size() && table[loc][t+1] == other_agent) {
+                    // Agent stays at the same location
+                } else {
+                    // Search all locations to find where the agent moved to
+                    for (size_t next_loc = 0; next_loc < table.size(); next_loc++) {
+                        if (next_loc != loc && next_loc < table.size() && 
+                            table[next_loc].size() > t+1 && table[next_loc][t+1] == other_agent) {
+                            other_to = next_loc;
+                            break;
+                        }
+                    }
+                }
+                
+                // We can't check geometric collisions directly here since we don't have access to 
+                // ConstraintTable. But we can identify potentially conflicting agents based on proximity.
+                
+                // Get coordinates for both agents
+                int from_x = from % num_cols;
+                int from_y = from / num_cols;
+                int to_x = to % num_cols;
+                int to_y = to / num_cols;
+                
+                int other_from_x = other_from % num_cols;
+                int other_from_y = other_from / num_cols;
+                int other_to_x = other_to % num_cols;
+                int other_to_y = other_to / num_cols;
+                
+                // Calculate Manhattan distance between endpoints
+                int dist1 = abs(to_x - other_to_x) + abs(to_y - other_to_y);
+                int dist2 = abs(from_x - other_from_x) + abs(from_y - other_from_y);
+                
+                // If agents are close enough for potential geometric collision
+                if (dist1 < 3 || dist2 < 3) {  // Using a threshold of 3 grid cells
+                    conflicting_agents.insert(other_agent);
+                }
+            }
+        }
+    }
 }
 
 void PathTable::get_agents(set<int>& conflicting_agents, int loc) const

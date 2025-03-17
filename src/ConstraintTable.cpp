@@ -17,92 +17,83 @@ int ConstraintTable::getMaxTimestep() const // everything is static after the ma
 
 // Geometric conflict detection methods implementation
 
-std::pair<double, double> ConstraintTable::calculateVelocityVector(
+std::tuple<double, double, double> ConstraintTable::calculateVelocityVector(
     size_t agent_id, size_t from_loc, size_t to_loc) const {
     
-    auto dir_vector = getDirectionVector(from_loc, to_loc);
-    const auto& info = agent_info.at(agent_id);
+    // Get the coordinates for the start and goal locations
+    auto from_coords = locationToCoords(from_loc);
+    auto to_coords = locationToCoords(to_loc);
     
-    // Scale the direction vector by agent's speed
-    return std::make_pair(
-        dir_vector.first * info.speed,
-        dir_vector.second * info.speed
-    );
+    // Calculate the direction vector components
+    double dx = std::get<0>(to_coords) - std::get<0>(from_coords);
+    double dy = std::get<1>(to_coords) - std::get<1>(from_coords);
+    double dz = std::get<2>(to_coords) - std::get<2>(from_coords);
+    
+    // Return the velocity vector as a tuple (x, y, z)
+    return std::make_tuple(dx, dy, dz);
 }
 
 std::pair<bool, std::pair<double, double>> ConstraintTable::calculateTimeToCollision(
-    size_t agent1_id, const std::pair<double, double>& p1_start, const std::pair<double, double>& v1,
-    size_t agent2_id, const std::pair<double, double>& p2_start, const std::pair<double, double>& v2,
+    size_t agent1_id, const std::tuple<double, double, double>& p1_start, const std::tuple<double, double, double>& v1,
+    size_t agent2_id, const std::tuple<double, double, double>& p2_start, const std::tuple<double, double, double>& v2,
     double t_start, double t_end) const {
     
-    // Get agent radii (plus safety distances)
-    const auto& info1 = agent_info.at(agent1_id);
-    const auto& info2 = agent_info.at(agent2_id);
-    double min_separation = info1.radius + info2.radius + info1.safety_distance + info2.safety_distance;
-    double min_separation_squared = min_separation * min_separation;
+    // Get agent radii
+    double r1 = agent_info.at(agent1_id).radius;
+    double r2 = agent_info.at(agent2_id).radius;
     
-    // Initial position difference
-    double dx = p2_start.first - p1_start.first;
-    double dy = p2_start.second - p1_start.second;
+    // Calculate minimum separation distance required
+    double min_separation = r1 + r2 + global_safety_distance;
     
-    // Relative velocity
-    double dvx = v2.first - v1.first;
-    double dvy = v2.second - v1.second;
+    // Calculate the relative position and velocity vectors
+    double dx = std::get<0>(p1_start) - std::get<0>(p2_start);
+    double dy = std::get<1>(p1_start) - std::get<1>(p2_start);
+    double dz = std::get<2>(p1_start) - std::get<2>(p2_start);
     
-    // Coefficients for quadratic equation: at^2 + bt + c = 0
-    // This represents the squared distance between agents over time
-    double a = dvx*dvx + dvy*dvy;
-    double b = 2 * (dx*dvx + dy*dvy);
-    double c = dx*dx + dy*dy - min_separation_squared;
+    double dvx = std::get<0>(v1) - std::get<0>(v2);
+    double dvy = std::get<1>(v1) - std::get<1>(v2);
+    double dvz = std::get<2>(v1) - std::get<2>(v2);
     
-    // If a is near zero, agents are moving in parallel
+    // Calculate quadratic formula coefficients
+    double a = dvx * dvx + dvy * dvy + dvz * dvz;
+    double b = 2 * (dx * dvx + dy * dvy + dz * dvz);
+    double c = dx * dx + dy * dy + dz * dz - min_separation * min_separation;
+    
+    // Check if the agents are already colliding at t_start
+    if (c <= 0) {
+        return std::make_pair(true, std::make_pair(t_start, t_start));
+    }
+    
+    // Check if the agents are stationary relative to each other
     if (std::abs(a) < 1e-6) {
-        // If b is near zero too, distance doesn't change over time
-        if (std::abs(b) < 1e-6) {
-            // If c <= 0, agents are already in collision
-            if (c <= 0) {
-                return std::make_pair(true, std::make_pair(t_start, t_end));
-            }
-            // Otherwise, they never collide
-            return std::make_pair(false, std::make_pair(0.0, 0.0));
-        }
-        
-        // Linear case: one solution at -c/b
-        double t = -c/b;
-        if (t >= t_start && t <= t_end) {
-            // Collision happens in the given time interval
-            return std::make_pair(true, std::make_pair(t, t));
-        }
-        return std::make_pair(false, std::make_pair(0.0, 0.0));
+        return std::make_pair(false, std::make_pair(0, 0));
     }
     
-    // Calculate discriminant
-    double discriminant = b*b - 4*a*c;
+    // Calculate the discriminant
+    double discriminant = b * b - 4 * a * c;
     
+    // Check if collision is possible (discriminant >= 0)
     if (discriminant < 0) {
-        // No real solutions, agents never collide
-        return std::make_pair(false, std::make_pair(0.0, 0.0));
+        return std::make_pair(false, std::make_pair(0, 0));
     }
     
-    // Calculate both solutions (entry and exit times)
-    double sqrt_discriminant = std::sqrt(discriminant);
-    double t1 = (-b - sqrt_discriminant) / (2*a);
-    double t2 = (-b + sqrt_discriminant) / (2*a);
+    // Calculate collision times
+    double t1 = (-b - sqrt(discriminant)) / (2 * a);
+    double t2 = (-b + sqrt(discriminant)) / (2 * a);
     
     // Sort the times
-    if (t1 > t2) std::swap(t1, t2);
-    
-    // Check if collision occurs within the given time interval
-    if (t2 < t_start || t1 > t_end) {
-        // No collision in the interval
-        return std::make_pair(false, std::make_pair(0.0, 0.0));
+    if (t1 > t2) {
+        std::swap(t1, t2);
     }
     
-    // Clamp collision times to the interval
+    // Check if collision occurs within the time interval [t_start, t_end]
+    bool collision = (t1 <= t_end && t2 >= t_start);
+    
+    // Adjust collision interval to the given time bounds
     double collision_start = std::max(t1, t_start);
     double collision_end = std::min(t2, t_end);
     
-    return std::make_pair(true, std::make_pair(collision_start, collision_end));
+    return std::make_pair(collision, std::make_pair(collision_start, collision_end));
 }
 
 std::pair<double, double> ConstraintTable::getConflictInterval(
@@ -135,6 +126,68 @@ bool ConstraintTable::hasGeometricCollision(
     size_t agent2_id, size_t agent2_from, size_t agent2_to,
     double t_start, double t_end) const {
     
+    // Increment collision counter for profiling and debugging
+    num_geometric_collisions++;
+    
+    // Quick check 1: Are the agents the same? If so, no collision
+    if (agent1_id == agent2_id) {
+        return false;
+    }
+    
+    // Quick check 2: No need to do complex calculations if both agents are stationary at the same positions
+    if (agent1_from == agent1_to && agent2_from == agent2_to) {
+        // If both are stationary, just check distance between them
+        auto p1 = locationToCoords(agent1_from);
+        auto p2 = locationToCoords(agent2_from);
+        
+        double dx = std::get<0>(p1) - std::get<0>(p2);
+        double dy = std::get<1>(p1) - std::get<1>(p2);
+        double dz = std::get<2>(p1) - std::get<2>(p2);
+        
+        double distance_squared = dx*dx + dy*dy + dz*dz;
+        
+        // Get minimum required separation
+        double r1 = agent_info.at(agent1_id).radius;
+        double r2 = agent_info.at(agent2_id).radius;
+        double min_separation = r1 + r2 + global_safety_distance;
+        
+        return distance_squared <= min_separation * min_separation;
+    }
+    
+    // Quick check 3: Do a simple distance check to see if agents are far apart
+    auto p1_from = locationToCoords(agent1_from);
+    auto p2_from = locationToCoords(agent2_from);
+    
+    double start_dx = std::get<0>(p1_from) - std::get<0>(p2_from);
+    double start_dy = std::get<1>(p1_from) - std::get<1>(p2_from);
+    double start_dz = std::get<2>(p1_from) - std::get<2>(p2_from);
+    
+    double start_distance_squared = start_dx*start_dx + start_dy*start_dy + start_dz*start_dz;
+    
+    // Get radii (or default if not found)
+    double r1 = 0.5, r2 = 0.5;
+    if (agent_info.count(agent1_id) > 0)
+        r1 = agent_info.at(agent1_id).radius;
+    if (agent_info.count(agent2_id) > 0)
+        r2 = agent_info.at(agent2_id).radius;
+    
+    // Calculate maximum separation for the time period (assuming max speed)
+    double max_speed1 = agent_info.count(agent1_id) > 0 ? agent_info.at(agent1_id).speed : 1.0;
+    double max_speed2 = agent_info.count(agent2_id) > 0 ? agent_info.at(agent2_id).speed : 1.0;
+    
+    // Maximum distance agents could travel in this time
+    double max_travel_distance = (max_speed1 + max_speed2) * (t_end - t_start);
+    
+    // Minimum required separation
+    double min_separation = r1 + r2 + global_safety_distance;
+    
+    // If agents are too far apart to possibly collide, even with maximum movement
+    double max_possible_approach = max_travel_distance + min_separation;
+    if (sqrt(start_distance_squared) > max_possible_approach) {
+        return false;
+    }
+    
+    // If we get here, we need to do the full calculation
     auto conflict_interval = getConflictInterval(
         agent1_id, agent1_from, agent1_to, agent2_id, agent2_from, agent2_to, t_start, t_end);
     
@@ -144,27 +197,33 @@ bool ConstraintTable::hasGeometricCollision(
 
 // New implementations for dynamic conflict detection
 
-std::pair<double, double> ConstraintTable::getDirectionVector(size_t from_loc, size_t to_loc) const {
+std::tuple<double, double, double> ConstraintTable::getDirectionVector(size_t from_loc, size_t to_loc) const {
     auto from_coords = locationToCoords(from_loc);
     auto to_coords = locationToCoords(to_loc);
     
-    double dx = to_coords.first - from_coords.first;
-    double dy = to_coords.second - from_coords.second;
+    double dx = std::get<0>(to_coords) - std::get<0>(from_coords);
+    double dy = std::get<1>(to_coords) - std::get<1>(from_coords);
+    double dz = std::get<2>(to_coords) - std::get<2>(from_coords);
     
-    // Normalize the direction vector
-    double magnitude = sqrt(dx*dx + dy*dy);
+    // Calculate magnitude for normalization
+    double magnitude = std::sqrt(dx * dx + dy * dy + dz * dz);
+    
+    // Avoid division by zero
     if (magnitude > 0) {
         dx /= magnitude;
         dy /= magnitude;
+        dz /= magnitude;
     }
     
-    return std::make_pair(dx, dy);
+    return std::make_tuple(dx, dy, dz);
 }
 
-double ConstraintTable::calculateDirectionSimilarity(const std::pair<double, double>& dir1, 
-                                                  const std::pair<double, double>& dir2) const {
+double ConstraintTable::calculateDirectionSimilarity(const std::tuple<double, double, double>& dir1, 
+                                                   const std::tuple<double, double, double>& dir2) const {
     // Calculate dot product to determine direction similarity
-    return dir1.first * dir2.first + dir1.second * dir2.second;
+    return std::get<0>(dir1) * std::get<0>(dir2) + 
+           std::get<1>(dir1) * std::get<1>(dir2) + 
+           std::get<2>(dir1) * std::get<2>(dir2);
 }
 
 double ConstraintTable::getRequiredSeparation(size_t agent1_id, size_t agent2_id, ConflictType conflict_type) const {
@@ -217,76 +276,55 @@ ConstraintTable::ConflictType ConstraintTable::detectConflictType(size_t agent1_
     }
 }
 
-bool ConstraintTable::hasPursuitConflict(size_t agent1_id, size_t agent1_from, size_t agent1_to, 
-                                       size_t agent2_id, size_t agent2_from, size_t agent2_to) const {
-    // First check if we have a pursuit scenario (agents moving in similar directions)
-    auto dir1 = getDirectionVector(agent1_from, agent1_to);
-    auto dir2 = getDirectionVector(agent2_from, agent2_to);
+bool ConstraintTable::hasPursuitConflict(size_t agent1_id, size_t agent1_start, size_t agent1_goal,
+                                      size_t agent2_id, size_t agent2_start, size_t agent2_goal) const {
+    auto pos1 = getDirectionVector(agent1_start, agent1_goal);
+    auto pos2 = getDirectionVector(agent2_start, agent2_goal);
     
-    double dirSimilarity = calculateDirectionSimilarity(dir1, dir2);
-    if (dirSimilarity <= 0.7) {  // Not moving in similar directions
-        return false;
-    }
+    // Calculate the Euclidean distance between agent directions
+    double dx = std::get<0>(pos1) - std::get<0>(pos2);
+    double dy = std::get<1>(pos1) - std::get<1>(pos2);
+    double dz = std::get<2>(pos1) - std::get<2>(pos2);
     
-    // Calculate the positions of the agents
-    auto pos1 = locationToCoords(agent1_to);
-    auto pos2 = locationToCoords(agent2_to);
+    // Check if agents are moving in similar directions (angle < 90 degrees)
+    double similarity = calculateDirectionSimilarity(pos1, pos2);
     
-    // Calculate distance between agents
-    double dx = pos1.first - pos2.first;
-    double dy = pos1.second - pos2.second;
-    double distance = sqrt(dx*dx + dy*dy);
-    
-    // Check if the distance is less than the required separation for pursuit
-    return distance < getRequiredSeparation(agent1_id, agent2_id, PURSUIT);
+    // Agents are moving in similar directions, and Euclidean distance is small
+    return similarity > 0 && (dx*dx + dy*dy + dz*dz) < 0.5;
 }
 
-bool ConstraintTable::hasHeadOnConflict(size_t agent1_id, size_t agent1_from, size_t agent1_to, 
-                                      size_t agent2_id, size_t agent2_from, size_t agent2_to) const {
-    // First check if we have a head-on scenario (agents moving in opposite directions)
-    auto dir1 = getDirectionVector(agent1_from, agent1_to);
-    auto dir2 = getDirectionVector(agent2_from, agent2_to);
+bool ConstraintTable::hasHeadOnConflict(size_t agent1_id, size_t agent1_start, size_t agent1_goal,
+                                      size_t agent2_id, size_t agent2_start, size_t agent2_goal) const {
+    auto pos1 = getDirectionVector(agent1_start, agent1_goal);
+    auto pos2 = getDirectionVector(agent2_start, agent2_goal);
     
-    double dirSimilarity = calculateDirectionSimilarity(dir1, dir2);
-    if (dirSimilarity >= -0.7) {  // Not moving in opposite directions
-        return false;
-    }
+    // Calculate the Euclidean distance between agent directions
+    double dx = std::get<0>(pos1) - std::get<0>(pos2);
+    double dy = std::get<1>(pos1) - std::get<1>(pos2);
+    double dz = std::get<2>(pos1) - std::get<2>(pos2);
     
-    // Calculate the positions of the agents
-    auto pos1 = locationToCoords(agent1_to);
-    auto pos2 = locationToCoords(agent2_to);
+    // Check if agents are moving in opposite directions (angle > 90 degrees, dot product < 0)
+    double similarity = calculateDirectionSimilarity(pos1, pos2);
     
-    // Calculate distance between agents
-    double dx = pos1.first - pos2.first;
-    double dy = pos1.second - pos2.second;
-    double distance = sqrt(dx*dx + dy*dy);
-    
-    // Check if the distance is less than the required separation for head-on
-    return distance < getRequiredSeparation(agent1_id, agent2_id, HEAD_ON);
+    // Agents are moving in opposite directions
+    return similarity < 0;
 }
 
-bool ConstraintTable::hasIntersectionConflict(size_t agent1_id, size_t agent1_from, size_t agent1_to, 
-                                           size_t agent2_id, size_t agent2_from, size_t agent2_to) const {
-    // First check if we have an intersection scenario (agents with crossing paths)
-    auto dir1 = getDirectionVector(agent1_from, agent1_to);
-    auto dir2 = getDirectionVector(agent2_from, agent2_to);
+bool ConstraintTable::hasIntersectionConflict(size_t agent1_id, size_t agent1_start, size_t agent1_goal,
+                                           size_t agent2_id, size_t agent2_start, size_t agent2_goal) const {
+    auto pos1 = getDirectionVector(agent1_start, agent1_goal);
+    auto pos2 = getDirectionVector(agent2_start, agent2_goal);
     
-    double dirSimilarity = calculateDirectionSimilarity(dir1, dir2);
-    if (dirSimilarity <= -0.7 || dirSimilarity >= 0.7) {  // Not crossing paths
-        return false;
-    }
+    // Calculate the Euclidean distance between agent directions
+    double dx = std::get<0>(pos1) - std::get<0>(pos2);
+    double dy = std::get<1>(pos1) - std::get<1>(pos2);
+    double dz = std::get<2>(pos1) - std::get<2>(pos2);
     
-    // Calculate the positions of the agents
-    auto pos1 = locationToCoords(agent1_to);
-    auto pos2 = locationToCoords(agent2_to);
+    // Check if agents are moving in perpendicular directions (angle close to 90 degrees, dot product near 0)
+    double similarity = calculateDirectionSimilarity(pos1, pos2);
     
-    // Calculate distance between agents
-    double dx = pos1.first - pos2.first;
-    double dy = pos1.second - pos2.second;
-    double distance = sqrt(dx*dx + dy*dy);
-    
-    // Check if the distance is less than the required separation for intersection
-    return distance < getRequiredSeparation(agent1_id, agent2_id, INTERSECTION);
+    // Agents are moving in perpendicular directions (similarity close to 0)
+    return std::abs(similarity) < 0.1;
 }
 
 int ConstraintTable::getLastCollisionTimestep(int location) const
@@ -541,6 +579,8 @@ bool ConstraintTable::constrained(size_t curr_loc, size_t next_loc, int next_t) 
         return true;
     
     // Now check for geometric collisions with all other agents
+    // DEACTIVATED geometric collision check
+    /*
     size_t agent_id = SIZE_MAX;
     
     // Try to identify which agent is moving from curr_loc to next_loc
@@ -591,6 +631,7 @@ bool ConstraintTable::constrained(size_t curr_loc, size_t next_loc, int next_t) 
             return true; // Conflict detected
         }
     }
+    */
     
     return false; // No conflict found
 }
@@ -600,6 +641,7 @@ void ConstraintTable::copy(const ConstraintTable& other)
 	length_min = other.length_min;
 	length_max = other.length_max;
 	num_col = other.num_col;
+	num_rows = other.num_rows;
 	map_size = other.map_size;
 	ct = other.ct;
 	ct_max_timestep = other.ct_max_timestep;
@@ -609,6 +651,10 @@ void ConstraintTable::copy(const ConstraintTable& other)
 	landmarks = other.landmarks;
     path_table_for_CT = other.path_table_for_CT;
     path_table_for_CAT = other.path_table_for_CAT;
+    num_depth = other.num_depth;
+    agent_info = other.agent_info;
+    global_safety_distance = other.global_safety_distance;
+    num_geometric_collisions = other.num_geometric_collisions;
 }
 
 

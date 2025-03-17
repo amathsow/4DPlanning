@@ -10,8 +10,6 @@ IF(NOT CMAKE_BUILD_TYPE)
 ENDIF()
 
 include_directories("inc" "inc/PIBT")
-file(GLOB SOURCES "src/*.cpp" "src/PIBT/*.cpp")
-add_executable(preflight_plan ${SOURCES})
 
 # Find Boost
 find_package(Boost REQUIRED COMPONENTS program_options system filesystem)
@@ -20,4 +18,13 @@ find_package(Boost REQUIRED COMPONENTS program_options system filesystem)
 find_package (Eigen3 3.3 REQUIRED NO_MODULE)
 
 include_directories( ${Boost_INCLUDE_DIRS} )
+
+# Main application
+file(GLOB MAIN_SOURCES "src/*.cpp" "src/PIBT/*.cpp")
+list(REMOVE_ITEM MAIN_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/simulate_paths.cpp")
+add_executable(preflight_plan ${MAIN_SOURCES})
 target_link_libraries(preflight_plan ${Boost_LIBRARIES} Eigen3::Eigen)
+
+# Simulation tool
+add_executable(simulate_paths src/simulate_paths.cpp)
+target_link_libraries(simulate_paths ${Boost_LIBRARIES})
