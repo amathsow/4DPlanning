@@ -1,4 +1,4 @@
-# Install script for directory: /home/wifi/Documents/git/new/4DPlanning
+# Install script for directory: /home/amath/Documents/challenges/4DPlanning
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -50,5 +50,5 @@ endif()
 
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
        "${CMAKE_INSTALL_MANIFEST_FILES}")
-file(WRITE "/home/wifi/Documents/git/new/4DPlanning/${CMAKE_INSTALL_MANIFEST}"
+file(WRITE "/home/amath/Documents/challenges/4DPlanning/${CMAKE_INSTALL_MANIFEST}"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")
