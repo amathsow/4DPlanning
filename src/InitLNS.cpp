@@ -190,23 +190,31 @@ bool InitLNS::run()
 
 bool InitLNS::runPP()
 {
-    auto shuffled_agents = neighbor.agents;
-    std::random_shuffle(shuffled_agents.begin(), shuffled_agents.end());
+    auto agents_to_plan = neighbor.agents;
+    //std::random_shuffle(shuffled_agents.begin(), shuffled_agents.end());
+    //auto agents_to_plan = neighbor.agents;
+
+    
+    // Sort agents by start time 
+    std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
+              [this](int a, int b) { 
+                  return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
+              });
     if (screen >= 2) {
         cout<<"Neighbors_set: ";
-        for (auto id : shuffled_agents)
+        for (auto id : agents_to_plan)
             cout << id << ", ";
         cout << endl;
     }
-    int remaining_agents = (int)shuffled_agents.size();
-    auto p = shuffled_agents.begin();
+    int remaining_agents = (int)agents_to_plan.size();
+    auto p = agents_to_plan.begin();
     neighbor.sum_of_costs = 0;
     neighbor.colliding_pairs.clear();
     runtime = ((fsec)(Time::now() - start_time)).count();
     double T = min(time_limit - runtime, replan_time_limit);
     auto time = Time::now();
     ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_depth, nullptr, &path_table);
-    while (p != shuffled_agents.end() && ((fsec)(Time::now() - time)).count() < T)
+    while (p != agents_to_plan.end() && ((fsec)(Time::now() - time)).count() < T)
     {
         int id = *p;
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
@@ -230,15 +238,15 @@ bool InitLNS::runPP()
         path_table.insertPath(agents[id].id, agents[id].path);
         ++p;
     }
-    if (p == shuffled_agents.end() && neighbor.colliding_pairs.size() <= neighbor.old_colliding_pairs.size()) // accept new paths
+    if (p == agents_to_plan.end() && neighbor.colliding_pairs.size() <= neighbor.old_colliding_pairs.size()) // accept new paths
     {
         return true;
     }
     else // stick to old paths
     {
-        if (p != shuffled_agents.end())
+        if (p != agents_to_plan.end())
             num_of_failures++;
-        auto p2 = shuffled_agents.begin();
+        auto p2 = agents_to_plan.begin();
         while (p2 != p)
         {
             int a = *p2;

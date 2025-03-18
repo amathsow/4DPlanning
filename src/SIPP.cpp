@@ -36,7 +36,10 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
     auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
     auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
     // generate start and add it to the OPEN & FOCAL list
-    auto h = max(my_heuristic[start_location], last_target_collision_time + 1);
+    auto h = max(max(my_heuristic[start_location], holding_time), last_target_collision_time + 1);
+
+    // generate start and add it to the OPEN & FOCAL list
+    //auto h = max(my_heuristic[start_location], last_target_collision_time + 1);
     auto start = new SIPPNode(start_location, 0, h, nullptr, 0, get<1>(interval), get<1>(interval),
                                 get<2>(interval), get<2>(interval));
     pushNodeToFocal(start);

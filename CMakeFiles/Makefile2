@@ -54,10 +54,10 @@ RM = /usr/bin/cmake -E rm -f
 EQUALS = =
 
 # The top-level source directory on which CMake was run.
-CMAKE_SOURCE_DIR = /home/amath/Documents/challenges/4DPlanning
+CMAKE_SOURCE_DIR = /home/amath/Documents/4DPlanning
 
 # The top-level build directory on which CMake was run.
-CMAKE_BINARY_DIR = /home/amath/Documents/challenges/4DPlanning
+CMAKE_BINARY_DIR = /home/amath/Documents/4DPlanning
 
 #=============================================================================
 # Directory level rules for the build root directory
@@ -83,14 +83,14 @@ clean: CMakeFiles/simulate_paths.dir/clean
 CMakeFiles/preflight_plan.dir/all:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/amath/Documents/challenges/4DPlanning/CMakeFiles --progress-num=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26 "Built target preflight_plan"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/amath/Documents/4DPlanning/CMakeFiles --progress-num=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26 "Built target preflight_plan"
 .PHONY : CMakeFiles/preflight_plan.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/preflight_plan.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/amath/Documents/challenges/4DPlanning/CMakeFiles 26
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/amath/Documents/4DPlanning/CMakeFiles 26
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/preflight_plan.dir/all
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/amath/Documents/challenges/4DPlanning/CMakeFiles 0
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/amath/Documents/4DPlanning/CMakeFiles 0
 .PHONY : CMakeFiles/preflight_plan.dir/rule
 
 # Convenience name for target.
@@ -109,14 +109,14 @@ CMakeFiles/preflight_plan.dir/clean:
 CMakeFiles/simulate_paths.dir/all:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/simulate_paths.dir/build.make CMakeFiles/simulate_paths.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/simulate_paths.dir/build.make CMakeFiles/simulate_paths.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/amath/Documents/challenges/4DPlanning/CMakeFiles --progress-num=27,28 "Built target simulate_paths"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/amath/Documents/4DPlanning/CMakeFiles --progress-num=27,28 "Built target simulate_paths"
 .PHONY : CMakeFiles/simulate_paths.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/simulate_paths.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/amath/Documents/challenges/4DPlanning/CMakeFiles 2
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/amath/Documents/4DPlanning/CMakeFiles 2
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/simulate_paths.dir/all
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/amath/Documents/challenges/4DPlanning/CMakeFiles 0
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/amath/Documents/4DPlanning/CMakeFiles 0
 .PHONY : CMakeFiles/simulate_paths.dir/rule
 
 # Convenience name for target.
