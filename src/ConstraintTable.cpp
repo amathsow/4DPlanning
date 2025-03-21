@@ -579,14 +579,16 @@ bool ConstraintTable::constrained(size_t curr_loc, size_t next_loc, int next_t) 
         return true;
     
     // Now check for geometric collisions with all other agents
-    // DEACTIVATED geometric collision check
-    /*
+    // ACTIVATE geometric collision check
     size_t agent_id = SIZE_MAX;
     
     // Try to identify which agent is moving from curr_loc to next_loc
     for (const auto& agent : agent_info) {
-        // This is a simplified approach - in reality, you'd need a more reliable way to identify agents
-        if (agent.second.start_location == curr_loc) {
+        // Check if this is the agent's starting location or along its path
+        if (agent.second.start_location == curr_loc || 
+            (path_table_for_CT != nullptr && !path_table_for_CT->table.empty() && 
+             path_table_for_CT->table[curr_loc].size() > next_t - 1 && 
+             path_table_for_CT->table[curr_loc][next_t - 1] == agent.first)) {
             agent_id = agent.first;
             break;
         }
@@ -631,7 +633,6 @@ bool ConstraintTable::constrained(size_t curr_loc, size_t next_loc, int next_t) 
             return true; // Conflict detected
         }
     }
-    */
     
     return false; // No conflict found
 }

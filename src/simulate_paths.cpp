@@ -197,16 +197,24 @@ int main(int argc, char** argv) {
     for (size_t t = 0; t < max_timesteps; t++) {
         // Check all pairs of agents for collisions at this timestep
         for (size_t i = 0; i < paths.size(); i++) {
-            if (paths[i].empty() || t >= paths[i].size()) continue; // Agent i has reached its goal or has no path
+            // Check if agent i is active at this timestep based on start time
+            size_t effective_time_i = (t >= agent_info[i].start_time) ? 
+                                     (t - static_cast<size_t>(agent_info[i].start_time)) : 0;
+                                     
+            if (paths[i].empty() || effective_time_i >= paths[i].size()) continue; // Agent i has reached its goal or has no path
             
             // Get agent i's position
-            auto pos_i = paths[i][t].coordinates;
+            auto pos_i = paths[i][effective_time_i].coordinates;
             
             for (size_t j = i + 1; j < paths.size(); j++) {
-                if (paths[j].empty() || t >= paths[j].size()) continue; // Agent j has reached its goal or has no path
+                // Check if agent j is active at this timestep based on start time
+                size_t effective_time_j = (t >= agent_info[j].start_time) ? 
+                                         (t - static_cast<size_t>(agent_info[j].start_time)) : 0;
+                                        
+                if (paths[j].empty() || effective_time_j >= paths[j].size()) continue; // Agent j has reached its goal or has no path
                 
                 // Get agent j's position
-                auto pos_j = paths[j][t].coordinates;
+                auto pos_j = paths[j][effective_time_j].coordinates;
                 
                 // Scale radii and safety distance to match the environment scale
                 double safety_distance = global_safety_distance;
@@ -228,6 +236,8 @@ int main(int argc, char** argv) {
                                                      pow(std::get<1>(pos_i) - std::get<1>(pos_j), 2) + 
                                                      pow(std::get<2>(pos_i) - std::get<2>(pos_j), 2)) << std::endl;
                     std::cout << "  Minimum required separation: " << (agent_info[i].radius + agent_info[j].radius + safety_distance) << std::endl;
+                    std::cout << "  Agent " << i << " effective timestep: " << effective_time_i << " (start time: " << agent_info[i].start_time << ")" << std::endl;
+                    std::cout << "  Agent " << j << " effective timestep: " << effective_time_j << " (start time: " << agent_info[j].start_time << ")" << std::endl;
                 }
             }
         }

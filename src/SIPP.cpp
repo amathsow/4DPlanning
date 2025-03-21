@@ -30,16 +30,13 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
     reset();
     ReservationTable reservation_table(constraint_table, goal_location);
     Path path;
-    Interval interval = reservation_table.get_first_safe_interval(start_location);   // interval: [t_min, t_max), has collision
+    Interval interval = reservation_table.get_first_safe_interval(start_location);
     if (get<0>(interval) > 0)
         return path;
     auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
     auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
     // generate start and add it to the OPEN & FOCAL list
     auto h = max(max(my_heuristic[start_location], holding_time), last_target_collision_time + 1);
-
-    // generate start and add it to the OPEN & FOCAL list
-    //auto h = max(my_heuristic[start_location], last_target_collision_time + 1);
     auto start = new SIPPNode(start_location, 0, h, nullptr, 0, get<1>(interval), get<1>(interval),
                                 get<2>(interval), get<2>(interval));
     pushNodeToFocal(start);
@@ -57,7 +54,9 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
             updatePath(curr, path);
             break;
         }
-        else if (curr->location == goal_location && !curr->wait_at_goal) // Removed holding time requirement for goal location
+        else if (curr->location == goal_location && // arrive at the goal location
+                 !curr->wait_at_goal && // not wait at the goal location
+                 curr->timestep >= holding_time) // the agent can hold the goal location afterward
         {
             int future_collisions = constraint_table.getFutureNumOfCollisions(curr->location, curr->timestep);
             if (future_collisions == 0)
@@ -79,122 +78,19 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
 
         for (int next_location : instance.getNeighbors(curr->location)) // move to neighboring locations
         {
-            
             for (auto & i : reservation_table.get_safe_intervals(
                     curr->location, next_location, curr->timestep + 1, curr->high_expansion + 1))
-            {   
+            {
                 int next_high_generation, next_timestep, next_high_expansion;
                 bool next_v_collision, next_e_collision;
                 tie(next_high_generation, next_timestep, next_high_expansion, next_v_collision, next_e_collision) = i;
                 if (next_timestep + my_heuristic[next_location] > constraint_table.length_max)
                     break;
-                    
-                // Consider agent sizes and speeds when calculating collisions
                 auto next_collisions = curr->num_of_conflicts +
                                     (int)next_v_collision + (int)next_e_collision;
-                                   
-                // Penalize paths that involve more potential geometric collisions
-                if (false && !constraint_table.agent_info.empty()) {
-                    // Determine which agent we're planning for based on start location
-                    size_t current_agent_id = SIZE_MAX; // Use SIZE_MAX as "unknown"
-                    for (const auto& agent_entry : constraint_table.agent_info) {
-                        if (agent_entry.second.start_location == start_location) {
-                            current_agent_id = agent_entry.first;
-                            break;
-                        }
-                    }
-                    
-                    // If we couldn't identify the agent, use a default agent ID
-                    if (current_agent_id == SIZE_MAX) {
-                        current_agent_id = 0;
-                    }
-                    
-                    // Get coordinates for spatial pruning
-                    auto curr_coords = constraint_table.locationToCoords(curr->location);
-                    auto next_coords = constraint_table.locationToCoords(next_location);
-                    
-                    // Calculate maximum possible collision distance based on agent properties
-                    double max_collision_dist = 0.0;
-                    if (constraint_table.agent_info.count(current_agent_id) > 0) {
-                        // Use this agent's radius as part of calculation
-                        max_collision_dist = constraint_table.agent_info.at(current_agent_id).radius;
-                    } else {
-                        // Default radius if we can't determine the agent
-                        max_collision_dist = 0.5;
-                    }
-                    
-                    // Add a margin to account for maximum possible radius of other agents
-                    // plus the global safety distance
-                    max_collision_dist += 2.0 + constraint_table.global_safety_distance;
-                    
-                    // Square the distance for efficient comparison (avoid sqrt)
-                    double max_collision_dist_squared = max_collision_dist * max_collision_dist;
-                    
-                    // Check against all other agents in constraint table
-                    for (const auto& other_agent : constraint_table.agent_info) {
-                        // Skip self
-                        if (other_agent.first == current_agent_id)
-                            continue;
-                        
-                        // Get the other agent's positions at relevant timesteps
-                        size_t other_from = other_agent.second.start_location;
-                        size_t other_to = other_agent.second.goal_location;
-                        
-                        // Try to get more precise locations from path table if available
-                        if (constraint_table.path_table_for_CT != nullptr && 
-                            !constraint_table.path_table_for_CT->table.empty()) {
-                            // Find positions at the specific timesteps we care about
-                            if (next_timestep > 0) {
-                                // Look for agent's position at t-1
-                                for (size_t loc = 0; loc < constraint_table.path_table_for_CT->table.size(); loc++) {
-                                    if (next_timestep - 1 < constraint_table.path_table_for_CT->table[loc].size() && 
-                                        constraint_table.path_table_for_CT->table[loc][next_timestep - 1] == other_agent.first) {
-                                        other_from = loc;
-                                        break;
-                                    }
-                                }
-                                
-                                // Look for agent's position at t
-                                for (size_t loc = 0; loc < constraint_table.path_table_for_CT->table.size(); loc++) {
-                                    if (next_timestep < constraint_table.path_table_for_CT->table[loc].size() && 
-                                        constraint_table.path_table_for_CT->table[loc][next_timestep] == other_agent.first) {
-                                        other_to = loc;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                        
-                        // SPATIAL PRUNING: Quick check to see if agents are far enough apart
-                        auto other_coords = constraint_table.locationToCoords(other_to);
-                        double dx = std::get<0>(next_coords) - std::get<0>(other_coords);
-                        double dy = std::get<1>(next_coords) - std::get<1>(other_coords);
-                        double dz = std::get<2>(next_coords) - std::get<2>(other_coords);
-                        double squared_dist = dx*dx + dy*dy + dz*dz;
-                        
-                        // If too far apart to possibly collide, skip detailed check
-                        if (squared_dist > max_collision_dist_squared) {
-                            continue;
-                        }
-                        
-                        // Detailed collision check with correct agent IDs and specific time window
-                        if (constraint_table.hasGeometricCollision(
-                                current_agent_id, curr->location, next_location,
-                                other_agent.first, other_from, other_to,
-                                next_timestep-1, next_timestep)) {
-                            next_collisions++;
-                            
-                            // Optional: early break if we only care about whether there's a collision or not
-                            // break;
-                        }
-                    }
-                }
-                
-                // Use holding_time only for intermediate locations, not for goal
-                auto next_h_val = max(my_heuristic[next_location], (next_collisions > 0 && next_location != goal_location ?
+                auto next_h_val = max(my_heuristic[next_location], (next_collisions > 0?
                     holding_time : curr->getFVal()) - next_timestep); // path max
-                    
-                // generate node
+                // generate (maybe temporary) node
                 auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
                                          next_high_generation, next_high_expansion, next_v_collision, next_collisions);
                 // try to retrieve it from the hash table
@@ -210,16 +106,11 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
                 get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max)
         {
             auto next_timestep = get<0>(interval);
-            
-            // Use holding_time only for intermediate locations, not for goal
-            auto next_h_val = max(my_heuristic[curr->location], 
-                                 (get<2>(interval) && curr->location != goal_location ? 
-                                 holding_time : curr->getFVal()) - next_timestep); // path max
-                                 
+            auto next_h_val = max(my_heuristic[curr->location], (get<2>(interval) ? holding_time : curr->getFVal()) - next_timestep); // path max
             auto next_collisions = curr->num_of_conflicts + (int)get<2>(interval);
-            
             auto next = new SIPPNode(curr->location, next_timestep, next_h_val, curr, next_timestep,
-                                     get<1>(interval), get<1>(interval), get<2>(interval), next_collisions);
+                                     get<1>(interval), get<1>(interval), get<2>(interval),
+                                     next_collisions);
             next->wait_at_goal = (curr->location == goal_location);
             if (dominanceCheck(next))
                 pushNodeToFocal(next);
@@ -231,7 +122,6 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
     releaseNodes();
     return path;
 }
-
 Path SIPP::findOptimalPath(const HLNode& node, const ConstraintTable& initial_constraints,
 	const vector<Path*>& paths, int agent, int lowerbound)
 {
@@ -252,10 +142,7 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
     ConstraintTable constraint_table(initial_constraints);
     constraint_table.insert2CT(node, agent);
 	runtime_build_CT = (double)(clock() - t) / CLOCKS_PER_SEC;
-	
-	// Keep holding_time for intermediate locations only
 	int holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
-	
 	t = clock();
     constraint_table.insert2CAT(agent, paths);
 	runtime_build_CAT = (double)(clock() - t) / CLOCKS_PER_SEC;
@@ -271,9 +158,9 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
 		return {path, 0};
 
 	 // generate start and add it to the OPEN list
-	auto start = new SIPPNode(start_location, 0, my_heuristic[start_location], nullptr, 0,
+	auto start = new SIPPNode(start_location, 0, max(my_heuristic[start_location], holding_time), nullptr, 0,
         get<1>(interval), get<1>(interval), get<2>(interval), get<2>(interval));
-    min_f_val = max((int)start->getFVal(), lowerbound);
+    min_f_val = max(holding_time, max((int)start->getFVal(), lowerbound));
     pushNodeToOpenAndFocal(start);
 
 	while (!open_list.empty()) 
@@ -284,8 +171,10 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
 		curr->in_openlist = false;
 		num_expanded++;
 
-		// check if the popped node is a goal node (without holding time requirement)
-        if (curr->location == goal_location && !curr->wait_at_goal) 
+		// check if the popped node is a goal node
+        if (curr->location == goal_location && // arrive at the goal location
+			!curr->wait_at_goal && // not wait at the goal location
+			curr->timestep >= holding_time) // the agent can hold the goal location afterward
         {
             updatePath(curr, path);
             break;
@@ -301,84 +190,14 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
                 tie(next_high_generation, next_timestep, next_high_expansion, next_v_collision, next_e_collision) = i;
                 // compute cost to next_id via curr node
                 int next_g_val = next_timestep;
-                
-                // Use appropriate h-value - no special handling for goal
-                int next_h_val = my_heuristic[next_location]; 
-                
+                int next_h_val = max(my_heuristic[next_location], curr->getFVal() - next_g_val);  // path max
                 if (next_g_val + next_h_val > reservation_table.constraint_table.length_max)
                     continue;
-                    
                 int next_conflicts = curr->num_of_conflicts +
+                        //(int)curr->collision_v * max(next_timestep - curr->timestep - 1, 0) +
                         (int)next_v_collision + (int)next_e_collision;
-                
-                // Check for geometric collisions with other agents
-                if (false && constraint_table.agent_info.size() > 1) {
-                    // Get coordinates for spatial pruning
-                    auto curr_coords = constraint_table.locationToCoords(curr->location);
-                    auto next_coords = constraint_table.locationToCoords(next_location);
-                    
-                    // Calculate maximum possible collision distance based on agent properties
-                    double max_collision_dist = 0.0;
-                    if (constraint_table.agent_info.count(agent) > 0) {
-                        // Use this agent's radius as part of calculation
-                        max_collision_dist = constraint_table.agent_info.at(agent).radius;
-                    } else {
-                        // Default radius if we can't determine the agent
-                        max_collision_dist = 0.5;
-                    }
-                    
-                    // Add a margin to account for maximum possible radius of other agents
-                    // plus the global safety distance
-                    max_collision_dist += 2.0 + constraint_table.global_safety_distance;
-                    
-                    // Square the distance for efficient comparison (avoid sqrt)
-                    double max_collision_dist_squared = max_collision_dist * max_collision_dist;
-                    
-                    for (const auto& other_agent : constraint_table.agent_info) {
-                        // Skip self
-                        if (agent == other_agent.first)
-                            continue;
-                        
-                        // Get other agent locations
-                        size_t other_from = other_agent.second.start_location;
-                        size_t other_to = other_agent.second.goal_location;
-                        
-                        // Try to find better location info from paths if available
-                        if (paths.size() > other_agent.first && paths[other_agent.first] != nullptr) {
-                            const Path* other_path = paths[other_agent.first];
-                            if (next_timestep > 0 && next_timestep - 1 < other_path->size()) {
-                                other_from = other_path->at(next_timestep - 1).location;
-                                if (next_timestep < other_path->size()) {
-                                    other_to = other_path->at(next_timestep).location;
-                                }
-                            }
-                        }
-                        
-                        // SPATIAL PRUNING: Quick check to see if agents are far enough apart
-                        auto other_coords = constraint_table.locationToCoords(other_to);
-                        double dx = std::get<0>(next_coords) - std::get<0>(other_coords);
-                        double dy = std::get<1>(next_coords) - std::get<1>(other_coords);
-                        double dz = std::get<2>(next_coords) - std::get<2>(other_coords);
-                        double squared_dist = dx*dx + dy*dy + dz*dz;
-                        
-                        // If too far apart to possibly collide, skip detailed check
-                        if (squared_dist > max_collision_dist_squared) {
-                            continue;
-                        }
-                        
-                        // Check for geometric collision
-                        if (constraint_table.hasGeometricCollision(
-                                agent, curr->location, next_location,
-                                other_agent.first, other_from, other_to,
-                                next_timestep - 1, next_timestep)) {
-                            next_conflicts++;
-                        }
-                    }
-                }
-                        
                 auto next = new SIPPNode(next_location, next_g_val, next_h_val, curr, next_timestep,
                         next_high_generation, next_high_expansion, next_v_collision, next_conflicts);
-                        
                 if (dominanceCheck(next))
                     pushNodeToOpenAndFocal(next);
                 else
@@ -392,81 +211,12 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
                 get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max)
 		{
 		    auto next_timestep = get<0>(interval);
-		    
-		    // Simplified h-value - just use the heuristic
-		    int next_h_val = my_heuristic[curr->location];
-            
+            int next_h_val = max(my_heuristic[curr->location], curr->getFVal() - next_timestep);  // path max
             auto next_collisions = curr->num_of_conflicts + (int)get<2>(interval);
-            
-            // Check for geometric collisions while waiting
-            if (false && constraint_table.agent_info.size() > 1) {
-                // Get coordinates for spatial pruning
-                auto curr_coords = constraint_table.locationToCoords(curr->location);
-                
-                // Calculate maximum possible collision distance based on agent properties
-                double max_collision_dist = 0.0;
-                if (constraint_table.agent_info.count(agent) > 0) {
-                    // Use this agent's radius as part of calculation
-                    max_collision_dist = constraint_table.agent_info.at(agent).radius;
-                } else {
-                    // Default radius if we can't determine the agent
-                    max_collision_dist = 0.5;
-                }
-                
-                // Add a margin to account for maximum possible radius of other agents
-                // plus the global safety distance
-                max_collision_dist += 2.0 + constraint_table.global_safety_distance;
-                
-                // Square the distance for efficient comparison (avoid sqrt)
-                double max_collision_dist_squared = max_collision_dist * max_collision_dist;
-                
-                for (const auto& other_agent : constraint_table.agent_info) {
-                    // Skip self
-                    if (agent == other_agent.first)
-                        continue;
-                    
-                    // Get other agent locations
-                    size_t other_from = other_agent.second.start_location;
-                    size_t other_to = other_agent.second.goal_location;
-                    
-                    // Try to find better location info from paths if available
-                    if (paths.size() > other_agent.first && paths[other_agent.first] != nullptr) {
-                        const Path* other_path = paths[other_agent.first];
-                        if (next_timestep > 0 && next_timestep - 1 < other_path->size()) {
-                            other_from = other_path->at(next_timestep - 1).location;
-                            if (next_timestep < other_path->size()) {
-                                other_to = other_path->at(next_timestep).location;
-                            }
-                        }
-                    }
-                    
-                    // SPATIAL PRUNING: Quick check to see if agents are far enough apart
-                    auto other_coords = constraint_table.locationToCoords(other_to);
-                    double dx = std::get<0>(curr_coords) - std::get<0>(other_coords);
-                    double dy = std::get<1>(curr_coords) - std::get<1>(other_coords);
-                    double dz = std::get<2>(curr_coords) - std::get<2>(other_coords);
-                    double squared_dist = dx*dx + dy*dy + dz*dz;
-                    
-                    // If too far apart to possibly collide, skip detailed check
-                    if (squared_dist > max_collision_dist_squared) {
-                        continue;
-                    }
-                    
-                    // Check for geometric collision while waiting
-                    if (constraint_table.hasGeometricCollision(
-                            agent, curr->location, curr->location,
-                            other_agent.first, other_from, other_to,
-                            next_timestep - 1, next_timestep)) {
-                        next_collisions++;
-                    }
-                }
-            }
-            
             auto next = new SIPPNode(curr->location, next_timestep, next_h_val, curr, next_timestep,
                                      get<1>(interval), get<1>(interval), get<2>(interval), next_collisions);
-                                     
-            next->wait_at_goal = (curr->location == goal_location);
-            
+            if (curr->location == goal_location)
+                next->wait_at_goal = true;
             if (dominanceCheck(next))
                 pushNodeToOpenAndFocal(next);
             else
@@ -501,6 +251,40 @@ int SIPP::getTravelTime(int start, int end, const ConstraintTable& constraint_ta
         {
             int next_timestep = curr->timestep + 1;
             int next_g_val = curr->g_val + 1;
+            
+            // Calculate travel time based on agent speed if available
+            double speed = 1.0;
+            
+            // Find an agent that could be at this location
+            for (const auto& agent_entry : constraint_table.agent_info) {
+                if (agent_entry.second.start_location == curr->location) {
+                    speed = agent_entry.second.speed;
+                    
+                    // If this is a move action (not waiting), calculate actual travel time
+                    if (curr->location != next_location) {
+                        // Calculate distance between locations
+                        auto from_coords = constraint_table.locationToCoords(curr->location);
+                        auto to_coords = constraint_table.locationToCoords(next_location);
+                        
+                        double dx = std::get<0>(to_coords) - std::get<0>(from_coords);
+                        double dy = std::get<1>(to_coords) - std::get<1>(from_coords);
+                        double dz = std::get<2>(to_coords) - std::get<2>(from_coords);
+                        
+                        // Calculate Euclidean distance
+                        double distance = std::sqrt(dx*dx + dy*dy + dz*dz);
+                        
+                        // Calculate travel time based on speed
+                        int travel_time = std::ceil(distance / speed);
+                        if (travel_time < 1) travel_time = 1; // Minimum time is 1 timestep
+                        
+                        // Adjust the next g_val based on actual travel time
+                        next_g_val = curr->g_val + travel_time;
+                        next_timestep = curr->timestep + travel_time;
+                    }
+                    break;
+                }
+            }
+            
             if (static_timestep <= curr->timestep)
             {
                 if (curr->location == next_location)

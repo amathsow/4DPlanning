@@ -81,5 +81,8 @@ private:
     void randomWalk(int agent_id, int start_location, int start_timestep,
                     set<int>& neighbor, int neighbor_size, int upperbound);
     
-   
+    // Check and resolve initial geometric conflicts
+    void resolveInitialGeometricConflicts();
+
+    bool runPIBT(double lean, bool winPIBT = false);
 };

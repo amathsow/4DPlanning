@@ -46,7 +46,7 @@ public:
     };
 
     unordered_map<size_t, AgentInfo> agent_info;
-    double global_safety_distance = 0.2;
+    double global_safety_distance = 0.3;
     
     // Counter for geometric collisions
     mutable int num_geometric_collisions = 0;

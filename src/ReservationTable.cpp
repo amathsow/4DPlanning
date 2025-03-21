@@ -198,6 +198,44 @@ void ReservationTable::updateSIT(int location)
         }
     }
 
+    // Add geometric conflict constraints
+    if (location < constraint_table.map_size) {
+        // Try to find which agent is at this location
+        size_t agent_id = find_agent_at_location(location);
+        
+        if (agent_id != SIZE_MAX) {
+            // Check for geometric conflicts with all other agents
+            for (const auto& other_agent : constraint_table.agent_info) {
+                size_t other_id = other_agent.first;
+                if (other_id == agent_id) continue; // Skip self
+                
+                size_t other_location = other_agent.second.start_location;
+                
+                // If agents are close enough for potential collision
+                auto agent_coords = constraint_table.locationToCoords(location);
+                auto other_coords = constraint_table.locationToCoords(other_location);
+                
+                double dx = std::get<0>(agent_coords) - std::get<0>(other_coords);
+                double dy = std::get<1>(agent_coords) - std::get<1>(other_coords);
+                double dz = std::get<2>(agent_coords) - std::get<2>(other_coords);
+                
+                double distance_squared = dx*dx + dy*dy + dz*dz;
+                
+                // Get minimum required separation
+                double r1 = constraint_table.agent_info.at(agent_id).radius;
+                double r2 = constraint_table.agent_info.at(other_id).radius;
+                double min_separation = r1 + r2 + constraint_table.global_safety_distance;
+                
+                // If agents are too close (collision)
+                if (distance_squared <= min_separation * min_separation) {
+                    // Block the entire time range
+                    insert2SIT(location, 0, MAX_TIMESTEP);
+                    break;
+                }
+            }
+        }
+    }
+
     // soft path table
     if (constraint_table.path_table_for_CAT != nullptr and
         !constraint_table.path_table_for_CAT->table.empty())
@@ -328,23 +366,128 @@ bool ReservationTable::find_safe_interval(Interval& interval, size_t location, i
 
 int ReservationTable::get_earliest_arrival_time(int from, int to, int lower_bound, int upper_bound) const
 {
-    for (auto t = lower_bound; t < upper_bound; t++)
-    {
+    // Find the agent that's moving
+    size_t agent_id = find_agent_at_location(from);
+    
+    // If we couldn't identify the agent, use default behavior
+    if (agent_id == SIZE_MAX) {
+        for (auto t = lower_bound; t < upper_bound; t++) {
+            if (!constraint_table.constrained(from, to, t))
+                return t;
+        }
+        return -1;
+    }
+    
+    // Get agent speed - default to 1.0 if not found
+    double speed = 1.0;
+    if (constraint_table.agent_info.count(agent_id) > 0) {
+        speed = constraint_table.agent_info.at(agent_id).speed;
+    }
+    
+    // Calculate distance between locations
+    auto from_coords = constraint_table.locationToCoords(from);
+    auto to_coords = constraint_table.locationToCoords(to);
+    
+    double dx = std::get<0>(to_coords) - std::get<0>(from_coords);
+    double dy = std::get<1>(to_coords) - std::get<1>(from_coords);
+    double dz = std::get<2>(to_coords) - std::get<2>(from_coords);
+    
+    // Calculate Euclidean distance
+    double distance = std::sqrt(dx*dx + dy*dy + dz*dz);
+    
+    // Calculate travel time based on speed
+    int travel_time = std::ceil(distance / speed);
+    if (travel_time < 1) travel_time = 1; // Minimum time is 1 timestep
+    
+    // Calculate earliest possible arrival time
+    int earliest_arrival = lower_bound + travel_time - 1;
+    
+    // Check if the movement is constrained at the calculated arrival time
+    for (auto t = earliest_arrival; t < upper_bound; t++) {
         if (!constraint_table.constrained(from, to, t))
             return t;
     }
-    return -1;
+    
+    return -1; // No valid arrival time found
 }
 
 int ReservationTable::get_earliest_no_collision_arrival_time(int from, int to, const Interval& interval,
                                                              int lower_bound, int upper_bound) const
 {
-    for (auto t = max(lower_bound, get<0>(interval)); t < min(upper_bound, get<1>(interval)); t++)
-    {
-        if (!constraint_table.hasEdgeConflict(from, to, t))
-            return t;
+    // Find the agent that's moving
+    size_t agent_id = find_agent_at_location(from);
+    
+    // If we couldn't identify the agent, use default behavior
+    if (agent_id == SIZE_MAX) {
+        for (auto t = max(lower_bound, get<0>(interval)); t < min(upper_bound, get<1>(interval)); t++) {
+            if (!constraint_table.hasEdgeConflict(from, to, t))
+                return t;
+        }
+        return -1;
     }
-    return -1;
+    
+    // Get agent speed and size
+    double speed = 1.0;
+    double radius = 0.5;
+    if (constraint_table.agent_info.count(agent_id) > 0) {
+        speed = constraint_table.agent_info.at(agent_id).speed;
+        radius = constraint_table.agent_info.at(agent_id).radius;
+    }
+    
+    // Calculate distance between locations
+    auto from_coords = constraint_table.locationToCoords(from);
+    auto to_coords = constraint_table.locationToCoords(to);
+    
+    double dx = std::get<0>(to_coords) - std::get<0>(from_coords);
+    double dy = std::get<1>(to_coords) - std::get<1>(from_coords);
+    double dz = std::get<2>(to_coords) - std::get<2>(from_coords);
+    
+    // Calculate Euclidean distance
+    double distance = std::sqrt(dx*dx + dy*dy + dz*dz);
+    
+    // Calculate travel time based on speed
+    int travel_time = std::ceil(distance / speed);
+    if (travel_time < 1) travel_time = 1; // Minimum time is 1 timestep
+    
+    // Calculate earliest possible arrival time considering agent's speed
+    int earliest_arrival = lower_bound + travel_time - 1;
+    
+    // Check for edge conflicts at each possible arrival time
+    for (auto t = max(earliest_arrival, get<0>(interval)); t < min(upper_bound, get<1>(interval)); t++) {
+        // Check for edge conflicts with all other agents
+        bool has_conflict = false;
+        
+        // First check using the standard edge conflict detection
+        if (constraint_table.hasEdgeConflict(from, to, t)) {
+            has_conflict = true;
+        } 
+        // Then check for geometric edge conflicts
+        else {
+            for (const auto& other_agent : constraint_table.agent_info) {
+                size_t other_id = other_agent.first;
+                if (other_id == agent_id) continue; // Skip self
+                
+                // Get other agent locations at these timesteps
+                size_t other_from = get_agent_location(other_id, t-1);
+                size_t other_to = get_agent_location(other_id, t);
+                
+                if (other_from != SIZE_MAX && other_to != SIZE_MAX) {
+                    // Check for geometric collision during edge traversal
+                    if (constraint_table.hasGeometricCollision(
+                            agent_id, from, to, other_id, other_from, other_to, t-1, t)) {
+                        has_conflict = true;
+                        break;
+                    }
+                }
+            }
+        }
+        
+        if (!has_conflict) {
+            return t;
+        }
+    }
+    
+    return -1; // No valid arrival time found
 }
 
 // Helper function to find agent ID at a specific location

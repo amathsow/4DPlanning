@@ -92,7 +92,7 @@ private:
     void updatePath(const LLNode* goal, std::vector<PathEntry> &path);
 
 	inline void pushNodeToOpenAndFocal(SIPPNode* node);
-    inline void pushNodeToFocal(SIPPNode* node);
+    inline void pushNodeToFocal(SIPPNode* node); 
     inline void eraseNodeFromLists(SIPPNode* node);
 	void updateFocalList();
 	void releaseNodes();
