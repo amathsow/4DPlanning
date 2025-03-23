@@ -12,8 +12,7 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
          BasicLNS(instance, time_limit, neighbor_size, screen, bandit_algorithm_name, neighborhoodSizes, alphaUCB, initialEpsilon, lambdaDecay, decayWindow,DESTROY_COUNT),
          init_algo_name(init_algo_name),  replan_algo_name(replan_algo_name), num_of_iterations(num_of_iterations),
          use_init_lns(use_init_lns),init_destroy_name(init_destroy_name),
-         path_table(instance.map_size), pipp_option(pipp_option),
-         global_constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_rows, &path_table, nullptr)
+         path_table(instance.map_size), pipp_option(pipp_option)
 {
     start_time = Time::now();
     replan_time_limit = time_limit / 100;
@@ -60,20 +59,6 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
     agents.reserve(N);
     for (int i = 0; i < N; i++) {
         agents.emplace_back(instance, i, use_sipp);
-        global_constraint_table.setAgentInfo(i, 
-                                           agents[i].path_planner->start_time, 
-                                           agents[i].path_planner->speed,
-                                           agents[i].path_planner->radius, 
-                                           safety_distance,
-                                           agents[i].path_planner->start_location,
-                                           agents[i].path_planner->goal_location);
-        //cout << "Agent " << i << ":" << endl;
-        //cout << "  Start location: " << agents[i].path_planner->start_location << endl;
-        //cout << "  Goal location: " << agents[i].path_planner->goal_location << endl;
-        //cout << "  Start time: " << agents[i].path_planner->start_time << endl;
-        // cout << "  Radius: " << agents[i].path_planner->radius << endl;
-        //cout << "  Speed: " << agents[i].path_planner->speed << endl;
-        //cout << endl;
     }
     preprocessing_time = ((fsec)(Time::now() - start_time)).count();
     if (screen >= 2)
@@ -94,7 +79,7 @@ bool LNS::run()
     }
 
     // Resolve any geometric conflicts in the initial positions
-    resolveInitialGeometricConflicts();
+    //resolveInitialGeometricConflicts();
 
     initial_solution_runtime = 0;
     start_time = Time::now();
@@ -281,22 +266,8 @@ bool LNS::getInitialSolution()
 bool LNS::runPP()
 {
     auto agents_to_plan = neighbor.agents;
-
     
-    // Sort agents by start time 
-    std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
-              [this](int a, int b) { 
-                  return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
-              });
-    
-    if (screen >= 2) {
-        for (auto id : agents_to_plan)
-            cout << id << "(" << agents[id].path_planner->my_heuristic[agents[id].path_planner->start_location] <<
-                "->" << agents[id].path.size() - 1 << "), ";
-        cout << endl;
-    }
     int remaining_agents = (int)agents_to_plan.size();
-    auto p = agents_to_plan.begin();
     neighbor.sum_of_costs = 0;
     runtime = ((fsec)(Time::now() - start_time)).count();
     double T = time_limit - runtime; // time limit
@@ -304,54 +275,39 @@ bool LNS::runPP()
         T = min(T, replan_time_limit);
     auto time = Time::now();
     
-    // Use the global constraint table that has all agent info
-    ConstraintTable constraint_table(global_constraint_table);
+    // Create a fresh constraint table instead of using the global one
+    ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_depth, &path_table);
     
-    while (p != agents_to_plan.end() && ((fsec)(Time::now() - time)).count() < T)
+    // Use index-based iteration instead of iterator to ensure we process agents in order
+    for (size_t idx = 0; idx < agents_to_plan.size() && ((fsec)(Time::now() - time)).count() < T; idx++)
     {
-        int id = *p;
+        int id = agents_to_plan[idx];
         if (screen >= 2)
             cout << "Remaining agents = " << remaining_agents <<
                  ", remaining time = " << T - ((fsec)(Time::now() - time)).count() << " seconds. " << endl
                  << "Agent " << agents[id].id << endl;
+        
+       
+        
+        // Print the current agent we're planning for
+        cout << "Now planning for Agent " << id 
+             << " (start_time=" << agents[id].path_planner->start_time
+             << ", start_loc=" << agents[id].path_planner->start_location 
+             << ", goal_loc=" << agents[id].path_planner->goal_location << ")" << endl;
+        
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
-        if (agents[id].path.empty()) break;
-        neighbor.sum_of_costs += (int)agents[id].path.size() - 1;
-        if (neighbor.sum_of_costs >= neighbor.old_sum_of_costs)
+        
+        // If no path found, break out
+        if (agents[id].path.empty())
             break;
-        remaining_agents--;
+        
         path_table.insertPath(agents[id].id, agents[id].path);
-        ++p;
+        neighbor.sum_of_costs += (int)agents[id].path.size() - 1;
+        
+        remaining_agents--;
     }
-    if (remaining_agents == 0 && neighbor.sum_of_costs <= neighbor.old_sum_of_costs) // accept new paths
-    {
-        return true;
-    }
-    else // stick to old paths
-    {
-        if (p != agents_to_plan.end())
-            num_of_failures++;
-        auto p2 = agents_to_plan.begin();
-        while (p2 != p)
-        {
-            int a = *p2;
-            path_table.deletePath(agents[a].id, agents[a].path);
-            ++p2;
-        }
-        if (!neighbor.old_paths.empty())
-        {
-            p2 = neighbor.agents.begin();
-            for (int i = 0; i < (int)neighbor.agents.size(); i++)
-            {
-                int a = *p2;
-                agents[a].path = neighbor.old_paths[i];
-                path_table.insertPath(agents[a].id, agents[a].path);
-                ++p2;
-            }
-            neighbor.sum_of_costs = neighbor.old_sum_of_costs;
-        }
-        return false;
-    }
+    
+    return remaining_agents == 0;
 }
 bool LNS::runPPS(){
     auto shuffled_agents = neighbor.agents;
@@ -682,102 +638,43 @@ void LNS::validateSolution() const
             }
         }
         sum += (int) a1_.path.size() - 1;
-    }
-    
-    // Check for geometric collisions between agents
-    size_t num_geometric_collisions = 0;
-    
-    // Determine maximum timestep across all agent paths
-    size_t max_timestep = 0;
-    for (const auto& agent : agents) {
-        max_timestep = std::max(max_timestep, agent.path.size() - 1);
-    }
-    
-    // For each timestep, check for geometric collisions between all pairs of agents
-    for (size_t t = 0; t <= max_timestep; t++) {
-        for (size_t i = 0; i < agents.size(); i++) {
-            const auto& agent1 = agents[i];
-            
-            // Skip if agent1 has already reached its goal and this timestep is beyond its path
-            if (t >= agent1.path.size()) continue;
-            
-            size_t loc1 = agent1.path[t].location;
-            
-            for (size_t j = i + 1; j < agents.size(); j++) {
-                const auto& agent2 = agents[j];
-                
-                // Skip if agent2 has already reached its goal and this timestep is beyond its path
-                if (t >= agent2.path.size()) continue;
-                
-                size_t loc2 = agent2.path[t].location;
-                
-                // Skip if agents are at the same location (this would be caught by standard collision detection)
-                if (loc1 == loc2) continue;
-                
-                // Convert locations to 3D coordinates
-                auto coords1 = global_constraint_table.locationToCoords(loc1);
-                auto coords2 = global_constraint_table.locationToCoords(loc2);
-                
-                // Calculate distance between agents
-                double dx = std::get<0>(coords1) - std::get<0>(coords2);
-                double dy = std::get<1>(coords1) - std::get<1>(coords2);
-                double dz = std::get<2>(coords1) - std::get<2>(coords2);
-                double distance = std::sqrt(dx*dx + dy*dy + dz*dz);
-                
-                // Calculate minimum required separation
-                double r1 = agent1.path_planner->radius;
-                double r2 = agent2.path_planner->radius;
-                double safety_distance = global_constraint_table.global_safety_distance;
-                double min_separation = r1 + r2 + safety_distance;
-                
-                // If agents are too close (potential collision)
-                if (distance <= min_separation) {
-                    num_geometric_collisions++;
-                    if (screen >= 2) {
-                        cout << "Geometric collision at timestep " << t 
-                             << " between agents " << agent1.id << " and " << agent2.id
-                             << " (distance: " << distance << ", required: " << min_separation << ")" << endl;
-                    }
-                }
-            }
-        }
-    }
-    
-    if (num_geometric_collisions > 0) {
-        cout << "Found " << num_geometric_collisions << " geometric collisions in the solution" << endl;
-    }
-
-    // Check for classical path collisions (vertex and edge conflicts)
-    // Vertex conflicts
-    for (int a1 = 0; a1 < (int)agents.size(); a1++)
-    {
-        for (int a2 = a1 + 1; a2 < (int)agents.size(); a2++)
+        for (const auto  & a2_: agents)
         {
-            const auto& a1_ = agents[a1];
-            const auto& a2_ = agents[a2];
-            int t_max = (int) min(a1_.path.size(), a2_.path.size());
-            for (int t = 0; t < t_max; t++)
+            if (a1_.id >= a2_.id || a2_.path.empty())
+                continue;
+            const auto & a1 = a1_.path.size() <= a2_.path.size()? a1_ : a2_;
+            const auto & a2 = a1_.path.size() <= a2_.path.size()? a2_ : a1_;
+            int t = 1;
+            for (; t < (int) a1.path.size(); t++)
             {
-                if (a1_.path[t].location == a2_.path[t].location)
+                if (a1.path[t].location == a2.path[t].location) // vertex conflict
                 {
-                    cerr << "Agents " << a1 << " and " << a2 << " collides at location " << a1_.path[t].location <<
-                         " at timestep " << t << endl;
+                    cerr << "Find a vertex conflict between agents " << a1.id << " and " << a2.id <<
+                            " at location " << a1.path[t].location << " at timestep " << t << endl;
+                    exit(-1);
+                }
+                else if (a1.path[t].location == a2.path[t - 1].location &&
+                        a1.path[t - 1].location == a2.path[t].location) // edge conflict
+                {
+                    cerr << "Find an edge conflict between agents " << a1.id << " and " << a2.id <<
+                         " at edge (" << a1.path[t - 1].location << "," << a1.path[t].location <<
+                         ") at timestep " << t << endl;
                     exit(-1);
                 }
             }
-            // Edge conflicts
-            for (int t = 0; t < t_max - 1; t++)
+            int target = a1.path.back().location;
+            for (; t < (int) a2.path.size(); t++)
             {
-                if (a1_.path[t].location == a2_.path[t + 1].location && a1_.path[t + 1].location == a2_.path[t].location)
+                if (a2.path[t].location == target)  // target conflict
                 {
-                    cerr << "Agents " << a1 << " and " << a2 << " collides on edge (" << a1_.path[t].location << "," <<
-                         a1_.path[t + 1].location << ") at timestep " << t << endl;
+                    cerr << "Find a target conflict where agent " << a2.id << " (of length " << a2.path.size() - 1<<
+                         ") traverses agent " << a1.id << " (of length " << a1.path.size() - 1<<
+                         ")'s target location " << target << " at timestep " << t << endl;
                     exit(-1);
                 }
             }
         }
     }
-    
     if (sum_of_costs != sum)
     {
         cerr << "The computed sum of costs " << sum_of_costs <<
@@ -912,146 +809,5 @@ void LNS::writePathsToFile(const string & file_name) const
         output << endl;
     }
     output.close();
-}
-
-void LNS::resolveInitialGeometricConflicts() 
-{
-    // Make sure all agents are registered in the global constraint table
-    for (size_t i = 0; i < agents.size(); i++) {
-        auto& agent = agents[i];
-        // Register agent info if not already present
-        if (global_constraint_table.agent_info.find(i) == global_constraint_table.agent_info.end()) {
-            global_constraint_table.setAgentInfo(
-                i,
-                agent.path_planner->start_time,
-                agent.path_planner->speed,
-                agent.path_planner->radius,
-                global_constraint_table.global_safety_distance,
-                agent.path_planner->start_location,
-                agent.path_planner->goal_location
-            );
-        }
-    }
-
-    // Check for geometric conflicts in initial configuration (timestep 0)
-    std::vector<std::pair<size_t, size_t>> conflicts; // Store pairs of conflicting agents
-    
-    if (screen >= 2) {
-        std::cout << "Checking for initial geometric conflicts..." << std::endl;
-    }
-    
-    // Check each pair of agents for potential initial conflicts
-    for (size_t i = 0; i < agents.size(); i++) {
-        auto& agent1 = agents[i];
-        size_t loc1 = agent1.path_planner->start_location;
-        
-        for (size_t j = i + 1; j < agents.size(); j++) {
-            auto& agent2 = agents[j];
-            size_t loc2 = agent2.path_planner->start_location;
-            
-            // Convert locations to 3D coordinates
-            auto coords1 = global_constraint_table.locationToCoords(loc1);
-            auto coords2 = global_constraint_table.locationToCoords(loc2);
-            
-            // Calculate distance between agents
-            double dx = std::get<0>(coords1) - std::get<0>(coords2);
-            double dy = std::get<1>(coords1) - std::get<1>(coords2);
-            double dz = std::get<2>(coords1) - std::get<2>(coords2);
-            double distance = std::sqrt(dx*dx + dy*dy + dz*dz);
-            
-            // Get safety parameters
-            double r1 = agent1.path_planner->radius;
-            double r2 = agent2.path_planner->radius;
-            double safety_distance = global_constraint_table.global_safety_distance;
-            double min_separation = r1 + r2 + safety_distance;
-            
-            // If agents are too close (potential collision)
-            if (distance <= min_separation) {
-                conflicts.push_back({i, j});
-                if (screen >= 3) {
-                    std::cout << "Initial geometric conflict detected between agents " 
-                             << i << " and " << j 
-                             << " (distance: " << distance 
-                             << ", required: " << min_separation << ")" << std::endl;
-                }
-            }
-        }
-    }
-    
-    if (screen >= 1) {
-        std::cout << "Found " << conflicts.size() << " initial geometric conflicts" << std::endl;
-    }
-    
-    // Maps to keep track of which agents have been delayed and by how much
-    std::unordered_map<size_t, double> additional_delays;
-    
-    // Resolve conflicts by adjusting start times
-    for (const auto& conflict : conflicts) {
-        size_t agent1_id = conflict.first;
-        size_t agent2_id = conflict.second;
-        
-        auto& agent1 = agents[agent1_id];
-        auto& agent2 = agents[agent2_id];
-        
-        // Calculate locations
-        size_t loc1 = agent1.path_planner->start_location;
-        size_t loc2 = agent2.path_planner->start_location;
-        
-        // Convert locations to 3D coordinates
-        auto coords1 = global_constraint_table.locationToCoords(loc1);
-        auto coords2 = global_constraint_table.locationToCoords(loc2);
-        
-        // Calculate distance between agents
-        double dx = std::get<0>(coords1) - std::get<0>(coords2);
-        double dy = std::get<1>(coords1) - std::get<1>(coords2);
-        double dz = std::get<2>(coords1) - std::get<2>(coords2);
-        double distance = std::sqrt(dx*dx + dy*dy + dz*dz);
-        
-        // Calculate required separation
-        double r1 = agent1.path_planner->radius;
-        double r2 = agent2.path_planner->radius;
-        double safety_distance = global_constraint_table.global_safety_distance;
-        double min_separation = r1 + r2 + safety_distance;
-        
-        // Calculate how much delay we need
-        double required_delay = std::ceil((min_separation - distance) / std::min(agent1.path_planner->speed, agent2.path_planner->speed)) + 1;
-        
-        // Choose the agent with higher ID to be delayed
-        size_t delayed_agent_id = (agent2_id > agent1_id) ? agent2_id : agent1_id;
-        
-        // Track additional delay for this agent (accounting for previous delays)
-        if (additional_delays.find(delayed_agent_id) == additional_delays.end()) {
-            additional_delays[delayed_agent_id] = required_delay;
-        } else {
-            additional_delays[delayed_agent_id] = std::max(additional_delays[delayed_agent_id], required_delay);
-        }
-    }
-    
-    // Apply all the delays
-    size_t delayed_agents = 0;
-    for (const auto& delay_pair : additional_delays) {
-        size_t agent_id = delay_pair.first;
-        double delay = delay_pair.second;
-        
-        // Update the agent's start time in the SingleAgentSolver
-        agents[agent_id].path_planner->start_time += delay;
-        
-        // Also update in the global constraint table if it exists
-        if (global_constraint_table.agent_info.find(agent_id) != global_constraint_table.agent_info.end()) {
-            auto& agent_info = global_constraint_table.agent_info[agent_id];
-            agent_info.start_time += delay;
-        }
-        
-        delayed_agents++;
-        
-        if (screen >= 2) {
-            std::cout << "Delayed agent " << agent_id << " by " << delay << " timesteps" << std::endl;
-        }
-    }
-    
-    if (screen >= 1 && delayed_agents > 0) {
-        std::cout << "Delayed " << delayed_agents << " agents to resolve " 
-                 << conflicts.size() << " initial geometric conflicts" << std::endl;
-    }
 }
 

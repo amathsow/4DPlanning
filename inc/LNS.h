@@ -58,8 +58,6 @@ private:
     unordered_set<int> tabu_list; // used by randomwalk strategy
     list<int> intersections;
 
-    ConstraintTable global_constraint_table;
-
     bool runEECBS();
     bool runCBS();
     bool runPP();
@@ -81,8 +79,7 @@ private:
     void randomWalk(int agent_id, int start_location, int start_timestep,
                     set<int>& neighbor, int neighbor_size, int upperbound);
     
-    // Check and resolve initial geometric conflicts
-    void resolveInitialGeometricConflicts();
+    
 
     bool runPIBT(double lean, bool winPIBT = false);
 };

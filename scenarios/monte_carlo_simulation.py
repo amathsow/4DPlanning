@@ -42,6 +42,9 @@ def generate_uav_scenarios(grid_size=(100, 100, 4), obstacle_density=0.05, num_a
                     })
                     break
         
+        # Sort agents by their start time in increasing order
+        agents.sort(key=lambda agent: agent['start_time'])
+        
         # Save to .3dscen file
         scen_filename = os.path.join(output_folder, f"scenario_{sim}.3dscen")
         with open(scen_filename, "w") as scen_file:

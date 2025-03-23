@@ -1,0 +1,5 @@
+num_of_rows (width):100
+num_of_cols (height):100
+num_of_depth:4
+Number of obstacles: 2000
+number of agents = 2 agents

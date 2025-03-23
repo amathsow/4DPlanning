@@ -8,9 +8,15 @@ class ReservationTable
 {
 public:
     const ConstraintTable& constraint_table;
+    double agent_speed; // Agent speed for travel time calculations
+    double agent_radius; // Agent radius for collision checking
+    int start_time;
 
-    ReservationTable(const ConstraintTable& constraint_table, int goal_location) :
-        constraint_table(constraint_table), goal_location(goal_location), sit(constraint_table.map_size) {}
+    ReservationTable(const ConstraintTable& constraint_table, int goal_location, int start_time = 0,
+                    double agent_speed = 1.0, double agent_radius = 0.5) :
+        constraint_table(constraint_table), goal_location(goal_location),
+        start_time(start_time), agent_speed(agent_speed), agent_radius(agent_radius),  
+        sit(constraint_table.map_size) {}
 
     list<tuple<int, int, int, bool, bool> > get_safe_intervals(int from, int to, int lower_bound, int upper_bound);
     Interval get_first_safe_interval(size_t location);

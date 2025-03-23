@@ -190,30 +190,6 @@ src/ConstraintTable.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.s
 .PHONY : src/ConstraintTable.cpp.s
 
-src/Direction3D.o: src/Direction3D.cpp.o
-.PHONY : src/Direction3D.o
-
-# target to build an object file
-src/Direction3D.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.o
-.PHONY : src/Direction3D.cpp.o
-
-src/Direction3D.i: src/Direction3D.cpp.i
-.PHONY : src/Direction3D.i
-
-# target to preprocess a source file
-src/Direction3D.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.i
-.PHONY : src/Direction3D.cpp.i
-
-src/Direction3D.s: src/Direction3D.cpp.s
-.PHONY : src/Direction3D.s
-
-# target to generate assembly for a file
-src/Direction3D.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.s
-.PHONY : src/Direction3D.cpp.s
-
 src/InitLNS.o: src/InitLNS.cpp.o
 .PHONY : src/InitLNS.o
 
@@ -782,9 +758,6 @@ help:
 	@echo "... src/ConstraintTable.o"
 	@echo "... src/ConstraintTable.i"
 	@echo "... src/ConstraintTable.s"
-	@echo "... src/Direction3D.o"
-	@echo "... src/Direction3D.i"
-	@echo "... src/Direction3D.s"
 	@echo "... src/InitLNS.o"
 	@echo "... src/InitLNS.i"
 	@echo "... src/InitLNS.s"

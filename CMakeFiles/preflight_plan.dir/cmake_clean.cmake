@@ -3,8 +3,6 @@ file(REMOVE_RECURSE
   "CMakeFiles/preflight_plan.dir/src/BasicLNS.cpp.o.d"
   "CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o"
   "CMakeFiles/preflight_plan.dir/src/ConstraintTable.cpp.o.d"
-  "CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.o"
-  "CMakeFiles/preflight_plan.dir/src/Direction3D.cpp.o.d"
   "CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o"
   "CMakeFiles/preflight_plan.dir/src/InitLNS.cpp.o.d"
   "CMakeFiles/preflight_plan.dir/src/Instance.cpp.o"

@@ -131,16 +131,25 @@ void ReservationTable::updateSIT(int location)
             sit[location].emplace_back(0, 0, false);
             return;
         }
-        if (0 < constraint_table.length_min)
+        
+        // Consider agent's start time
+        int effective_start = max(0, start_time);
+        
+        if (effective_start < constraint_table.length_min)
         {
-            sit[location].emplace_back(0, constraint_table.length_min, false);
+            sit[location].emplace_back(effective_start, constraint_table.length_min, false);
         }
         assert(constraint_table.length_min >= 0);
-        sit[location].emplace_back(constraint_table.length_min, min(constraint_table.length_max + 1, MAX_TIMESTEP), false);
+        sit[location].emplace_back(max(constraint_table.length_min, effective_start), 
+                                  min(constraint_table.length_max + 1, MAX_TIMESTEP), false);
     }
     else
     {
-        sit[location].emplace_back(0, min(constraint_table.length_max, MAX_TIMESTEP - 1) + 1, false);
+        // Consider agent's start time when creating the initial interval
+        int effective_start = max(start_time, constraint_table.length_min);
+        
+        sit[location].emplace_back(effective_start, min(constraint_table.length_max, MAX_TIMESTEP - 1) + 1, false);
+        
     }
     // path table
     if (constraint_table.path_table_for_CT != nullptr and !constraint_table.path_table_for_CT->table.empty())
@@ -179,6 +188,7 @@ void ReservationTable::updateSIT(int location)
     }
 
     // negative constraints
+    
     const auto& it = constraint_table.ct.find(location);
     if (it != constraint_table.ct.end())
     {
@@ -298,42 +308,62 @@ void ReservationTable::updateSIT(int location)
 // return <upper_bound, low, high,  vertex collision, edge collision>
 list<tuple<int, int, int, bool, bool>> ReservationTable::get_safe_intervals(int from, int to, int lower_bound, int upper_bound)
 {
+    
+    
     list<tuple<int, int, int, bool, bool>> rst;
     if (lower_bound >= upper_bound)
         return rst;
 
+    // Adjust bounds based on start_time if needed
+    int adjusted_lower_bound = max(lower_bound, start_time);
+    if (adjusted_lower_bound >= upper_bound) {
+        return rst;
+    }
+    
+    
     if (sit[to].empty())
         updateSIT(to);
 
     for(auto interval : sit[to])
     {
-        if (lower_bound >= get<1>(interval))
+             
+        if (adjusted_lower_bound >= get<1>(interval)) {
             continue;
-        else if (upper_bound <= get<0>(interval))
+        }
+        else if (upper_bound <= get<0>(interval)) {
             break;
-        // the interval overlaps with [lower_bound, upper_bound)
+        }
+        
+        // the interval overlaps with [adjusted_lower_bound, upper_bound)
         auto t1 = get_earliest_arrival_time(from, to,
-                max(lower_bound, get<0>(interval)), min(upper_bound, get<1>(interval)));
-        if (t1 < 0) // the interval is not reachable
+                max(adjusted_lower_bound, get<0>(interval)), min(upper_bound, get<1>(interval)));
+        
+        if (t1 < 0) { // the interval is not reachable
             continue;
-        else if (get<2>(interval)) // the interval has collisions
-        {
+        }
+
+        
+        if (get<2>(interval)) { // the interval has collisions
             rst.emplace_back(get<1>(interval), t1, get<1>(interval), true, false);
         }
-        else // the interval does not have collisions
-        { // so we need to check the move action has collisions or not
+        else { // the interval does not have collisions
+            // so we need to check the move action has collisions or not
             auto t2 = get_earliest_no_collision_arrival_time(from, to, interval, t1, upper_bound);
-            if (t1 == t2)
+
+            if (t1 == t2) {
                 rst.emplace_back(get<1>(interval), t1, get<1>(interval), false, false);
-            else if (t2 < 0)
+                rst.emplace_back(get<1>(interval), t1, get<1>(interval), false, false);
+            }
+            else if (t2 < 0) {
                 rst.emplace_back(get<1>(interval), t1, get<1>(interval), false, true);
-            else
-            {
+            }
+            else {
                 rst.emplace_back(get<1>(interval), t1, t2, false, true);
                 rst.emplace_back(get<1>(interval), t2, get<1>(interval), false, false);
             }
         }
     }
+    
     return rst;
 }
 
@@ -347,42 +377,54 @@ Interval ReservationTable::get_first_safe_interval(size_t location)
 // find a safe interval with t_min as given
 bool ReservationTable::find_safe_interval(Interval& interval, size_t location, int t_min)
 {
-	if (t_min >= min(constraint_table.length_max, MAX_TIMESTEP - 1) + 1)
+    // Ensure t_min is not earlier than the agent's start time
+    //t_min = max(t_min, start_time);
+    
+    
+	if (t_min >= min(constraint_table.length_max, MAX_TIMESTEP - 1) + 1) {
 		return false;
+	}
+	
     if (sit[location].empty())
 	    updateSIT(location);
-    for( auto & i : sit[location])
+	    
+    if (sit[location].empty()) {
+        return false;
+    }
+
+    for (auto & i : sit[location])
     {
-        if ((int)get<0>(i) <= t_min && t_min < (int)get<1>(i))
+        int interval_start = get<0>(i);
+        int interval_end = get<1>(i);
+        bool has_collision = get<2>(i);
+        
+
+             
+        if (interval_start <= t_min && t_min < interval_end)
         {
-            interval = Interval(t_min, get<1>(i), get<2>(i));
+            interval = Interval(t_min, interval_end, has_collision);
             return true;
         }
-        else if (t_min < (int)get<0>(i))
-            break;
+        else if (t_min < interval_start) {
+            // If we're looking for a time before the next interval starts,
+            // use the first interval after t_min
+            interval = Interval(interval_start, interval_end, has_collision);
+            return true;
+        }
     }
+    
     return false;
 }
 
 int ReservationTable::get_earliest_arrival_time(int from, int to, int lower_bound, int upper_bound) const
 {
-    // Find the agent that's moving
-    size_t agent_id = find_agent_at_location(from);
     
-    // If we couldn't identify the agent, use default behavior
-    if (agent_id == SIZE_MAX) {
-        for (auto t = lower_bound; t < upper_bound; t++) {
-            if (!constraint_table.constrained(from, to, t))
-                return t;
-        }
-        return -1;
-    }
+    if (from == to)
+        return lower_bound;
     
-    // Get agent speed - default to 1.0 if not found
-    double speed = 1.0;
-    if (constraint_table.agent_info.count(agent_id) > 0) {
-        speed = constraint_table.agent_info.at(agent_id).speed;
-    }
+    // Use the agent_speed member variable directly
+    double speed = agent_speed;
+    double radius = agent_radius;
     
     // Calculate distance between locations
     auto from_coords = constraint_table.locationToCoords(from);
@@ -403,36 +445,29 @@ int ReservationTable::get_earliest_arrival_time(int from, int to, int lower_boun
     int earliest_arrival = lower_bound + travel_time - 1;
     
     // Check if the movement is constrained at the calculated arrival time
-    for (auto t = earliest_arrival; t < upper_bound; t++) {
-        if (!constraint_table.constrained(from, to, t))
-            return t;
+    while (earliest_arrival < upper_bound && 
+          (constraint_table.constrained(to, earliest_arrival) ||
+           constraint_table.constrained(from, to, earliest_arrival)))
+    {
+        earliest_arrival++;
     }
     
-    return -1; // No valid arrival time found
+    if (earliest_arrival >= upper_bound)
+        return -1;
+    
+    return earliest_arrival;
 }
 
 int ReservationTable::get_earliest_no_collision_arrival_time(int from, int to, const Interval& interval,
-                                                             int lower_bound, int upper_bound) const
+                                                          int lower_bound, int upper_bound) const
 {
-    // Find the agent that's moving
-    size_t agent_id = find_agent_at_location(from);
+
+    if (from == to)
+        return lower_bound;
     
-    // If we couldn't identify the agent, use default behavior
-    if (agent_id == SIZE_MAX) {
-        for (auto t = max(lower_bound, get<0>(interval)); t < min(upper_bound, get<1>(interval)); t++) {
-            if (!constraint_table.hasEdgeConflict(from, to, t))
-                return t;
-        }
-        return -1;
-    }
-    
-    // Get agent speed and size
-    double speed = 1.0;
-    double radius = 0.5;
-    if (constraint_table.agent_info.count(agent_id) > 0) {
-        speed = constraint_table.agent_info.at(agent_id).speed;
-        radius = constraint_table.agent_info.at(agent_id).radius;
-    }
+    // Use the agent_speed and agent_radius member variables directly
+    double speed = agent_speed;
+    double radius = agent_radius;
     
     // Calculate distance between locations
     auto from_coords = constraint_table.locationToCoords(from);
@@ -444,47 +479,25 @@ int ReservationTable::get_earliest_no_collision_arrival_time(int from, int to, c
     
     // Calculate Euclidean distance
     double distance = std::sqrt(dx*dx + dy*dy + dz*dz);
-    
+        
     // Calculate travel time based on speed
     int travel_time = std::ceil(distance / speed);
     if (travel_time < 1) travel_time = 1; // Minimum time is 1 timestep
+
+    // Calculate earliest possible arrival time
+    int earliest_arrival = max(lower_bound, get<0>(interval)) + travel_time - 1;
     
-    // Calculate earliest possible arrival time considering agent's speed
-    int earliest_arrival = lower_bound + travel_time - 1;
+    // Check if this arrival time is valid
+    if (earliest_arrival >= min(upper_bound, get<1>(interval)))
+        return -1;
     
-    // Check for edge conflicts at each possible arrival time
-    for (auto t = max(earliest_arrival, get<0>(interval)); t < min(upper_bound, get<1>(interval)); t++) {
-        // Check for edge conflicts with all other agents
-        bool has_conflict = false;
-        
-        // First check using the standard edge conflict detection
-        if (constraint_table.hasEdgeConflict(from, to, t)) {
-            has_conflict = true;
-        } 
-        // Then check for geometric edge conflicts
-        else {
-            for (const auto& other_agent : constraint_table.agent_info) {
-                size_t other_id = other_agent.first;
-                if (other_id == agent_id) continue; // Skip self
-                
-                // Get other agent locations at these timesteps
-                size_t other_from = get_agent_location(other_id, t-1);
-                size_t other_to = get_agent_location(other_id, t);
-                
-                if (other_from != SIZE_MAX && other_to != SIZE_MAX) {
-                    // Check for geometric collision during edge traversal
-                    if (constraint_table.hasGeometricCollision(
-                            agent_id, from, to, other_id, other_from, other_to, t-1, t)) {
-                        has_conflict = true;
-                        break;
-                    }
-                }
-            }
-        }
-        
-        if (!has_conflict) {
+    // Check if the move is constrained by edge conflicts
+    int t = earliest_arrival;
+    while (t < min(upper_bound, get<1>(interval))) {
+        if (!constraint_table.hasEdgeConflict(from, to, t)) {
             return t;
         }
+        t++;
     }
     
     return -1; // No valid arrival time found

@@ -28,11 +28,12 @@ void SIPP::updatePath(const LLNode* goal, vector<PathEntry> &path)
 Path SIPP::findPath(const ConstraintTable& constraint_table)
 {
     reset();
-    ReservationTable reservation_table(constraint_table, goal_location);
+    ReservationTable reservation_table(constraint_table, goal_location, start_time, speed, radius);
+    cout << "start location " << start_location << " goal location " << goal_location << " start_time " << start_time << " speed " << speed << " radius " << radius << endl;
     Path path;
-    Interval interval = reservation_table.get_first_safe_interval(start_location);
-    if (get<0>(interval) > 0)
-        return path;
+    Interval interval = reservation_table.get_first_safe_interval(start_location); // get the first safe interval for the start location
+    cout << "interval " << get<0>(interval) << " " << get<1>(interval) << " " << get<2>(interval) << endl;
+
     auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
     auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
     // generate start and add it to the OPEN & FOCAL list
@@ -147,8 +148,9 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
     constraint_table.insert2CAT(agent, paths);
 	runtime_build_CAT = (double)(clock() - t) / CLOCKS_PER_SEC;
 
-	// build reservation table
-	ReservationTable reservation_table(constraint_table, goal_location);
+	// build reservation table - pass all agent parameters
+	ReservationTable reservation_table(constraint_table, goal_location, start_time, speed, radius);
+    cout << "findSuboptimalPath - start_time: " << start_time << " speed: " << speed << " radius: " << radius << endl;
 
     Path path;
 	num_expanded = 0;
