@@ -99,18 +99,15 @@ void Instance::generateRandomAgents(int warehouse_width)
             int x = rand() % num_of_rows;
             int y = rand() % warehouse_width;
             int z = rand() % num_of_depth;
-
             if (k % 2 == 0)
                 y = num_of_cols - y - 1;
 
             int start = linearizeCoordinate(x, y, z);
-            if (starts[start])
+            if (my_map[start] || starts[start])
                 continue;
 
-            // Update start
             start_locations[k] = start;
             starts[start] = true;
-
             k++;
         }
 
@@ -121,18 +118,15 @@ void Instance::generateRandomAgents(int warehouse_width)
             int x = rand() % num_of_rows;
             int y = rand() % warehouse_width;
             int z = rand() % num_of_depth;
-
             if (k % 2 == 1)
                 y = num_of_cols - y - 1;
 
             int goal = linearizeCoordinate(x, y, z);
-            if (goals[goal])
+            if (my_map[goal] || goals[goal])
                 continue;
 
-            // Update goal
             goal_locations[k] = goal;
             goals[goal] = true;
-
             k++;
         }
     }

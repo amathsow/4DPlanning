@@ -290,10 +290,10 @@ bool LNS::runPP()
        
         
         // Print the current agent we're planning for
-        cout << "Now planning for Agent " << id 
-             << " (start_time=" << agents[id].path_planner->start_time
-             << ", start_loc=" << agents[id].path_planner->start_location 
-             << ", goal_loc=" << agents[id].path_planner->goal_location << ")" << endl;
+        //cout << "Now planning for Agent " << id 
+             //<< " (start_time=" << agents[id].path_planner->start_time
+             //<< ", start_loc=" << agents[id].path_planner->start_location 
+             //<< ", goal_loc=" << agents[id].path_planner->goal_location << ")" << endl;
         
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
         

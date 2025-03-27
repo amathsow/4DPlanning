@@ -29,10 +29,10 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
 {
     reset();
     ReservationTable reservation_table(constraint_table, goal_location, start_time, speed, radius);
-    cout << "start location " << start_location << " goal location " << goal_location << " start_time " << start_time << " speed " << speed << " radius " << radius << endl;
+    //cout << "start location " << start_location << " goal location " << goal_location << " start_time " << start_time << " speed " << speed << " radius " << radius << endl;
     Path path;
     Interval interval = reservation_table.get_first_safe_interval(start_location); // get the first safe interval for the start location
-    cout << "interval " << get<0>(interval) << " " << get<1>(interval) << " " << get<2>(interval) << endl;
+    //cout << "interval " << get<0>(interval) << " " << get<1>(interval) << " " << get<2>(interval) << endl;
 
     auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
     auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
