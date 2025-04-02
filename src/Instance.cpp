@@ -387,7 +387,7 @@ bool Instance::loadAgents()
     agent_info.resize(num_of_agents);
 
     // Skip the empty line
-    getline(myfile, line);
+    //getline(myfile, line);
 
     // Read each agent's data
     for (int i = 0; i < num_of_agents; i++)
