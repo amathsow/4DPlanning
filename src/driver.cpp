@@ -104,7 +104,7 @@ int main(int argc, char** argv)
 	    bool succ = lns.run();
 	    if (succ)
 	    {
-	        //lns.validateSolution();
+	        lns.validateSolution();
 	        if (vm.count("outputPaths"))
 	            lns.writePathsToFile(vm["outputPaths"].as<std::string>());
 	    }

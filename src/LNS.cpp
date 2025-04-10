@@ -60,6 +60,7 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
     for (int i = 0; i < N; i++) {
         agents.emplace_back(instance, i, use_sipp);
     }
+    
     preprocessing_time = ((fsec)(Time::now() - start_time)).count();
     if (screen >= 2)
         cout << "Pre-processing time = " << preprocessing_time << " seconds." << endl;

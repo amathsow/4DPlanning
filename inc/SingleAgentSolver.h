@@ -88,9 +88,14 @@ public:
     int num_collisions = -1;
 	double runtime_build_CT = 0; // runtimr of building constraint table
 	double runtime_build_CAT = 0; // runtime of building conflict avoidance table
+	double runtime_path_finding = 0;
+	double path_cost;
+	double lower_bound = 0;
+	double w = 1; // suboptimal factor
 
 	int start_location;
 	int goal_location;
+	int agent_id;
 	double start_time;
 	double radius;
 	double speed;
@@ -102,6 +107,8 @@ public:
 		return max(get_DH_heuristic(from, to), instance.getManhattanDistance(from, to));
 	}
 	const Instance& instance;
+
+    int getAgentId() const { return agent_id; }
 
 	virtual Path findOptimalPath(const HLNode& node, const ConstraintTable& initial_constraints,
 		const vector<Path*>& paths, int agent, int lower_bound) = 0;
@@ -116,14 +123,14 @@ public:
 	list<int> getNeighbors(int curr) const { return instance.getNeighbors(curr); }
     uint64_t getNumExpanded() const { return num_expanded; }
 
-	SingleAgentSolver(const Instance& instance, int agent) :
-		instance(instance),
-		start_location(instance.start_locations[agent]),
-		goal_location(instance.goal_locations[agent]),
-		start_time(instance.getAgentStartTime(agent)),
-		radius(instance.getAgentRadius(agent)),
-		speed(instance.getAgentSpeed(agent))
+	SingleAgentSolver(const Instance& instance, int agent_id) :
+		instance(instance), agent_id(agent_id)
 	{
+		start_location = instance.start_locations[agent_id];
+		goal_location = instance.goal_locations[agent_id];
+		start_time = instance.getAgentStartTime(agent_id);
+		radius = instance.getAgentRadius(agent_id);
+		speed = instance.getAgentSpeed(agent_id);
 		compute_heuristics();
 	}
 	virtual ~SingleAgentSolver()= default;
@@ -149,7 +156,6 @@ protected:
     uint64_t num_reopened = 0;
 	int min_f_val; // minimal f value in OPEN
 	// int lower_bound; // Threshold for FOCAL
-	double w = 1; // suboptimal bound
 
 	int get_DH_heuristic(int from, int to) const { return abs(my_heuristic[from] - my_heuristic[to]); }
 };

@@ -216,4 +216,3 @@ int BasicLNS::sampleDestroyHeuristic(BanditStats* stats)
 
     return stats->banditIndex;
 }
-

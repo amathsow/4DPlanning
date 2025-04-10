@@ -98,9 +98,21 @@ public:
 
     // Add these structures to store agent parameters
     struct AgentInfo {
+        int agent_id;
         double start_time;
         double radius;
         double speed;
+        int start_location;
+        int goal_location;
+        
+        // Default constructor
+        AgentInfo() : agent_id(-1), start_time(0), radius(0.5), speed(1.0), 
+                      start_location(-1), goal_location(-1) {}
+        
+        // Constructor with parameters
+        AgentInfo(int id, double st, double r, double sp, int start_loc, int goal_loc) : 
+                 agent_id(id), start_time(st), radius(r), speed(sp), 
+                 start_location(start_loc), goal_location(goal_loc) {}
     };
     
     // Add getter methods

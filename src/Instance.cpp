@@ -425,9 +425,13 @@ bool Instance::loadAgents()
         goal_locations[i] = linearizeCoordinate(goal_x, goal_y, goal_z);
 
         // Store agent parameters (without optimal_path)
+        agent_info[i].agent_id = i;
         agent_info[i].start_time = start_time;
         agent_info[i].radius = radius;
         agent_info[i].speed = speed;
+        agent_info[i].start_location = start_locations[i];
+        agent_info[i].goal_location = goal_locations[i];
+         
 
         // Verify positions are not obstacles
         if (my_map[start_locations[i]] || my_map[goal_locations[i]])
