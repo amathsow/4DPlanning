@@ -20,17 +20,31 @@ int ConstraintTable::getMaxTimestep() const // everything is static after the ma
 std::tuple<double, double, double> ConstraintTable::calculateVelocityVector(
     size_t agent_id, size_t from_loc, size_t to_loc) const {
     
-    // Get the coordinates for the start and goal locations
+    if (from_loc == to_loc) return std::make_tuple(0.0, 0.0, 0.0);
+    
     auto from_coords = locationToCoords(from_loc);
     auto to_coords = locationToCoords(to_loc);
     
-    // Calculate the direction vector components
     double dx = std::get<0>(to_coords) - std::get<0>(from_coords);
     double dy = std::get<1>(to_coords) - std::get<1>(from_coords);
     double dz = std::get<2>(to_coords) - std::get<2>(from_coords);
     
-    // Return the velocity vector as a tuple (x, y, z)
-    return std::make_tuple(dx, dy, dz);
+    // Get agent's speed
+    double speed = 1.0; // Default
+    auto it = agent_info.find(agent_id);
+    if (it != agent_info.end()) {
+        speed = it->second.speed;
+    }
+    
+    // Normalize direction and scale by speed
+    double dist = std::sqrt(dx*dx + dy*dy + dz*dz);
+    if (dist < 1e-9) return std::make_tuple(0.0, 0.0, 0.0);
+    
+    return std::make_tuple(
+        (dx / dist) * speed,
+        (dy / dist) * speed,
+        (dz / dist) * speed
+    );
 }
 
 std::pair<bool, std::pair<double, double>> ConstraintTable::calculateTimeToCollision(
@@ -39,61 +53,61 @@ std::pair<bool, std::pair<double, double>> ConstraintTable::calculateTimeToColli
     double t_start, double t_end) const {
     
     // Get agent radii
-    double r1 = agent_info.at(agent1_id).radius;
-    double r2 = agent_info.at(agent2_id).radius;
+    double r1 = 0.5, r2 = 0.5; // Default radii
+    auto it1 = agent_info.find(agent1_id);
+    auto it2 = agent_info.find(agent2_id);
+    if (it1 != agent_info.end()) r1 = it1->second.radius;
+    if (it2 != agent_info.end()) r2 = it2->second.radius;
     
-    // Calculate minimum separation distance required
-    double min_separation = r1 + r2 + global_safety_distance;
+    // Required separation
+    double min_dist = r1 + r2;
     
-    // Calculate the relative position and velocity vectors
-    double dx = std::get<0>(p1_start) - std::get<0>(p2_start);
-    double dy = std::get<1>(p1_start) - std::get<1>(p2_start);
-    double dz = std::get<2>(p1_start) - std::get<2>(p2_start);
+    // Relative position and velocity
+    double x0 = std::get<0>(p1_start) - std::get<0>(p2_start);
+    double y0 = std::get<1>(p1_start) - std::get<1>(p2_start);
+    double z0 = std::get<2>(p1_start) - std::get<2>(p2_start);
     
-    double dvx = std::get<0>(v1) - std::get<0>(v2);
-    double dvy = std::get<1>(v1) - std::get<1>(v2);
-    double dvz = std::get<2>(v1) - std::get<2>(v2);
+    double vx = std::get<0>(v1) - std::get<0>(v2);
+    double vy = std::get<1>(v1) - std::get<1>(v2);
+    double vz = std::get<2>(v1) - std::get<2>(v2);
     
-    // Calculate quadratic formula coefficients
-    double a = dvx * dvx + dvy * dvy + dvz * dvz;
-    double b = 2 * (dx * dvx + dy * dvy + dz * dvz);
-    double c = dx * dx + dy * dy + dz * dz - min_separation * min_separation;
+    // Quadratic equation coefficients: at² + bt + c = 0
+    // Where t is time to collision if distance = min_dist
+    double a = vx*vx + vy*vy + vz*vz;
+    double b = 2 * (x0*vx + y0*vy + z0*vz);
+    double c = x0*x0 + y0*y0 + z0*z0 - min_dist*min_dist;
     
-    // Check if the agents are already colliding at t_start
-    if (c <= 0) {
-        return std::make_pair(true, std::make_pair(t_start, t_start));
+    // Agents not moving relative to each other
+    if (std::abs(a) < 1e-9) {
+        // Check if they're already colliding
+        return {c <= 0, {t_start, t_end}}; 
     }
     
-    // Check if the agents are stationary relative to each other
-    if (std::abs(a) < 1e-6) {
-        return std::make_pair(false, std::make_pair(0, 0));
-    }
+    // Solve quadratic equation
+    double discriminant = b*b - 4*a*c;
     
-    // Calculate the discriminant
-    double discriminant = b * b - 4 * a * c;
-    
-    // Check if collision is possible (discriminant >= 0)
     if (discriminant < 0) {
-        return std::make_pair(false, std::make_pair(0, 0));
+        // No collision
+        return {false, {-1, -1}};
     }
     
-    // Calculate collision times
-    double t1 = (-b - sqrt(discriminant)) / (2 * a);
-    double t2 = (-b + sqrt(discriminant)) / (2 * a);
+    // Calculate collision time interval
+    double t1 = (-b - std::sqrt(discriminant)) / (2*a);
+    double t2 = (-b + std::sqrt(discriminant)) / (2*a);
     
-    // Sort the times
-    if (t1 > t2) {
-        std::swap(t1, t2);
+    // Ensure t1 ≤ t2
+    if (t1 > t2) std::swap(t1, t2);
+    
+    // Check if collision interval overlaps with [t_start, t_end]
+    if (t2 < t_start || t1 > t_end) {
+        return {false, {-1, -1}}; // No overlap
     }
     
-    // Check if collision occurs within the time interval [t_start, t_end]
-    bool collision = (t1 <= t_end && t2 >= t_start);
-    
-    // Adjust collision interval to the given time bounds
+    // Clip collision interval to [t_start, t_end]
     double collision_start = std::max(t1, t_start);
     double collision_end = std::min(t2, t_end);
     
-    return std::make_pair(collision, std::make_pair(collision_start, collision_end));
+    return {true, {collision_start, collision_end}};
 }
 
 std::pair<double, double> ConstraintTable::getConflictInterval(
@@ -126,73 +140,21 @@ bool ConstraintTable::hasGeometricCollision(
     size_t agent2_id, size_t agent2_from, size_t agent2_to,
     double t_start, double t_end) const {
     
-    // Increment collision counter for profiling and debugging
-    num_geometric_collisions++;
+    // Calculate trajectories
+    auto p1_start = locationToCoords(agent1_from);
+    auto v1 = calculateVelocityVector(agent1_id, agent1_from, agent1_to);
     
-    // Quick check 1: Are the agents the same? If so, no collision
-    if (agent1_id == agent2_id) {
-        return false;
-    }
+    auto p2_start = locationToCoords(agent2_from);
+    auto v2 = calculateVelocityVector(agent2_id, agent2_from, agent2_to);
     
-    // Quick check 2: No need to do complex calculations if both agents are stationary at the same positions
-    if (agent1_from == agent1_to && agent2_from == agent2_to) {
-        // If both are stationary, just check distance between them
-        auto p1 = locationToCoords(agent1_from);
-        auto p2 = locationToCoords(agent2_from);
-        
-        double dx = std::get<0>(p1) - std::get<0>(p2);
-        double dy = std::get<1>(p1) - std::get<1>(p2);
-        double dz = std::get<2>(p1) - std::get<2>(p2);
-        
-        double distance_squared = dx*dx + dy*dy + dz*dz;
-        
-        // Get minimum required separation
-        double r1 = agent_info.at(agent1_id).radius;
-        double r2 = agent_info.at(agent2_id).radius;
-        double min_separation = r1 + r2 + global_safety_distance;
-        
-        return distance_squared <= min_separation * min_separation;
-    }
+    // Check for collision
+    auto collision_result = calculateTimeToCollision(
+        agent1_id, p1_start, v1,
+        agent2_id, p2_start, v2,
+        t_start, t_end
+    );
     
-    // Quick check 3: Do a simple distance check to see if agents are far apart
-    auto p1_from = locationToCoords(agent1_from);
-    auto p2_from = locationToCoords(agent2_from);
-    
-    double start_dx = std::get<0>(p1_from) - std::get<0>(p2_from);
-    double start_dy = std::get<1>(p1_from) - std::get<1>(p2_from);
-    double start_dz = std::get<2>(p1_from) - std::get<2>(p2_from);
-    
-    double start_distance_squared = start_dx*start_dx + start_dy*start_dy + start_dz*start_dz;
-    
-    // Get radii (or default if not found)
-    double r1 = 0.5, r2 = 0.5;
-    if (agent_info.count(agent1_id) > 0)
-        r1 = agent_info.at(agent1_id).radius;
-    if (agent_info.count(agent2_id) > 0)
-        r2 = agent_info.at(agent2_id).radius;
-    
-    // Calculate maximum separation for the time period (assuming max speed)
-    double max_speed1 = agent_info.count(agent1_id) > 0 ? agent_info.at(agent1_id).speed : 1.0;
-    double max_speed2 = agent_info.count(agent2_id) > 0 ? agent_info.at(agent2_id).speed : 1.0;
-    
-    // Maximum distance agents could travel in this time
-    double max_travel_distance = (max_speed1 + max_speed2) * (t_end - t_start);
-    
-    // Minimum required separation
-    double min_separation = r1 + r2 + global_safety_distance;
-    
-    // If agents are too far apart to possibly collide, even with maximum movement
-    double max_possible_approach = max_travel_distance + min_separation;
-    if (sqrt(start_distance_squared) > max_possible_approach) {
-        return false;
-    }
-    
-    // If we get here, we need to do the full calculation
-    auto conflict_interval = getConflictInterval(
-        agent1_id, agent1_from, agent1_to, agent2_id, agent2_from, agent2_to, t_start, t_end);
-    
-    // If the interval is valid (start <= end), there's a collision
-    return conflict_interval.first <= conflict_interval.second && conflict_interval.first >= 0;
+    return collision_result.first;
 }
 
 // New implementations for dynamic conflict detection
@@ -739,4 +701,29 @@ int ConstraintTable::getHoldingTime(int location, int earliest_timestep) const
 	}
 
 	return rst;
+}
+
+// Helper method to calculate travel time between locations
+double ConstraintTable::getTravelTime(size_t start_loc, size_t end_loc, double agent_speed) const {
+    if (start_loc == end_loc) return 0.0;
+    if (agent_speed <= 1e-9) return std::numeric_limits<double>::infinity();
+
+    auto start_coords = locationToCoords(start_loc);
+    auto end_coords = locationToCoords(end_loc);
+
+    double dx = std::get<0>(end_coords) - std::get<0>(start_coords);
+    double dy = std::get<1>(end_coords) - std::get<1>(start_coords);
+    double dz = std::get<2>(end_coords) - std::get<2>(start_coords);
+
+    double distance = std::sqrt(dx*dx + dy*dy + dz*dz);
+    return distance / agent_speed;
+}
+
+// Convert location ID to 3D coordinates
+std::tuple<double, double, double> ConstraintTable::locationToCoords(size_t loc) const {
+    int z = loc / (num_col * num_rows);
+    int remaining = loc % (num_col * num_rows);
+    int y = remaining / num_col;
+    int x = remaining % num_col;
+    return std::make_tuple(x, y, z);
 }

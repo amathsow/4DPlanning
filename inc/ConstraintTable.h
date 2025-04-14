@@ -125,19 +125,11 @@ public:
                                         start_location, goal_location);
     }
 
+    // Helper method to calculate travel time between locations
+    double getTravelTime(size_t start_loc, size_t end_loc, double agent_speed) const;
+
     // Helper method to convert location ID to 3D coordinates
-    std::tuple<double, double, double> locationToCoords(size_t location) const {
-        int z = location / (num_col * num_rows);
-        int remaining = location % (num_col * num_rows);
-        int y = remaining / num_col;
-        int x = remaining % num_col;
-        return std::make_tuple(x, y, z);
-    }
-    
-    // Helper method to convert 3D coordinates to location ID
-    size_t coordsToLocation(size_t x, size_t y, size_t z) const {
-        return (num_col * num_rows * z + num_col * y + x);
-    }
+    std::tuple<double, double, double> locationToCoords(size_t loc) const;
 
 protected:
     friend class ReservationTable;

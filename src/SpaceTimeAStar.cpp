@@ -146,7 +146,7 @@ Path SpaceTimeAStar::findPath(const ConstraintTable& constraint_table)
             auto num_conflicts = curr->num_of_conflicts +
                     constraint_table.getNumOfConflictsForStep(curr->location, next_location, next_timestep);
             if (num_conflicts == 0)
-                next_h_val = max(next_h_val, curr->getFVal() - next_g_val);  // path max
+                next_h_val = std::max(static_cast<double>(next_h_val), curr->getFVal() - next_g_val);  // path max
             else
                 next_h_val = max(next_h_val, holding_time - next_g_val); // path max
             // generate (maybe temporary) node

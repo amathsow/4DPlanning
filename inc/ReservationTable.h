@@ -10,17 +10,30 @@ public:
     const ConstraintTable& constraint_table;
     double agent_speed; // Agent speed for travel time calculations
     double agent_radius; // Agent radius for collision checking
-    int start_time;
+    double start_time;
+    size_t agent_id; // For identifying self during collision checks
 
-    ReservationTable(const ConstraintTable& constraint_table, int goal_location, int start_time = 0,
-                    double agent_speed = 1.0, double agent_radius = 0.5) :
-        constraint_table(constraint_table), goal_location(goal_location),
-        start_time(start_time), agent_speed(agent_speed), agent_radius(agent_radius),  
-        sit(constraint_table.map_size) {}
+    ReservationTable(size_t agent_id, const ConstraintTable& constraint_table, 
+                    int goal_location, double start_time = 0,
+                    double agent_speed = 1.0, double agent_radius = 0.5);
 
-    list<tuple<int, int, int, bool, bool> > get_safe_intervals(int from, int to, int lower_bound, int upper_bound);
-    Interval get_first_safe_interval(size_t location);
-    bool find_safe_interval(Interval& interval, size_t location, int t_min);
+    ReservationTable(const ConstraintTable& constraint_table, int goal_location, 
+                    double start_time = 0,
+                    double agent_speed = 1.0, double agent_radius = 0.5);
+
+    // Simplified: Get intervals where vertex 'location' is free from hard constraints (CT, landmarks)
+    // starting at or after 'earliest_time'.
+    list<Interval> get_vertex_safe_intervals(int location, double earliest_time, double upper_bound);
+
+    // Simplified: Find the first interval where vertex 'location' is free from hard constraints
+    // starting at or after 'start_after_time'. Returns true if found.
+    bool find_first_vertex_safe_interval(Interval& interval, int location, double start_after_time);
+
+    // Check for geometric collisions during a move
+    bool hasGeometricCollisionDuringMove(int from, int to, double move_start_time, double move_end_time) const;
+
+    // Check for geometric collisions during a wait
+    bool hasGeometricCollisionDuringWait(int location, double wait_start_time, double wait_end_time) const;
 
 private:
     int goal_location;
@@ -37,4 +50,9 @@ private:
     // Helper functions for dynamic conflict detection
     size_t find_agent_at_location(size_t location) const;
     size_t get_agent_location(size_t agent_id, int timestep) const;
+
+    // Modified: Update SIT only based on hard constraints (CT, landmarks)
+	void updateSIT_vertex_only(int location);
+
+    std::pair<size_t, size_t> get_agent_move(size_t agent_id, int timestep) const;
 };

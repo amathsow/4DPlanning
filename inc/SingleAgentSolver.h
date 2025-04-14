@@ -6,11 +6,13 @@ class LLNode // low-level node
 {
 public:
 	int location = 0;
-	int g_val = 0;
-	int h_val = 0;
+	// double g_val = 0; // Cost so far (time)
+    double timestep = 0.0; // Use double for time
+	double g_val = 0.0; // g_val is often the same as timestep in time-optimal search
+	double h_val = 0.0; // Heuristic (estimated time remaining)
 	LLNode* parent = nullptr;
-	int timestep = 0;
-	int num_of_conflicts = 0;
+	// int timestep = 0; // Replaced by double
+	int num_of_conflicts = 0; // Meaning might change or be unused
 	bool in_openlist = false;
 	bool wait_at_goal = false; // the action is to wait at the goal vertex or not. This is used for >lenghth constraints
     bool is_goal = false;
@@ -20,15 +22,17 @@ public:
 		// returns true if n1 > n2 (note -- this gives us *min*-heap).
 		bool operator()(const LLNode* n1, const LLNode* n2) const
 		{
-            if (n1->g_val + n1->h_val == n2->g_val + n2->h_val)
+            double f1 = n1->g_val + n1->h_val;
+            double f2 = n2->g_val + n2->h_val;
+            if (std::abs(f1 - f2) < 1e-9) // Compare doubles with tolerance
             {
-                if (n1->h_val == n2->h_val)
+                if (std::abs(n1->h_val - n2->h_val) < 1e-9)
                 {
                     return rand() % 2 == 0;   // break ties randomly
                 }
                 return n1->h_val >= n2->h_val;  // break ties towards smaller h_vals (closer to goal location)
             }
-			return n1->g_val + n1->h_val >= n2->g_val + n2->h_val;
+			return f1 >= f2; // Min-heap based on f-value
 		}
 	};  // used by OPEN (heap) to compare nodes (top of the heap has min f-val, and then highest g-val)
 
@@ -37,27 +41,18 @@ public:
 	{
 		bool operator()(const LLNode* n1, const LLNode* n2) const // returns true if n1 > n2
 		{
-			if (n1->num_of_conflicts == n2->num_of_conflicts)
-			{
-                if (n1->g_val + n1->h_val == n2->g_val + n2->h_val)
-                {
-                    if (n1->h_val == n2->h_val)
-                    {
-                        return rand() % 2 == 0;   // break ties randomly
-                    }
-                    return n1->h_val >= n2->h_val;  // break ties towards smaller h_vals (closer to goal location)
-                }
-                return n1->g_val+n1->h_val >= n2->g_val+n2->h_val;  // break ties towards smaller f_vals (prefer shorter solutions)
-			}
-			return n1->num_of_conflicts >= n2->num_of_conflicts;  // n1 > n2 if it has more conflicts
+			if (n1->num_of_conflicts != n2->num_of_conflicts) {
+                 return n1->num_of_conflicts >= n2->num_of_conflicts; // Prefer fewer conflicts
+            }
+            // Tie-break using primary comparison (f-value)
+            compare_node primary_compare;
+            return primary_compare(n1, n2);
 		}
 	};  // used by FOCAL (heap) to compare nodes (top of the heap has min number-of-conflicts)
 
 
-	LLNode() {}
-	LLNode(int location, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts) :
-		location(location), g_val(g_val), h_val(h_val), parent(parent), timestep(timestep),
-		num_of_conflicts(num_of_conflicts) {}
+	LLNode(int location = 0, double g = 0, double h = 0, LLNode* parent = nullptr, double time = 0, int conflicts = 0) :
+		location(location), g_val(g), h_val(h), parent(parent), timestep(time), num_of_conflicts(conflicts) {}
 	LLNode(const LLNode& other) { copy(other); }
     ~LLNode()= default;
 
@@ -72,7 +67,7 @@ public:
 		wait_at_goal = other.wait_at_goal;
 		is_goal = other.is_goal;
 	}
-    inline int getFVal() const { return g_val + h_val; }
+    inline double getFVal() const { return g_val + h_val; }
 };
 
 std::ostream& operator<<(std::ostream& os, const LLNode& node);

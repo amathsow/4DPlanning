@@ -1,4 +1,25 @@
 #include "ReservationTable.h"
+#include <limits>
+#include <cmath> // For std::ceil, std::floor
+
+// Constructor needs agent_id for self-identification during collision checking
+ReservationTable::ReservationTable(size_t agent_id, const ConstraintTable& constraint_table, 
+                                  int goal_location, double start_time,
+                                  double agent_speed, double agent_radius) :
+    agent_id(agent_id), constraint_table(constraint_table), goal_location(goal_location),
+    start_time(start_time), agent_speed(agent_speed), agent_radius(agent_radius),
+    sit(constraint_table.map_size) {}
+
+// Implementation for the constructor without agent_id
+ReservationTable::ReservationTable(const ConstraintTable& constraint_table, int goal_location, 
+                                 double start_time, double agent_speed, double agent_radius) :
+    agent_id(SIZE_MAX), // Default value for agent_id when not specified
+    constraint_table(constraint_table), 
+    goal_location(goal_location),
+    start_time(start_time), 
+    agent_speed(agent_speed), 
+    agent_radius(agent_radius),
+    sit(constraint_table.map_size) {}
 
 void ReservationTable::insert2SIT(int location, int t_min, int t_max)
 {
@@ -118,389 +139,178 @@ void ReservationTable::insertSoftConstraint2SIT(int location, int t_min, int t_m
     }
 }
 
-
-// update SIT at the given location
-void ReservationTable::updateSIT(int location)
+// Creates a Safe Flight Interval Table considering only hard constraints
+void ReservationTable::updateSIT_vertex_only(int location)
 {
-    assert(sit[location].empty());
-    // length constraints for the goal location
-    if (location == goal_location) // we need to divide the same intervals into 2 parts [0, length_min) and [length_min, length_max + 1)
-    {
-        if (constraint_table.length_min > constraint_table.length_max) // the location is blocked for the entire time horizon
-        {
-            sit[location].emplace_back(0, 0, false);
-            return;
-        }
-        
-        // Consider agent's start time
-        int effective_start = max(0, start_time);
-        
-        if (effective_start < constraint_table.length_min)
-        {
-            sit[location].emplace_back(effective_start, constraint_table.length_min, false);
-        }
-        assert(constraint_table.length_min >= 0);
-        sit[location].emplace_back(max(constraint_table.length_min, effective_start), 
-                                  min(constraint_table.length_max + 1, MAX_TIMESTEP), false);
-    }
-    else
-    {
-        // Consider agent's start time when creating the initial interval
-        int effective_start = max(start_time, constraint_table.length_min);
-        
-        sit[location].emplace_back(effective_start, min(constraint_table.length_max, MAX_TIMESTEP - 1) + 1, false);
-        
-    }
-    // path table
-    if (constraint_table.path_table_for_CT != nullptr and !constraint_table.path_table_for_CT->table.empty())
-    {
-        if (location < constraint_table.map_size) // vertex conflict
-        {
-            for (int t = 0; t < (int)constraint_table.path_table_for_CT->table[location].size(); t++)
-            {
-                if (constraint_table.path_table_for_CT->table[location][t] != NO_AGENT)
-                {
-                    insert2SIT(location, t, t+1);
-                }
-            }
-            if (constraint_table.path_table_for_CT->goals[location] < MAX_TIMESTEP) // target conflict
-                insert2SIT(location, constraint_table.path_table_for_CT->goals[location], MAX_TIMESTEP + 1);
-        }
-        else // edge conflict
-        {
-            auto from = location / constraint_table.map_size - 1;
-            auto to = location % constraint_table.map_size;
-            if (from != to)
-            {
-                int t_max = (int) min(constraint_table.path_table_for_CT->table[from].size(),
-                                      constraint_table.path_table_for_CT->table[to].size() + 1);
-                for (int t = 1; t < t_max; t++)
-                {
-                    if (constraint_table.path_table_for_CT->table[to][t - 1] != NO_AGENT and
-                        constraint_table.path_table_for_CT->table[to][t - 1] ==
-                        constraint_table.path_table_for_CT->table[from][t])
-                    {
-                        insert2SIT(location, t, t+1);
-                    }
-                }
-            }
-        }
-    }
+    if (!sit[location].empty()) // Already updated
+        return;
 
-    // negative constraints
-    
-    const auto& it = constraint_table.ct.find(location);
-    if (it != constraint_table.ct.end())
+    // Initialize with a single large safe interval [start_time, infinity)
+    double effective_start_time = std::max(0.0, static_cast<double>(this->start_time));
+    sit[location].emplace_back(static_cast<int>(std::floor(effective_start_time)),
+                              constraint_table.length_max + 1,
+                              false); // Initially no conflict
+
+    // Insert hard vertex constraints from CT
+    const auto& ct_it = constraint_table.ct.find(location);
+    if (ct_it != constraint_table.ct.end())
     {
-        for (auto time_range : it->second)
+        for (auto time_range : ct_it->second) {
             insert2SIT(location, time_range.first, time_range.second);
+        }
     }
 
-    // positive constraints
-    if (location < constraint_table.map_size)
+    // Insert landmark constraints
+    for (auto landmark : constraint_table.landmarks)
     {
-        for (auto landmark : constraint_table.landmarks)
-        {
-            if (landmark.second != location)
-            {
-                insert2SIT(location, landmark.first, landmark.first + 1);
-            }
+        if (landmark.second != location) {
+            // Cannot be at this location during landmark time
+            insert2SIT(location, landmark.first, landmark.first + 1);
         }
     }
-
-    // Add geometric conflict constraints
-    if (location < constraint_table.map_size) {
-        // Try to find which agent is at this location
-        size_t agent_id = find_agent_at_location(location);
-        
-        if (agent_id != SIZE_MAX) {
-            // Check for geometric conflicts with all other agents
-            for (const auto& other_agent : constraint_table.agent_info) {
-                size_t other_id = other_agent.first;
-                if (other_id == agent_id) continue; // Skip self
-                
-                size_t other_location = other_agent.second.start_location;
-                
-                // If agents are close enough for potential collision
-                auto agent_coords = constraint_table.locationToCoords(location);
-                auto other_coords = constraint_table.locationToCoords(other_location);
-                
-                double dx = std::get<0>(agent_coords) - std::get<0>(other_coords);
-                double dy = std::get<1>(agent_coords) - std::get<1>(other_coords);
-                double dz = std::get<2>(agent_coords) - std::get<2>(other_coords);
-                
-                double distance_squared = dx*dx + dy*dy + dz*dz;
-                
-                // Get minimum required separation
-                double r1 = constraint_table.agent_info.at(agent_id).radius;
-                double r2 = constraint_table.agent_info.at(other_id).radius;
-                double min_separation = r1 + r2 + constraint_table.global_safety_distance;
-                
-                // If agents are too close (collision)
-                if (distance_squared <= min_separation * min_separation) {
-                    // Block the entire time range
-                    insert2SIT(location, 0, MAX_TIMESTEP);
-                    break;
-                }
-            }
-        }
-    }
-
-    // soft path table
-    if (constraint_table.path_table_for_CAT != nullptr and
-        !constraint_table.path_table_for_CAT->table.empty())
-    {
-        if (location < constraint_table.map_size) // vertex conflict
-        {
-            for (int t = 0; t < (int)constraint_table.path_table_for_CAT->table[location].size(); t++)
-            {
-                if (!constraint_table.path_table_for_CAT->table[location][t].empty())
-                {
-                    insertSoftConstraint2SIT(location, t, t+1);
-                }
-            }
-            if (constraint_table.path_table_for_CAT->goals[location] < MAX_TIMESTEP) // target conflict
-                insertSoftConstraint2SIT(location, constraint_table.path_table_for_CAT->goals[location], MAX_TIMESTEP + 1);
-        }
-        else // edge conflict
-        {
-            auto from = location / constraint_table.map_size - 1;
-            auto to = location % constraint_table.map_size;
-            if (from != to)
-            {
-                int t_max = (int) min(constraint_table.path_table_for_CAT->table[from].size(),
-                                      constraint_table.path_table_for_CAT->table[to].size() + 1);
-                for (int t = 1; t < t_max; t++)
-                {
-                    bool found = false;
-                    for (auto a1 : constraint_table.path_table_for_CAT->table[to][t - 1])
-                    {
-                        for (auto a2: constraint_table.path_table_for_CAT->table[from][t])
-                        {
-                            if (a1 == a2)
-                            {
-                                insertSoftConstraint2SIT(location, t, t+1);
-                                found = true;
-                                break;
-                            }
-                            if (found)
-                                break;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // soft constraints
-    if (!constraint_table.cat.empty())
-    {
-        for (auto t = 0; t < constraint_table.cat[location].size(); t++)
-        {
-            if (constraint_table.cat[location][t])
-                insertSoftConstraint2SIT(location, t, t + 1);
-        }
-        if (constraint_table.cat_goals[location] < MAX_TIMESTEP)
-            insertSoftConstraint2SIT(location, constraint_table.cat_goals[location], MAX_TIMESTEP + 1);
-    }
+    // Note: We do NOT insert path conflicts here - we'll check them dynamically
 }
 
-// return <upper_bound, low, high,  vertex collision, edge collision>
-list<tuple<int, int, int, bool, bool>> ReservationTable::get_safe_intervals(int from, int to, int lower_bound, int upper_bound)
+// Get all vertex-safe intervals for a location
+list<Interval> ReservationTable::get_vertex_safe_intervals(int location, double earliest_time, double upper_bound)
 {
-    
-    
-    list<tuple<int, int, int, bool, bool>> rst;
-    if (lower_bound >= upper_bound)
-        return rst;
+    list<Interval> safe_intervals;
+    updateSIT_vertex_only(location);
 
-    // Adjust bounds based on start_time if needed
-    int adjusted_lower_bound = max(lower_bound, start_time);
-    if (adjusted_lower_bound >= upper_bound) {
-        return rst;
-    }
-    
-    
-    if (sit[to].empty())
-        updateSIT(to);
-
-    for(auto interval : sit[to])
+    for (const auto& interval : sit[location])
     {
-             
-        if (adjusted_lower_bound >= get<1>(interval)) {
-            continue;
-        }
-        else if (upper_bound <= get<0>(interval)) {
-            break;
-        }
+        int interval_start = get<0>(interval);
+        int interval_end = get<1>(interval);
         
-        // the interval overlaps with [adjusted_lower_bound, upper_bound)
-        auto t1 = get_earliest_arrival_time(from, to,
-                max(adjusted_lower_bound, get<0>(interval)), min(upper_bound, get<1>(interval)));
-        
-        if (t1 < 0) { // the interval is not reachable
-            continue;
-        }
+        // Find overlap between [earliest_time, upper_bound) and [interval_start, interval_end)
+        double overlap_start = std::max(earliest_time, static_cast<double>(interval_start));
+        double overlap_end = std::min(upper_bound, static_cast<double>(interval_end));
 
-        
-        if (get<2>(interval)) { // the interval has collisions
-            rst.emplace_back(get<1>(interval), t1, get<1>(interval), true, false);
-        }
-        else { // the interval does not have collisions
-            // so we need to check the move action has collisions or not
-            auto t2 = get_earliest_no_collision_arrival_time(from, to, interval, t1, upper_bound);
-
-            if (t1 == t2) {
-                rst.emplace_back(get<1>(interval), t1, get<1>(interval), false, false);
-                rst.emplace_back(get<1>(interval), t1, get<1>(interval), false, false);
-            }
-            else if (t2 < 0) {
-                rst.emplace_back(get<1>(interval), t1, get<1>(interval), false, true);
-            }
-            else {
-                rst.emplace_back(get<1>(interval), t1, t2, false, true);
-                rst.emplace_back(get<1>(interval), t2, get<1>(interval), false, false);
-            }
+        if (overlap_start < overlap_end) {
+            safe_intervals.emplace_back(static_cast<int>(std::ceil(overlap_start)), 
+                                      static_cast<int>(std::floor(overlap_end)), 
+                                      get<2>(interval));
         }
     }
-    
-    return rst;
+    return safe_intervals;
 }
 
-Interval ReservationTable::get_first_safe_interval(size_t location)
+// Find first vertex-safe interval for a location
+bool ReservationTable::find_first_vertex_safe_interval(Interval& interval, int location, double start_after_time)
 {
-    if (sit[location].empty())
-	    updateSIT(location);
-    return sit[location].front();
-}
+    updateSIT_vertex_only(location);
 
-// find a safe interval with t_min as given
-bool ReservationTable::find_safe_interval(Interval& interval, size_t location, int t_min)
-{
-    // Ensure t_min is not earlier than the agent's start time
-    //t_min = max(t_min, start_time);
-    
-    
-	if (t_min >= min(constraint_table.length_max, MAX_TIMESTEP - 1) + 1) {
-		return false;
-	}
-	
-    if (sit[location].empty())
-	    updateSIT(location);
-	    
-    if (sit[location].empty()) {
-        return false;
-    }
-
-    for (auto & i : sit[location])
+    for (const auto& sit_interval : sit[location])
     {
-        int interval_start = get<0>(i);
-        int interval_end = get<1>(i);
-        bool has_collision = get<2>(i);
+        int interval_start = get<0>(sit_interval);
+        int interval_end = get<1>(sit_interval);
         
-
-             
-        if (interval_start <= t_min && t_min < interval_end)
-        {
-            interval = Interval(t_min, interval_end, has_collision);
-            return true;
-        }
-        else if (t_min < interval_start) {
-            // If we're looking for a time before the next interval starts,
-            // use the first interval after t_min
-            interval = Interval(interval_start, interval_end, has_collision);
-            return true;
+        if (interval_end > start_after_time) {
+            int safe_start = std::max(interval_start, static_cast<int>(std::ceil(start_after_time)));
+            if (safe_start < interval_end) {
+                interval = make_tuple(safe_start, interval_end, get<2>(sit_interval));
+                return true;
+            }
         }
     }
-    
     return false;
 }
 
-int ReservationTable::get_earliest_arrival_time(int from, int to, int lower_bound, int upper_bound) const
+// Checks for geometric collisions during a move
+bool ReservationTable::hasGeometricCollisionDuringMove(int from, int to, double move_start_time, double move_end_time) const
 {
-    
-    if (from == to)
-        return lower_bound;
-    
-    // Use the agent_speed member variable directly
-    double speed = agent_speed;
-    double radius = agent_radius;
-    
-    // Calculate distance between locations
-    auto from_coords = constraint_table.locationToCoords(from);
-    auto to_coords = constraint_table.locationToCoords(to);
-    
-    double dx = std::get<0>(to_coords) - std::get<0>(from_coords);
-    double dy = std::get<1>(to_coords) - std::get<1>(from_coords);
-    double dz = std::get<2>(to_coords) - std::get<2>(from_coords);
-    
-    // Calculate Euclidean distance
-    double distance = std::sqrt(dx*dx + dy*dy + dz*dz);
-    
-    // Calculate travel time based on speed
-    int travel_time = std::ceil(distance / speed);
-    if (travel_time < 1) travel_time = 1; // Minimum time is 1 timestep
-    
-    // Calculate earliest possible arrival time
-    int earliest_arrival = lower_bound + travel_time - 1;
-    
-    // Check if the movement is constrained at the calculated arrival time
-    while (earliest_arrival < upper_bound && 
-          (constraint_table.constrained(to, earliest_arrival) ||
-           constraint_table.constrained(from, to, earliest_arrival)))
-    {
-        earliest_arrival++;
+    if (constraint_table.path_table_for_CT == nullptr || move_start_time >= move_end_time) {
+        return false;
     }
-    
-    if (earliest_arrival >= upper_bound)
-        return -1;
-    
-    return earliest_arrival;
+
+    // Calculate our trajectory
+    auto p1_start = constraint_table.locationToCoords(from);
+    auto v1 = constraint_table.calculateVelocityVector(agent_id, from, to);
+
+    // Check against all other agents
+    for (const auto& agent_pair : constraint_table.agent_info) {
+        size_t other_agent_id = agent_pair.first;
+        if (other_agent_id == this->agent_id) continue;
+
+        // For each discrete timestep in the move interval
+        int start_timestep = static_cast<int>(std::floor(move_start_time));
+        int end_timestep = static_cast<int>(std::ceil(move_end_time));
+
+        for (int t = start_timestep; t < end_timestep; ++t) {
+            // Get other agent's move during [t, t+1)
+            auto other_move = get_agent_move(other_agent_id, t);
+            if (other_move.first == std::numeric_limits<size_t>::max()) continue;
+
+            // Calculate other agent's trajectory
+            auto p2_start = constraint_table.locationToCoords(other_move.first);
+            auto v2 = constraint_table.calculateVelocityVector(other_agent_id, other_move.first, other_move.second);
+
+            // Calculate collision window
+            double overlap_start = std::max(move_start_time, static_cast<double>(t));
+            double overlap_end = std::min(move_end_time, static_cast<double>(t + 1));
+
+            // Check for collision during this time window
+            auto collision_result = constraint_table.calculateTimeToCollision(
+                agent_id, p1_start, v1, 
+                other_agent_id, p2_start, v2,
+                overlap_start - move_start_time, // Adjust to relative time
+                overlap_end - move_start_time    // Adjust to relative time
+            );
+
+            if (collision_result.first) {
+                return true; // Collision detected
+            }
+        }
+    }
+    return false;
 }
 
-int ReservationTable::get_earliest_no_collision_arrival_time(int from, int to, const Interval& interval,
-                                                          int lower_bound, int upper_bound) const
+// Check for geometric collisions during a wait
+bool ReservationTable::hasGeometricCollisionDuringWait(int location, double wait_start_time, double wait_end_time) const
 {
-
-    if (from == to)
-        return lower_bound;
-    
-    // Use the agent_speed and agent_radius member variables directly
-    double speed = agent_speed;
-    double radius = agent_radius;
-    
-    // Calculate distance between locations
-    auto from_coords = constraint_table.locationToCoords(from);
-    auto to_coords = constraint_table.locationToCoords(to);
-    
-    double dx = std::get<0>(to_coords) - std::get<0>(from_coords);
-    double dy = std::get<1>(to_coords) - std::get<1>(from_coords);
-    double dz = std::get<2>(to_coords) - std::get<2>(from_coords);
-    
-    // Calculate Euclidean distance
-    double distance = std::sqrt(dx*dx + dy*dy + dz*dz);
-        
-    // Calculate travel time based on speed
-    int travel_time = std::ceil(distance / speed);
-    if (travel_time < 1) travel_time = 1; // Minimum time is 1 timestep
-
-    // Calculate earliest possible arrival time
-    int earliest_arrival = max(lower_bound, get<0>(interval)) + travel_time - 1;
-    
-    // Check if this arrival time is valid
-    if (earliest_arrival >= min(upper_bound, get<1>(interval)))
-        return -1;
-    
-    // Check if the move is constrained by edge conflicts
-    int t = earliest_arrival;
-    while (t < min(upper_bound, get<1>(interval))) {
-        if (!constraint_table.hasEdgeConflict(from, to, t)) {
-            return t;
-        }
-        t++;
+     // Similar logic to hasGeometricCollisionDuringMove, but the current agent is stationary (from == to)
+     if (constraint_table.path_table_for_CT == nullptr || wait_start_time >= wait_end_time) {
+        return false;
     }
-    
-    return -1; // No valid arrival time found
+
+    for (const auto& agent_pair : constraint_table.agent_info) {
+        size_t other_agent_id = agent_pair.first;
+        if (other_agent_id == this->agent_id) {
+            continue;
+        }
+
+        int start_timestep_floor = static_cast<int>(std::floor(wait_start_time));
+        int end_timestep_ceil = static_cast<int>(std::ceil(wait_end_time));
+
+        for (int t = start_timestep_floor; t < end_timestep_ceil; ++t) {
+            std::pair<size_t, size_t> other_move = get_agent_move(other_agent_id, t);
+            size_t other_from = other_move.first;
+            size_t other_to = other_move.second;
+
+            if (other_from == std::numeric_limits<size_t>::max() || other_to == std::numeric_limits<size_t>::max()) {
+                continue;
+            }
+
+            double other_segment_start_time = static_cast<double>(t);
+            double other_segment_end_time = static_cast<double>(t + 1);
+
+            double overlap_start = std::max(wait_start_time, other_segment_start_time);
+            double overlap_end = std::min(wait_end_time, other_segment_end_time);
+
+            if (overlap_start < overlap_end) {
+                // Current agent is waiting at 'location', so from=location, to=location
+                if (constraint_table.hasGeometricCollision(
+                        this->agent_id, location, location, // Current agent waits
+                        other_agent_id, other_from, other_to, // Other agent's move
+                        overlap_start, overlap_end))
+                {
+                     constraint_table.num_geometric_collisions++;
+            return true;
+        }
+            }
+        }
+    }
+    return false;
 }
 
 // Helper function to find agent ID at a specific location
@@ -563,4 +373,31 @@ size_t ReservationTable::get_agent_location(size_t agent_id, int timestep) const
     
     // Default to returning the agent's goal location if we can't determine exactly
     return it->second.goal_location;
+}
+
+// Revised implementation of get_agent_move based on the actual PathTable structure
+std::pair<size_t, size_t> ReservationTable::get_agent_move(size_t agent_id, int timestep) const {
+    if (constraint_table.path_table_for_CT == nullptr) {
+        return {std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max()};
+    }
+    
+    const auto& path_table = constraint_table.path_table_for_CT;
+    
+    // Check if agent_id is within bounds
+    if (agent_id >= path_table->table.size()) {
+        return {std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max()};
+    }
+    
+    const auto& path = path_table->table[agent_id];
+    
+    // Check if timestep is within bounds
+    if (timestep >= static_cast<int>(path.size() - 1)) {
+        return {std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max()};
+    }
+    
+    // Since path elements are just integers representing locations directly
+    size_t from_loc = path[timestep];
+    size_t to_loc = path[timestep + 1];
+    
+    return {from_loc, to_loc};
 }

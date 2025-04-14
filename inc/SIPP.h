@@ -11,15 +11,17 @@ public:
 	typedef boost::heap::pairing_heap< SIPPNode*, compare<SIPPNode::secondary_compare_node> >::handle_type focal_handle_t;
 	open_handle_t open_handle;
 	focal_handle_t focal_handle;
-	int high_generation; // the upper bound with respect to generation
-    int high_expansion; // the upper bound with respect to expansion
+	int high_generation; // End of interval (keep as int for now?)
+    int high_expansion; // End of interval (keep as int for now?)
 	bool collision_v;
 	bool in_openlist = false;
-    SIPPNode() : LLNode() {}
-	SIPPNode(int loc, int g_val, int h_val, SIPPNode* parent, int timestep, int high_generation, int high_expansion,
-	        bool collision_v, int num_of_conflicts) :
-            LLNode(loc, g_val, h_val, parent, timestep, num_of_conflicts), high_generation(high_generation),
-            high_expansion(high_expansion), collision_v(collision_v), in_openlist(false) {}
+    SIPPNode() : LLNode(0, 0, 0, nullptr, 0, 0) {}
+	SIPPNode(int loc, double g_val, double h_val, SIPPNode* parent, double timestep, int high_gen, int high_exp,
+	        bool /*collision_v_unused*/, int num_of_conflicts) :
+            LLNode(loc, g_val, h_val, parent, timestep, num_of_conflicts),
+            high_generation(high_gen), high_expansion(high_exp)
+            // collision_v(collision_v_unused) // Removed or repurposed
+            {}
 	~SIPPNode() {}
 
 	void copy(const SIPPNode& other) // copy everything except for handles

@@ -11,7 +11,7 @@ public:
 	open_handle_t open_handle;
 	focal_handle_t focal_handle;
 
-	AStarNode() : LLNode() {}
+	AStarNode() : LLNode(0, 0, 0, nullptr, 0, 0) {}
     AStarNode(const AStarNode& other) : LLNode(other) {} // copy everything except for handles
 	AStarNode(int loc, int g_val, int h_val, LLNode* parent, int timestep, int num_of_conflicts) :
 		LLNode(loc, g_val, h_val, parent, timestep, num_of_conflicts) {}

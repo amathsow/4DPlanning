@@ -1,4 +1,6 @@
 #include "SIPP.h"
+#include <limits>
+#include <cmath>
 
 void SIPP::updatePath(const LLNode* goal, vector<PathEntry> &path)
 {
@@ -28,18 +30,30 @@ void SIPP::updatePath(const LLNode* goal, vector<PathEntry> &path)
 Path SIPP::findPath(const ConstraintTable& constraint_table)
 {
     reset();
-    ReservationTable reservation_table(constraint_table, goal_location, start_time, speed, radius);
-    //cout << "start location " << start_location << " goal location " << goal_location << " start_time " << start_time << " speed " << speed << " radius " << radius << endl;
+    // Create reservation table with agent properties
+    ReservationTable reservation_table(agent_id, constraint_table, goal_location, 
+                                     start_time, speed, radius);
     Path path;
-    Interval interval = reservation_table.get_first_safe_interval(start_location); // get the first safe interval for the start location
-    //cout << "interval " << get<0>(interval) << " " << get<1>(interval) << " " << get<2>(interval) << endl;
 
-    auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
-    auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
-    // generate start and add it to the OPEN & FOCAL list
-    auto h = max(max(my_heuristic[start_location], holding_time), last_target_collision_time + 1);
-    auto start = new SIPPNode(start_location, 0, h, nullptr, 0, get<1>(interval), get<1>(interval),
-                                get<2>(interval), get<2>(interval));
+    // Find the first interval where the start location vertex is free from hard constraints
+    Interval first_vertex_interval;
+    if (!reservation_table.find_first_vertex_safe_interval(first_vertex_interval, start_location, start_time)) {
+        return path; // No safe start interval
+    }
+
+    // Calculate initial heuristic and node creation
+    double earliest_start_time = std::max(start_time, static_cast<double>(get<0>(first_vertex_interval)));
+    
+    // Calculate heuristic components
+    int holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
+    double h_dist = constraint_table.getTravelTime(start_location, goal_location, speed);
+    double h_val = std::max(h_dist, static_cast<double>(holding_time) - earliest_start_time);
+    
+    // Create start node
+    auto start = new SIPPNode(start_location, earliest_start_time, h_val, nullptr, 0,
+                             get<1>(first_vertex_interval), get<1>(first_vertex_interval), 
+                             false, 0);
+    
     pushNodeToFocal(start);
 
     while (!focal_list.empty())
@@ -48,77 +62,78 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
         focal_list.pop();
         curr->in_openlist = false;
         num_expanded++;
-        assert(curr->location >= 0);
-        // check if the popped node is a goal
-        if (curr->is_goal)
-        {
+
+        // Goal check
+        if (curr->location == goal_location && curr->timestep >= holding_time) {
             updatePath(curr, path);
             break;
         }
-        else if (curr->location == goal_location && // arrive at the goal location
-                 !curr->wait_at_goal && // not wait at the goal location
-                 curr->timestep >= holding_time) // the agent can hold the goal location afterward
+
+        // Expansion to neighbors
+        for (int next_location : instance.getNeighbors(curr->location))
         {
-            int future_collisions = constraint_table.getFutureNumOfCollisions(curr->location, curr->timestep);
-            if (future_collisions == 0)
-            {
-                updatePath(curr, path);
-                break;
+            // Calculate travel time and earliest possible arrival
+            double travel_time = constraint_table.getTravelTime(curr->location, next_location, speed);
+            double earliest_arrival_time = curr->timestep + travel_time;
+            
+            // Get vertex-safe intervals at the target location
+            list<Interval> arrival_intervals = reservation_table.get_vertex_safe_intervals(
+                next_location, earliest_arrival_time, constraint_table.length_max + 1.0);
+
+            for (const auto& arrival_interval : arrival_intervals) {
+                // Determine actual arrival time
+                double arrival_time = std::max(earliest_arrival_time, static_cast<double>(get<0>(arrival_interval)));
+                
+                // Check for geometric collisions during the move
+                if (!reservation_table.hasGeometricCollisionDuringMove(
+                        curr->location, next_location, curr->timestep, arrival_time))
+                {
+                    // No geometric collision, generate node
+                    double next_h_val = std::max(0.0, 
+                        constraint_table.getTravelTime(next_location, goal_location, speed));
+                    
+                    auto next = new SIPPNode(next_location, arrival_time, next_h_val, curr, 
+                                           arrival_time, get<1>(arrival_interval), 
+                                           get<1>(arrival_interval), false, 0);
+                    
+                    // Check dominance and add to open/focal list
+                    if (dominanceCheck(next)) {
+                        pushNodeToFocal(next);
+                    } else {
+                        delete next;
+                    }
+                }
             }
-            // generate a goal node
-            auto goal = new SIPPNode(*curr);
-            goal->is_goal = true;
-            goal->h_val = 0;
-            goal->num_of_conflicts += future_collisions;
-            // try to retrieve it from the hash table
-            if (dominanceCheck(goal))
-                pushNodeToFocal(goal);
-            else
-                delete goal;
         }
 
-        for (int next_location : instance.getNeighbors(curr->location)) // move to neighboring locations
-        {
-            for (auto & i : reservation_table.get_safe_intervals(
-                    curr->location, next_location, curr->timestep + 1, curr->high_expansion + 1))
+        // Try waiting at current location (to next available interval)
+        Interval wait_interval;
+        double next_interval_start = curr->timestep + 1e-6; // Start search just after current time
+        
+        if (reservation_table.find_first_vertex_safe_interval(wait_interval, curr->location, next_interval_start)) {
+            double wait_start_time = static_cast<double>(get<0>(wait_interval));
+            
+            // Check for geometric collisions while waiting
+            if (!reservation_table.hasGeometricCollisionDuringWait(
+                    curr->location, curr->timestep, wait_start_time))
             {
-                int next_high_generation, next_timestep, next_high_expansion;
-                bool next_v_collision, next_e_collision;
-                tie(next_high_generation, next_timestep, next_high_expansion, next_v_collision, next_e_collision) = i;
-                if (next_timestep + my_heuristic[next_location] > constraint_table.length_max)
-                    break;
-                auto next_collisions = curr->num_of_conflicts +
-                                    (int)next_v_collision + (int)next_e_collision;
-                auto next_h_val = max(my_heuristic[next_location], (next_collisions > 0?
-                    holding_time : curr->getFVal()) - next_timestep); // path max
-                // generate (maybe temporary) node
-                auto next = new SIPPNode(next_location, next_timestep, next_h_val, curr, next_timestep,
-                                         next_high_generation, next_high_expansion, next_v_collision, next_collisions);
-                // try to retrieve it from the hash table
-                if (dominanceCheck(next))
+                double next_h_val = std::max(0.0, 
+                    constraint_table.getTravelTime(curr->location, goal_location, speed));
+                
+                auto next = new SIPPNode(curr->location, wait_start_time, next_h_val, curr, 
+                                       wait_start_time, get<1>(wait_interval), 
+                                       get<1>(wait_interval), false, 0);
+                
+                next->wait_at_goal = (curr->location == goal_location);
+                
+                if (dominanceCheck(next)) {
                     pushNodeToFocal(next);
-                else
+                } else {
                     delete next;
+                }
             }
-        }  // end for loop that generates successors
-        // wait at the current location
-        if (curr->high_expansion == curr->high_generation and
-            reservation_table.find_safe_interval(interval, curr->location, curr->high_expansion) and
-                get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max)
-        {
-            auto next_timestep = get<0>(interval);
-            auto next_h_val = max(my_heuristic[curr->location], (get<2>(interval) ? holding_time : curr->getFVal()) - next_timestep); // path max
-            auto next_collisions = curr->num_of_conflicts + (int)get<2>(interval);
-            auto next = new SIPPNode(curr->location, next_timestep, next_h_val, curr, next_timestep,
-                                     get<1>(interval), get<1>(interval), get<2>(interval),
-                                     next_collisions);
-            next->wait_at_goal = (curr->location == goal_location);
-            if (dominanceCheck(next))
-                pushNodeToFocal(next);
-            else
-                delete next;
         }
-    }  // end while loop
+    }
 
     releaseNodes();
     return path;
@@ -155,9 +170,10 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
     Path path;
 	num_expanded = 0;
 	num_generated = 0;
-	Interval interval = reservation_table.get_first_safe_interval(start_location);
-	if (get<0>(interval) > 0)
-		return {path, 0};
+	Interval interval;
+	if (!reservation_table.find_first_vertex_safe_interval(interval, start_location, start_time)) {
+		return {path, 0}; // Return empty path if no safe interval found
+	}
 
 	 // generate start and add it to the OPEN list
 	auto start = new SIPPNode(start_location, 0, max(my_heuristic[start_location], holding_time), nullptr, 0,
@@ -184,36 +200,48 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
 
         for (int next_location : instance.getNeighbors(curr->location)) // move to neighboring locations
 		{
-			for (auto & i : reservation_table.get_safe_intervals(
-				curr->location, next_location, curr->timestep + 1, curr->high_expansion + 1))
+			for (auto & i : reservation_table.get_vertex_safe_intervals(
+				next_location, // Only need the target location
+				static_cast<double>(curr->timestep + 1), // Earliest time to consider
+				static_cast<double>(curr->high_expansion + 1))) // Upper bound
 			{
-			    int next_high_generation, next_timestep, next_high_expansion;
-                bool next_v_collision, next_e_collision;
-                tie(next_high_generation, next_timestep, next_high_expansion, next_v_collision, next_e_collision) = i;
-                // compute cost to next_id via curr node
-                int next_g_val = next_timestep;
-                int next_h_val = max(my_heuristic[next_location], curr->getFVal() - next_g_val);  // path max
-                if (next_g_val + next_h_val > reservation_table.constraint_table.length_max)
-                    continue;
-                int next_conflicts = curr->num_of_conflicts +
-                        //(int)curr->collision_v * max(next_timestep - curr->timestep - 1, 0) +
-                        (int)next_v_collision + (int)next_e_collision;
-                auto next = new SIPPNode(next_location, next_g_val, next_h_val, curr, next_timestep,
-                        next_high_generation, next_high_expansion, next_v_collision, next_conflicts);
-                if (dominanceCheck(next))
-                    pushNodeToOpenAndFocal(next);
-                else
-                    delete next;
+			    // Declare next_timestep before using it in tie()
+			    int next_timestep;
+			    // Unpack only the 3 values from the Interval tuple
+			    int next_high_generation, next_high_expansion;
+			    bool has_collision;
+			    tie(next_timestep, next_high_generation, has_collision) = i;
+			    
+			    // Set variables that were previously unpacked from a 5-tuple
+			    bool next_v_collision = has_collision; // Vertex collision flag
+			    bool next_e_collision = false; // Edge collision is no longer tracked separately
+			    
+			    // compute cost to next_id via curr node
+			    int next_g_val = next_timestep;
+			    double next_h_val = std::max(static_cast<double>(my_heuristic[next_location]), 
+			                               curr->getFVal() - next_g_val);  // path max
+			    if (next_g_val + next_h_val > reservation_table.constraint_table.length_max)
+			        continue;
+			    int next_conflicts = curr->num_of_conflicts +
+			            //(int)curr->collision_v * max(next_timestep - curr->timestep - 1, 0) +
+			            (int)next_v_collision + (int)next_e_collision;
+			    auto next = new SIPPNode(next_location, next_g_val, next_h_val, curr, next_timestep,
+			            next_high_generation, next_high_expansion, next_v_collision, next_conflicts);
+			    if (dominanceCheck(next))
+			        pushNodeToOpenAndFocal(next);
+			    else
+			        delete next;
 			}
 		}  // end for loop that generates successors
 		   
 		// wait at the current location
 		if (curr->high_expansion == curr->high_generation and
-            reservation_table.find_safe_interval(interval, curr->location, curr->high_expansion) and
-                get<0>(interval) + curr->h_val <= reservation_table.constraint_table.length_max)
+            reservation_table.find_first_vertex_safe_interval(interval, curr->location, 
+                                                   static_cast<double>(curr->high_expansion)))
 		{
 		    auto next_timestep = get<0>(interval);
-            int next_h_val = max(my_heuristic[curr->location], curr->getFVal() - next_timestep);  // path max
+            double next_h_val = std::max(static_cast<double>(my_heuristic[curr->location]), 
+                                       curr->getFVal() - next_timestep);  // path max
             auto next_collisions = curr->num_of_conflicts + (int)get<2>(interval);
             auto next = new SIPPNode(curr->location, next_timestep, next_h_val, curr, next_timestep,
                                      get<1>(interval), get<1>(interval), get<2>(interval), next_collisions);
