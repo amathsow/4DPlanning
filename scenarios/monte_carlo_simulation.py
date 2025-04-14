@@ -31,8 +31,9 @@ def generate_uav_scenarios(grid_size=(100, 100, 4), obstacle_density=0.05, num_a
                 start = tuple(np.random.randint(0, [width, height, depth]))
                 goal = tuple(np.random.randint(0, [width, height, depth]))
                 start_time = np.random.randint(1, 1801)  # Random start time between 1s and 1800s
-                radius = np.random.uniform(15, 30)  # Random radius between 15m and 30m
-                speed = np.random.uniform(15, 18)  # Random speed between 15m/s and 18m/s
+                radius = np.random.uniform(1.5, 3.0)  # Random radius between 1.5m and 3.0m
+                speed = np.random.uniform(5, 15)      # Random speed between 5m/s and 15m/s
+                safety_distance = 20.0  # Match C++ global_safety_distance
                 
                 if start != goal and start not in obstacles and goal not in obstacles:
                     optimal_path = []  # Placeholder for future path computation

@@ -15,13 +15,25 @@ public:
     int high_expansion; // End of interval (keep as int for now?)
 	bool collision_v;
 	bool in_openlist = false;
+    bool wait_at_goal = false;
+    
+    // New members for UTM application
+    double radius = 1.0;  // Agent's physical radius
+    double speed = 1.0;   // Agent's speed
+    
     SIPPNode() : LLNode(0, 0, 0, nullptr, 0, 0) {}
 	SIPPNode(int loc, double g_val, double h_val, SIPPNode* parent, double timestep, int high_gen, int high_exp,
-	        bool /*collision_v_unused*/, int num_of_conflicts) :
+	        bool /*collision_v_unused*/, int num_of_conflicts, double radius = 1.0, double speed = 1.0) :
             LLNode(loc, g_val, h_val, parent, timestep, num_of_conflicts),
-            high_generation(high_gen), high_expansion(high_exp)
+            high_generation(high_gen), high_expansion(high_exp), collision_v(/*collision_v_unused*/),
+            radius(radius), speed(speed)
             // collision_v(collision_v_unused) // Removed or repurposed
             {}
+	SIPPNode(const SIPPNode& other) : 
+        LLNode(other.location, other.g_val, other.h_val, other.parent, other.timestep, other.num_of_conflicts),
+        high_generation(other.high_generation), high_expansion(other.high_expansion), 
+        collision_v(other.collision_v), wait_at_goal(other.wait_at_goal),
+        radius(other.radius), speed(other.speed) {}
 	~SIPPNode() {}
 
 	void copy(const SIPPNode& other) // copy everything except for handles
@@ -30,6 +42,9 @@ public:
         high_generation = other.high_generation;
         high_expansion = other.high_expansion;
         collision_v = other.collision_v;
+        wait_at_goal = other.wait_at_goal;
+        radius = other.radius;
+        speed = other.speed;
     }
 	// The following is used by for generating the hash value of a nodes
 	struct NodeHasher

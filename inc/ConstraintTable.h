@@ -46,7 +46,9 @@ public:
     };
 
     unordered_map<size_t, AgentInfo> agent_info;
-    double global_safety_distance = 0.1;
+    
+    // Make this static so it's shared across all instances
+    static double global_safety_distance;
     
     // Counter for geometric collisions
     mutable int num_geometric_collisions = 0;

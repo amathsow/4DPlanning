@@ -1,6 +1,9 @@
 #include "ConstraintTable.h"
 #include <cmath>
 
+// Define the static member exactly once in a .cpp file
+double ConstraintTable::global_safety_distance = 20.0;
+
 int ConstraintTable::getMaxTimestep() const // everything is static after the max timestep
 {
     int rst = max(max(ct_max_timestep, cat_max_timestep), length_min);

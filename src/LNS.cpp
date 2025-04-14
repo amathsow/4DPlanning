@@ -22,6 +22,8 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
         initial_decayWindow_set = true;
     }
     
+    // Initialize the static member here
+    ConstraintTable::global_safety_distance = 20.0;
     
     if (destroy_name == "Adaptive")
     {
@@ -53,7 +55,6 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
         cerr << "Destroy heuristic " << destroy_name << " does not exists. " << endl;
         exit(-1);
     }
-    double safety_distance = 0.1; // Reduce from 0.5 to 0.1
     int N = instance.getDefaultNumberOfAgents();
     cout << "number of agents = " << N << " agents" << endl;
     agents.reserve(N);
@@ -288,14 +289,6 @@ bool LNS::runPP()
                  ", remaining time = " << T - ((fsec)(Time::now() - time)).count() << " seconds. " << endl
                  << "Agent " << agents[id].id << endl;
         
-       
-        
-        // Print the current agent we're planning for
-        //cout << "Now planning for Agent " << id 
-             //<< " (start_time=" << agents[id].path_planner->start_time
-             //<< ", start_loc=" << agents[id].path_planner->start_location 
-             //<< ", goal_loc=" << agents[id].path_planner->goal_location << ")" << endl;
-        
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
         
         // If no path found, break out
@@ -305,10 +298,44 @@ bool LNS::runPP()
         path_table.insertPath(agents[id].id, agents[id].path);
         neighbor.sum_of_costs += (int)agents[id].path.size() - 1;
         
+        // Add this check to maintain solution quality
+        if (neighbor.sum_of_costs >= neighbor.old_sum_of_costs)
+            break;
+        
         remaining_agents--;
     }
     
-    return remaining_agents == 0;
+    // If we've successfully planned for all agents and have a better solution, accept it
+    if (remaining_agents == 0 && neighbor.sum_of_costs <= neighbor.old_sum_of_costs)
+    {
+        return true;
+    }
+    else // Otherwise, roll back to previous paths
+    {
+        if (remaining_agents > 0)
+            num_of_failures++;
+        
+        // Delete any new paths we've created
+        for (size_t i = 0; i < agents_to_plan.size() - remaining_agents; i++)
+        {
+            int a = agents_to_plan[i];
+            path_table.deletePath(agents[a].id, agents[a].path);
+        }
+        
+        // Restore old paths if available
+        if (!neighbor.old_paths.empty())
+        {
+            for (size_t i = 0; i < neighbor.agents.size(); i++)
+            {
+                int a = neighbor.agents[i];
+                agents[a].path = neighbor.old_paths[i];
+                path_table.insertPath(agents[a].id, agents[a].path);
+            }
+            neighbor.sum_of_costs = neighbor.old_sum_of_costs;
+        }
+        
+        return false;
+    }
 }
 bool LNS::runPPS(){
     auto shuffled_agents = neighbor.agents;
@@ -609,6 +636,23 @@ void LNS::randomWalk(int agent_id, int start_location, int start_timestep,
 void LNS::validateSolution() const
 {
     int sum = 0;
+    // Create a temporary constraint table for checking geometric collisions
+    ConstraintTable validation_ct(instance.num_of_cols, instance.map_size, instance.num_of_depth);
+    
+    // Initialize agent info in the constraint table
+    for (const auto& agent : agents) {
+        validation_ct.setAgentInfo(
+            agent.id, 
+            agent.path_planner->start_time,
+            agent.path_planner->speed, 
+            agent.path_planner->radius, 
+            validation_ct.global_safety_distance, // Use the global safety distance
+            agent.path_planner->start_location, 
+            agent.path_planner->goal_location
+        );
+    }
+    
+    // Check individual paths for validity first
     for (const auto& a1_ : agents)
     {
         if (a1_.path.empty())
@@ -639,43 +683,136 @@ void LNS::validateSolution() const
             }
         }
         sum += (int) a1_.path.size() - 1;
-        for (const auto  & a2_: agents)
+    }
+    
+    // Check for geometric collisions between agents
+    for (const auto& a1_ : agents)
+    {
+        for (const auto& a2_ : agents)
         {
-            if (a1_.id >= a2_.id || a2_.path.empty())
+            if (a1_.id >= a2_.id) // Only check each pair once
                 continue;
-            const auto & a1 = a1_.path.size() <= a2_.path.size()? a1_ : a2_;
-            const auto & a2 = a1_.path.size() <= a2_.path.size()? a2_ : a1_;
-            int t = 1;
-            for (; t < (int) a1.path.size(); t++)
+                
+            const auto& a1 = a1_;
+            const auto& a2 = a2_;
+            
+            // Check for agent proximity during path execution
+            for (int t = 0; t < min(a1.path.size(), a2.path.size()); t++)
             {
-                if (a1.path[t].location == a2.path[t].location) // vertex conflict
+                // Calculate Euclidean distance between agents at this timestep
+                auto p1 = make_tuple(
+                    instance.getColCoordinate(a1.path[t].location),
+                    instance.getRowCoordinate(a1.path[t].location),
+                    instance.getDepthCoordinate(a1.path[t].location));
+                    
+                auto p2 = make_tuple(
+                    instance.getColCoordinate(a2.path[t].location),
+                    instance.getRowCoordinate(a2.path[t].location),
+                    instance.getDepthCoordinate(a2.path[t].location));
+                
+                double dx = get<0>(p1) - get<0>(p2);
+                double dy = get<1>(p1) - get<1>(p2);
+                double dz = get<2>(p1) - get<2>(p2);
+                
+                double euclidean_dist = sqrt(dx*dx + dy*dy + dz*dz);
+                
+                // Required separation based on agent properties
+                double min_separation = a1.path_planner->radius + a2.path_planner->radius + validation_ct.global_safety_distance;
+                
+                if (euclidean_dist < min_separation)
                 {
-                    cerr << "Find a vertex conflict between agents " << a1.id << " and " << a2.id <<
-                            " at location " << a1.path[t].location << " at timestep " << t << endl;
+                    cerr << "Found a static proximity violation between agents " << a1.id << " and " << a2.id 
+                         << " at timestep " << t << endl;
+                    cerr << "Agent " << a1.id << " at position (" 
+                         << get<0>(p1) << "," << get<1>(p1) << "," << get<2>(p1) << ")" << endl;
+                    cerr << "Agent " << a2.id << " at position (" 
+                         << get<0>(p2) << "," << get<1>(p2) << "," << get<2>(p2) << ")" << endl;
+                    cerr << "Distance: " << euclidean_dist << ", Required separation: " << min_separation << endl;
+                    cerr << "Agent radii: " << a1.path_planner->radius << " and " << a2.path_planner->radius << endl;
                     exit(-1);
                 }
-                else if (a1.path[t].location == a2.path[t - 1].location &&
-                        a1.path[t - 1].location == a2.path[t].location) // edge conflict
-                {
-                    cerr << "Find an edge conflict between agents " << a1.id << " and " << a2.id <<
-                         " at edge (" << a1.path[t - 1].location << "," << a1.path[t].location <<
-                         ") at timestep " << t << endl;
-                    exit(-1);
+                
+                // Skip dynamic collision check for t=0 or if this is the last timestep
+                if (t == 0 || t == min(a1.path.size(), a2.path.size()) - 1)
+                    continue;
+                    
+                // For dynamic collisions during movement (only if agents actually move)
+                bool a1_moving = (a1.path[t-1].location != a1.path[t].location);
+                bool a2_moving = (a2.path[t-1].location != a2.path[t].location);
+                
+                if (a1_moving || a2_moving) {
+                    // Check for geometric collision during the move from t-1 to t
+                    bool has_collision = validation_ct.hasGeometricCollision(
+                        a1.id, a1.path[t-1].location, a1.path[t].location,
+                        a2.id, a2.path[t-1].location, a2.path[t].location,
+                        t-1, t
+                    );
+                    
+                    if (has_collision)
+                    {
+                        // Get the coordinates for better error reporting
+                        // Use separate methods for each coordinate dimension
+                        std::tuple<int, int, int> loc1_from = std::make_tuple(
+                            instance.getColCoordinate(a1.path[t-1].location),
+                            instance.getRowCoordinate(a1.path[t-1].location),
+                            instance.getDepthCoordinate(a1.path[t-1].location)
+                        );
+                        
+                        std::tuple<int, int, int> loc1_to = std::make_tuple(
+                            instance.getColCoordinate(a1.path[t].location),
+                            instance.getRowCoordinate(a1.path[t].location),
+                            instance.getDepthCoordinate(a1.path[t].location)
+                        );
+                        
+                        std::tuple<int, int, int> loc2_from = std::make_tuple(
+                            instance.getColCoordinate(a2.path[t-1].location),
+                            instance.getRowCoordinate(a2.path[t-1].location),
+                            instance.getDepthCoordinate(a2.path[t-1].location)
+                        );
+                        
+                        std::tuple<int, int, int> loc2_to = std::make_tuple(
+                            instance.getColCoordinate(a2.path[t].location),
+                            instance.getRowCoordinate(a2.path[t].location),
+                            instance.getDepthCoordinate(a2.path[t].location)
+                        );
+                        
+                        cerr << "Found a geometric collision between agents " << a1.id << " and " << a2.id 
+                             << " during timestep " << (t-1) << " to " << t << endl;
+                        cerr << "Agent " << a1.id << " moves from (" 
+                             << get<0>(loc1_from) << "," << get<1>(loc1_from) << "," << get<2>(loc1_from) 
+                             << ") to (" 
+                             << get<0>(loc1_to) << "," << get<1>(loc1_to) << "," << get<2>(loc1_to) << ")" << endl;
+                        cerr << "Agent " << a2.id << " moves from (" 
+                             << get<0>(loc2_from) << "," << get<1>(loc2_from) << "," << get<2>(loc2_from) 
+                             << ") to (" 
+                             << get<0>(loc2_to) << "," << get<1>(loc2_to) << "," << get<2>(loc2_to) << ")" << endl;
+                        cerr << "Agent speeds: " << a1.path_planner->speed << " and " << a2.path_planner->speed << endl;
+                        cerr << "Agent radii: " << a1.path_planner->radius << " and " << a2.path_planner->radius << endl;
+                        exit(-1);
+                    }
                 }
             }
-            int target = a1.path.back().location;
-            for (; t < (int) a2.path.size(); t++)
+            
+            // Check for target conflicts (one agent reaching another's goal location)
+            // This is still needed even with geometric checking
+            int longer_path_size = max(a1.path.size(), a2.path.size());
+            int shorter_path_size = min(a1.path.size(), a2.path.size());
+            const auto& shorter_agent = a1.path.size() <= a2.path.size() ? a1 : a2;
+            const auto& longer_agent = a1.path.size() <= a2.path.size() ? a2 : a1;
+            
+            size_t target = shorter_agent.path.back().location;
+            for (int t = shorter_path_size; t < longer_path_size; t++)
             {
-                if (a2.path[t].location == target)  // target conflict
+                if (longer_agent.path[t].location == target) 
                 {
-                    cerr << "Find a target conflict where agent " << a2.id << " (of length " << a2.path.size() - 1<<
-                         ") traverses agent " << a1.id << " (of length " << a1.path.size() - 1<<
-                         ")'s target location " << target << " at timestep " << t << endl;
+                    cerr << "Find a target conflict where agent " << longer_agent.id << " traverses agent " 
+                         << shorter_agent.id << "'s target location " << target << " at timestep " << t << endl;
                     exit(-1);
                 }
             }
         }
     }
+    
     if (sum_of_costs != sum)
     {
         cerr << "The computed sum of costs " << sum_of_costs <<

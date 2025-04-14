@@ -49,10 +49,22 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
     double h_dist = constraint_table.getTravelTime(start_location, goal_location, speed);
     double h_val = std::max(h_dist, static_cast<double>(holding_time) - earliest_start_time);
     
+
+
     // Create start node
-    auto start = new SIPPNode(start_location, earliest_start_time, h_val, nullptr, 0,
-                             get<1>(first_vertex_interval), get<1>(first_vertex_interval), 
-                             false, 0);
+    auto start = new SIPPNode(
+        start_location,         // loc
+        0,                      // g_val (path cost from start, which is 0 for start node)
+        h_val,                  // h_val
+        nullptr,                // parent
+        earliest_start_time,    // timestep (when the agent is at this location)
+        get<0>(first_vertex_interval), // high_generation (lower bound of interval)
+        get<1>(first_vertex_interval), // high_expansion (upper bound of interval)
+        get<2>(first_vertex_interval), // collision_v
+        0,                      // num_of_conflicts
+        radius,           // radius
+        speed             // speed
+    );
     
     pushNodeToFocal(start);
 
@@ -94,7 +106,8 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
                     
                     auto next = new SIPPNode(next_location, arrival_time, next_h_val, curr, 
                                            arrival_time, get<1>(arrival_interval), 
-                                           get<1>(arrival_interval), false, 0);
+                                           get<1>(arrival_interval), false, 0,
+                                           curr->radius, curr->speed);
                     
                     // Check dominance and add to open/focal list
                     if (dominanceCheck(next)) {
@@ -122,7 +135,8 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
                 
                 auto next = new SIPPNode(curr->location, wait_start_time, next_h_val, curr, 
                                        wait_start_time, get<1>(wait_interval), 
-                                       get<1>(wait_interval), false, 0);
+                                       get<1>(wait_interval), false, 0,
+                                       curr->radius, curr->speed);
                 
                 next->wait_at_goal = (curr->location == goal_location);
                 
@@ -175,9 +189,21 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
 		return {path, 0}; // Return empty path if no safe interval found
 	}
 
-	 // generate start and add it to the OPEN list
-	auto start = new SIPPNode(start_location, 0, max(my_heuristic[start_location], holding_time), nullptr, 0,
-        get<1>(interval), get<1>(interval), get<2>(interval), get<2>(interval));
+    // Get agent properties for start node creation
+    double agent_radius = radius; // Use class member variable
+    double agent_speed = speed;   // Use class member variable
+
+    // Also check constraint_table for specific agent info
+    auto it = constraint_table.agent_info.find(agent);
+    if (it != constraint_table.agent_info.end()) {
+        agent_radius = it->second.radius;
+        agent_speed = it->second.speed;
+    }
+
+    // Create start node with agent properties
+    auto start = new SIPPNode(start_location, 0, max(my_heuristic[start_location], holding_time), nullptr, 0,
+        get<1>(interval), get<1>(interval), get<2>(interval), get<2>(interval),
+        agent_radius, agent_speed); // Use local variables instead of curr->
     min_f_val = max(holding_time, max((int)start->getFVal(), lowerbound));
     pushNodeToOpenAndFocal(start);
 
@@ -226,7 +252,8 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
 			            //(int)curr->collision_v * max(next_timestep - curr->timestep - 1, 0) +
 			            (int)next_v_collision + (int)next_e_collision;
 			    auto next = new SIPPNode(next_location, next_g_val, next_h_val, curr, next_timestep,
-			            next_high_generation, next_high_expansion, next_v_collision, next_conflicts);
+			            next_high_generation, next_high_expansion, next_v_collision, next_conflicts,
+                    agent_radius, agent_speed);
 			    if (dominanceCheck(next))
 			        pushNodeToOpenAndFocal(next);
 			    else
@@ -244,7 +271,8 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
                                        curr->getFVal() - next_timestep);  // path max
             auto next_collisions = curr->num_of_conflicts + (int)get<2>(interval);
             auto next = new SIPPNode(curr->location, next_timestep, next_h_val, curr, next_timestep,
-                                     get<1>(interval), get<1>(interval), get<2>(interval), next_collisions);
+                                     get<1>(interval), get<1>(interval), get<2>(interval), next_collisions,
+                                     agent_radius, agent_speed);
             if (curr->location == goal_location)
                 next->wait_at_goal = true;
             if (dominanceCheck(next))
