@@ -34,21 +34,22 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
     ReservationTable reservation_table(agent_id, constraint_table, goal_location, 
                                      start_time, speed, radius);
     Path path;
-
     // Find the first interval where the start location vertex is free from hard constraints
     Interval first_vertex_interval;
     if (!reservation_table.find_first_vertex_safe_interval(first_vertex_interval, start_location, start_time)) {
         return path; // No safe start interval
     }
 
+    //cout << "first_vertex_interval: " << get<0>(first_vertex_interval) << " " << get<1>(first_vertex_interval) << " " << get<2>(first_vertex_interval) << endl;
+
     // Calculate initial heuristic and node creation
     double earliest_start_time = std::max(start_time, static_cast<double>(get<0>(first_vertex_interval)));
+
     
     // Calculate heuristic components
     int holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
     double h_dist = constraint_table.getTravelTime(start_location, goal_location, speed);
-    double h_val = std::max(h_dist, static_cast<double>(holding_time) - earliest_start_time);
-    
+    double h_val = std::max(h_dist, static_cast<double>(holding_time));
 
 
     // Create start node
@@ -57,13 +58,13 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
         0,                      // g_val (path cost from start, which is 0 for start node)
         h_val,                  // h_val
         nullptr,                // parent
-        earliest_start_time,    // timestep (when the agent is at this location)
-        get<0>(first_vertex_interval), // high_generation (lower bound of interval)
-        get<1>(first_vertex_interval), // high_expansion (upper bound of interval)
+        0.0,                    // timestep 
+        get<1>(first_vertex_interval), // high_generation set to interval end time
+        get<1>(first_vertex_interval), // high_expansion set to interval end time
         get<2>(first_vertex_interval), // collision_v
-        0,                      // num_of_conflicts
-        radius,           // radius
-        speed             // speed
+        get<2>(first_vertex_interval), // num_of_conflicts 
+        radius,                 // agent radius
+        speed                   // agent speed
     );
     
     pushNodeToFocal(start);
@@ -74,6 +75,14 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
         focal_list.pop();
         curr->in_openlist = false;
         num_expanded++;
+        assert(curr->timestep >= 0);
+
+
+        // check if poped node is goal node
+        if (curr->location == goal_location) {
+            updatePath(curr, path);
+            break;
+        }
 
         // Goal check
         if (curr->location == goal_location && curr->timestep >= holding_time) {
@@ -106,7 +115,7 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
                     
                     auto next = new SIPPNode(next_location, arrival_time, next_h_val, curr, 
                                            arrival_time, get<1>(arrival_interval), 
-                                           get<1>(arrival_interval), false, 0,
+                                           get<1>(arrival_interval), get<2>(arrival_interval), get<2>(arrival_interval),
                                            curr->radius, curr->speed);
                     
                     // Check dominance and add to open/focal list
@@ -292,7 +301,7 @@ int SIPP::getTravelTime(int start, int end, const ConstraintTable& constraint_ta
     reset();
     min_f_val = -1; // this disables focal list
     int length = MAX_TIMESTEP;
-    auto root = new SIPPNode(start, 0, compute_heuristic(start, end), nullptr, 0, 1, 1, 0, 0);
+    auto root = new SIPPNode(start, 0, compute_heuristic(start, end), nullptr, 0, 1, 1, 0, 0, 1.0, 1.0);
     pushNodeToOpenAndFocal(root);
     auto static_timestep = constraint_table.getMaxTimestep(); // everything is static after this timestep
     while (!open_list.empty())
@@ -358,7 +367,7 @@ int SIPP::getTravelTime(int start, int end, const ConstraintTable& constraint_ta
                 if (next_g_val + next_h_val >= upper_bound) // the cost of the path is larger than the upper bound
                     continue;
                 auto next = new SIPPNode(next_location, next_g_val, next_h_val, nullptr, next_timestep,
-                                         next_timestep + 1, next_timestep + 1, 0, 0);
+                                         next_timestep + 1, next_timestep + 1, 0, 0, 1.0, 1.0);
                 if (dominanceCheck(next))
                     pushNodeToOpenAndFocal(next);
                 else

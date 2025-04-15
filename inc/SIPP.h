@@ -21,11 +21,11 @@ public:
     double radius = 1.0;  // Agent's physical radius
     double speed = 1.0;   // Agent's speed
     
-    SIPPNode() : LLNode(0, 0, 0, nullptr, 0, 0) {}
+    SIPPNode() : LLNode() {}
 	SIPPNode(int loc, double g_val, double h_val, SIPPNode* parent, double timestep, int high_gen, int high_exp,
-	        bool /*collision_v_unused*/, int num_of_conflicts, double radius = 1.0, double speed = 1.0) :
-            LLNode(loc, g_val, h_val, parent, timestep, num_of_conflicts),
-            high_generation(high_gen), high_expansion(high_exp), collision_v(/*collision_v_unused*/),
+	        bool collision_v, int num_of_conflicts, double radius, double speed) :
+            LLNode(loc, g_val, h_val, parent, timestep, num_of_conflicts), high_generation(high_gen), 
+			high_expansion(high_exp), collision_v(collision_v),
             radius(radius), speed(speed)
             // collision_v(collision_v_unused) // Removed or repurposed
             {}
