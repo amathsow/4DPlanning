@@ -11,7 +11,6 @@ public:
     double agent_speed; // Agent speed for travel time calculations
     double agent_radius; // Agent radius for collision checking
     double start_time;
-    size_t agent_id; // For identifying self during collision checks
 
     ReservationTable(size_t agent_id, const ConstraintTable& constraint_table, 
                     int goal_location, double start_time = 0,
@@ -28,12 +27,6 @@ public:
     // Simplified: Find the first interval where vertex 'location' is free from hard constraints
     // starting at or after 'start_after_time'. Returns true if found.
     bool find_first_vertex_safe_interval(Interval& interval, int location, double start_after_time);
-
-    // Check for geometric collisions during a move
-    bool hasGeometricCollisionDuringMove(int from, int to, double move_start_time, double move_end_time) const;
-
-    // Check for geometric collisions during a wait
-    bool hasGeometricCollisionDuringWait(int location, double wait_start_time, double wait_end_time) const;
 
 private:
     int goal_location;

@@ -53,6 +53,10 @@ public:
     // Counter for geometric collisions
     mutable int num_geometric_collisions = 0;
 
+    // Helper function to get an agent's move at a specific timestep
+    // Moved here as it's used by geometric collision checks
+    std::pair<size_t, size_t> get_agent_move(size_t agent_id, int timestep) const;
+
     // Geometric conflict detection methods
     // Detect if there's a collision between two agent trajectories within a time interval
     bool hasGeometricCollision(size_t agent1_id, size_t agent1_from, size_t agent1_to, 
@@ -71,6 +75,18 @@ public:
         size_t agent2_id, size_t agent2_from, size_t agent2_to,
         double t_start, double t_end) const;
         
+    // Checks for geometric collisions during a move for a specific agent
+    // Moved from ReservationTable
+    bool hasGeometricCollisionDuringMove(
+        size_t moving_agent_id, int from, int to,
+        double move_start_time, double move_end_time) const;
+
+    // Check for geometric collisions during a wait for a specific agent
+    // Moved from ReservationTable
+    bool hasGeometricCollisionDuringWait(
+        size_t waiting_agent_id, int location,
+        double wait_start_time, double wait_end_time) const;
+
     // Calculate velocity vector based on locations and speed
     std::tuple<double, double, double> calculateVelocityVector(
         size_t agent_id, size_t from_loc, size_t to_loc) const;

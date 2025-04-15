@@ -24,6 +24,8 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
     
     // Initialize the static member here
     ConstraintTable::global_safety_distance = 20.0;
+
+    
     
     if (destroy_name == "Adaptive")
     {
@@ -61,7 +63,7 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
     for (int i = 0; i < N; i++) {
         agents.emplace_back(instance, i, use_sipp);
     }
-    
+
     preprocessing_time = ((fsec)(Time::now() - start_time)).count();
     if (screen >= 2)
         cout << "Pre-processing time = " << preprocessing_time << " seconds." << endl;
@@ -277,8 +279,32 @@ bool LNS::runPP()
         T = min(T, replan_time_limit);
     auto time = Time::now();
     
-    // Create a fresh constraint table instead of using the global one
+    // Create a fresh constraint table 
     ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_depth, &path_table);
+    
+    // ***** POPULATE agent_info in the ConstraintTable *****
+    for (int i = 0; i < instance.getDefaultNumberOfAgents(); ++i) {
+        // Fetch ALL required properties using your Instance methods
+        double agent_start_time = instance.getAgentStartTime(i); 
+        double agent_speed = instance.getAgentSpeed(i);
+        double agent_radius = instance.getAgentRadius(i);
+        double agent_safety_dist = ConstraintTable::global_safety_distance; // Use static global value
+        size_t agent_start_loc = instance.getStarts()[i];                  // Use getStarts()
+        size_t agent_goal_loc = instance.getGoals()[i];                    // Use getGoals()
+
+
+        // Call the method ON the specific ConstraintTable object
+        constraint_table.setAgentInfo(
+            i,                   // Agent ID
+            agent_start_time,
+            agent_speed,
+            agent_radius,
+            agent_safety_dist,   // Pass safety distance
+            agent_start_loc,     // Pass start location
+            agent_goal_loc       // Pass goal location
+        );
+    }
+    // **************************************************
     
     // Use index-based iteration instead of iterator to ensure we process agents in order
     for (size_t idx = 0; idx < agents_to_plan.size() && ((fsec)(Time::now() - time)).count() < T; idx++)

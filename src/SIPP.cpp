@@ -30,8 +30,8 @@ void SIPP::updatePath(const LLNode* goal, vector<PathEntry> &path)
 Path SIPP::findPath(const ConstraintTable& constraint_table)
 {
     reset();
-    // Create reservation table with agent properties
-    ReservationTable reservation_table(agent_id, constraint_table, goal_location, 
+    // Create reservation table (no longer needs agent_id)
+    ReservationTable reservation_table(constraint_table, goal_location,
                                      start_time, speed, radius);
     Path path;
     // Find the first interval where the start location vertex is free from hard constraints
@@ -84,31 +84,46 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
             break;
         }
 
-        // Goal check
-        if (curr->location == goal_location && curr->timestep >= holding_time) {
-            updatePath(curr, path);
-            break;
+        else if (curr->location == goal_location && !curr->wait_at_goal && curr->timestep >= holding_time) {
+            int future_hard_collisions = constraint_table.getFutureNumOfCollisions(curr->location, curr->timestep);
+            if (future_hard_collisions == 0) {
+                updatePath(curr, path);
+                break;
+            }
+            // generate goal node, adding future penalties/collisions
+            auto goal = new SIPPNode(*curr);
+            goal->is_goal = true;
+            goal->h_val = 0; // h=0 at goal
+            goal->num_of_conflicts += future_hard_collisions; // Add hard conflicts count
+            if (dominanceCheck(goal)) {
+                pushNodeToFocal(goal);
+            } else {
+                delete goal;
+            }
+            
         }
 
         // Expansion to neighbors
-        for (int next_location : instance.getNeighbors(curr->location))
+        for (int next_location : instance.getNeighbors(curr->location)) // move to neighboring locations
         {
             // Calculate travel time and earliest possible arrival
             double travel_time = constraint_table.getTravelTime(curr->location, next_location, speed);
             double earliest_arrival_time = curr->timestep + travel_time;
             
-            // Get vertex-safe intervals at the target location
+            // Get vertex-safe intervals at the next  location
             list<Interval> arrival_intervals = reservation_table.get_vertex_safe_intervals(
                 next_location, earliest_arrival_time, constraint_table.length_max + 1.0);
+                
 
             for (const auto& arrival_interval : arrival_intervals) {
                 // Determine actual arrival time
                 double arrival_time = std::max(earliest_arrival_time, static_cast<double>(get<0>(arrival_interval)));
                 
-                // Check for geometric collisions during the move
-                if (!reservation_table.hasGeometricCollisionDuringMove(
-                        curr->location, next_location, curr->timestep, arrival_time))
+                // Check for geometric collisions during the move using ConstraintTable
+                if (!constraint_table.hasGeometricCollisionDuringMove(
+                        this->agent_id, curr->location, next_location, curr->timestep, arrival_time))
                 {
+                    
                     // No geometric collision, generate node
                     double next_h_val = std::max(0.0, 
                         constraint_table.getTravelTime(next_location, goal_location, speed));
@@ -125,6 +140,9 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
                         delete next;
                     }
                 }
+                else {
+                    cout << "geometric collision during move" << endl;
+                }
             }
         }
 
@@ -135,9 +153,9 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
         if (reservation_table.find_first_vertex_safe_interval(wait_interval, curr->location, next_interval_start)) {
             double wait_start_time = static_cast<double>(get<0>(wait_interval));
             
-            // Check for geometric collisions while waiting
-            if (!reservation_table.hasGeometricCollisionDuringWait(
-                    curr->location, curr->timestep, wait_start_time))
+            // Check for geometric collisions while waiting using ConstraintTable
+            if (!constraint_table.hasGeometricCollisionDuringWait(
+                    this->agent_id, curr->location, curr->timestep, wait_start_time))
             {
                 double next_h_val = std::max(0.0, 
                     constraint_table.getTravelTime(curr->location, goal_location, speed));
@@ -186,7 +204,7 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
     constraint_table.insert2CAT(agent, paths);
 	runtime_build_CAT = (double)(clock() - t) / CLOCKS_PER_SEC;
 
-	// build reservation table - pass all agent parameters
+	// build reservation table (no longer needs agent_id directly)
 	ReservationTable reservation_table(constraint_table, goal_location, start_time, speed, radius);
     cout << "findSuboptimalPath - start_time: " << start_time << " speed: " << speed << " radius: " << radius << endl;
 

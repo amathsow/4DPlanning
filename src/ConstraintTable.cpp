@@ -1,5 +1,7 @@
 #include "ConstraintTable.h"
 #include <cmath>
+#include <iostream>
+#include <limits> // Required for numeric_limits
 
 // Define the static member exactly once in a .cpp file
 double ConstraintTable::global_safety_distance = 20.0;
@@ -729,4 +731,178 @@ std::tuple<double, double, double> ConstraintTable::locationToCoords(size_t loc)
     int y = remaining / num_col;
     int x = remaining % num_col;
     return std::make_tuple(x, y, z);
+}
+
+// Function moved from ReservationTable.cpp
+// Checks for geometric collisions during a move for a specific agent
+bool ConstraintTable::hasGeometricCollisionDuringMove(
+    size_t moving_agent_id, int from, int to,
+    double move_start_time, double move_end_time) const
+{
+    // Basic checks
+    if (move_start_time >= move_end_time) return false;
+    // If no other agents or path table, no collision is possible
+    if (this->agent_info.empty() || this->path_table_for_CT == nullptr) {
+        cout << "no other agents or path table, no collision is possible" << endl;
+        return false;
+    }
+
+    // Calculate the moving agent's trajectory parameters once
+    auto p1_start = this->locationToCoords(from);
+    auto v1 = this->calculateVelocityVector(moving_agent_id, from, to);
+
+    // Check against all other agents present in agent_info
+    for (const auto& agent_pair : this->agent_info) {
+        cout << "agent_pair: " << agent_pair.first << endl;
+        size_t other_agent_id = agent_pair.first;
+        // Skip check against self
+        if (other_agent_id == moving_agent_id) continue;
+
+        // Iterate through discrete timesteps that overlap with the move interval
+        int start_timestep_floor = static_cast<int>(std::floor(move_start_time));
+        int end_timestep_ceil = static_cast<int>(std::ceil(move_end_time));
+        start_timestep_floor = std::max(0, start_timestep_floor);
+
+        for (int t = start_timestep_floor; t < end_timestep_ceil; ++t) {
+            // Get the other agent's planned move during the discrete interval [t, t+1)
+            auto other_move = this->get_agent_move(other_agent_id, t);
+            size_t other_from = other_move.first;
+            size_t other_to = other_move.second;
+
+            // If other agent's position is unknown or invalid for this timestep, skip
+            if (other_from == std::numeric_limits<size_t>::max()) continue;
+
+            // Calculate other agent's trajectory parameters for the step [t, t+1)
+            auto p2_start = this->locationToCoords(other_from);
+            auto v2 = this->calculateVelocityVector(other_agent_id, other_from, other_to);
+
+            // Determine the actual time window of overlap
+            double overlap_start = std::max(move_start_time, static_cast<double>(t));
+            double overlap_end = std::min(move_end_time, static_cast<double>(t + 1.0));
+
+            // If there's a positive duration overlap
+            if (overlap_start < overlap_end - 1e-9) { // Use epsilon
+                // Check for collision within this specific overlap window
+                if (this->hasGeometricCollision(
+                        moving_agent_id, from, to,
+                        other_agent_id, other_from, other_to,
+                        overlap_start, overlap_end))
+                {
+                    // std::cout << "Geometric collision detected: agent " << moving_agent_id << " vs " << other_agent_id << std::endl;
+                    return true; // Collision detected
+                }
+            }
+        } // End loop over discrete timesteps t
+    } // End loop over other agents
+
+    // No collisions found
+    return false;
+}
+
+// Function moved from ReservationTable.cpp
+// Check for geometric collisions during a wait for a specific agent
+bool ConstraintTable::hasGeometricCollisionDuringWait(
+    size_t waiting_agent_id, int location,
+    double wait_start_time, double wait_end_time) const
+{
+     // Basic checks
+     if (wait_start_time >= wait_end_time) return false;
+     // If no other agents or path table, no collision is possible
+     if (this->agent_info.empty() || this->path_table_for_CT == nullptr) {
+         return false;
+     }
+
+    // The waiting agent is stationary at 'location'
+    int from = location;
+    int to = location;
+
+    // Check against all other agents
+    for (const auto& agent_pair : this->agent_info) {
+        size_t other_agent_id = agent_pair.first;
+        if (other_agent_id == waiting_agent_id) {
+            continue; // Skip self
+        }
+
+        // Iterate through discrete timesteps overlapping the wait interval
+        int start_timestep_floor = static_cast<int>(std::floor(wait_start_time));
+        int end_timestep_ceil = static_cast<int>(std::ceil(wait_end_time));
+        start_timestep_floor = std::max(0, start_timestep_floor);
+
+        for (int t = start_timestep_floor; t < end_timestep_ceil; ++t) {
+            // Get the other agent's move during [t, t+1)
+            std::pair<size_t, size_t> other_move = this->get_agent_move(other_agent_id, t);
+            size_t other_from = other_move.first;
+            size_t other_to = other_move.second;
+
+            // Skip if other agent's state is unknown
+            if (other_from == std::numeric_limits<size_t>::max()) {
+                continue;
+            }
+
+            // Determine the overlap time window
+            double overlap_start = std::max(wait_start_time, static_cast<double>(t));
+            double overlap_end = std::min(wait_end_time, static_cast<double>(t + 1.0));
+
+            // Check for collision if there's a valid overlap duration
+            if (overlap_start < overlap_end - 1e-9) { // Use epsilon
+                if (this->hasGeometricCollision(
+                        waiting_agent_id, from, to, // Waiting agent (stationary)
+                        other_agent_id, other_from, other_to, // Other agent's move
+                        overlap_start, overlap_end)) // Check within the overlap period
+                {
+                    // std::cout << "Geometric collision detected during WAIT: agent " << waiting_agent_id << " vs " << other_agent_id << std::endl;
+                    // this->num_geometric_collisions++; // Mutating member in const function - needs `mutable` or remove
+                    return true; // Collision detected
+                }
+            }
+        } // End loop over timesteps t
+    } // End loop over other agents
+
+    // No collision detected during the wait
+    return false;
+}
+
+// Function moved from ReservationTable.cpp
+// Gets an agent's move [from, to] locations for the discrete interval [timestep, timestep+1)
+std::pair<size_t, size_t> ConstraintTable::get_agent_move(size_t agent_id, int timestep) const {
+    // Ensure path table exists
+    if (this->path_table_for_CT == nullptr) {
+        return {std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max()};
+    }
+
+    const auto& path_table = *this->path_table_for_CT;
+
+    // Check if agent_id is valid index for the path table's structure
+    if (agent_id >= path_table.table.size()) {
+        return {std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max()};
+    }
+
+    const auto& path = path_table.table[agent_id]; // Get the path for the agent
+
+    // If path is empty, agent doesn't move
+    if (path.empty()) {
+         auto agent_it = this->agent_info.find(agent_id);
+         if (agent_it != this->agent_info.end()) {
+             size_t loc = (timestep <= 0) ? agent_it->second.start_location : agent_it->second.goal_location;
+             return {loc, loc}; // Agent stays put at start/goal
+         }
+        return {std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max()};
+    }
+
+    // Determine 'from' and 'to' locations based on timestep
+    size_t from_loc, to_loc;
+    int path_size = static_cast<int>(path.size());
+
+    if (timestep < 0) {
+        from_loc = path[0];
+        to_loc = path[0];
+    } else if (timestep >= path_size - 1) {
+        from_loc = path.back();
+        to_loc = path.back();
+    } else {
+        from_loc = path[timestep];
+        to_loc = path[timestep + 1];
+    }
+
+    return {from_loc, to_loc};
 }
