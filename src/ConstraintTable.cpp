@@ -743,7 +743,7 @@ bool ConstraintTable::hasGeometricCollisionDuringMove(
     if (move_start_time >= move_end_time) return false;
     // If no other agents or path table, no collision is possible
     if (this->agent_info.empty() || this->path_table_for_CT == nullptr) {
-        cout << "no other agents or path table, no collision is possible" << endl;
+        //cout << "no other agents or path table, no collision is possible" << endl;
         return false;
     }
 
@@ -753,7 +753,7 @@ bool ConstraintTable::hasGeometricCollisionDuringMove(
 
     // Check against all other agents present in agent_info
     for (const auto& agent_pair : this->agent_info) {
-        cout << "agent_pair: " << agent_pair.first << endl;
+        //cout << "agent_pair: " << agent_pair.first << endl;
         size_t other_agent_id = agent_pair.first;
         // Skip check against self
         if (other_agent_id == moving_agent_id) continue;
