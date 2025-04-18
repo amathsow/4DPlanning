@@ -23,7 +23,7 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
     }
     
     // Initialize the static member here
-    ConstraintTable::global_safety_distance = 20.0;
+    ConstraintTable::global_safety_distance = 1.0;
 
     
     
@@ -89,6 +89,8 @@ bool LNS::run()
     start_time = Time::now();
     bool succ = getInitialSolution();
     initial_solution_runtime = ((fsec)(Time::now() - start_time)).count();
+    cout << "initial_solution_runtime: " << initial_solution_runtime << endl;
+    cout << "succ: " << succ << endl;
     if (!succ && initial_solution_runtime < time_limit)
     {
         if (use_init_lns)
@@ -316,12 +318,15 @@ bool LNS::runPP()
                  << "Agent " << agents[id].id << endl;
         
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
+
+        //int path_collisions = agents[id].path_planner->num_collisions; 
+        //cout << "Path collisions = " << path_collisions << endl;
+
         
         // If no path found, break out
         if (agents[id].path.empty())
             break;
         
-        path_table.insertPath(agents[id].id, agents[id].path);
         neighbor.sum_of_costs += (int)agents[id].path.size() - 1;
         
         // Add this check to maintain solution quality
@@ -329,6 +334,8 @@ bool LNS::runPP()
             break;
         
         remaining_agents--;
+        path_table.insertPath(agents[id].id, agents[id].path);
+
     }
     
     // If we've successfully planned for all agents and have a better solution, accept it
@@ -762,61 +769,55 @@ void LNS::validateSolution() const
                 if (t == 0 || t == min(a1.path.size(), a2.path.size()) - 1)
                     continue;
                     
-                // For dynamic collisions during movement (only if agents actually move)
-                bool a1_moving = (a1.path[t-1].location != a1.path[t].location);
-                bool a2_moving = (a2.path[t-1].location != a2.path[t].location);
-                
-                if (a1_moving || a2_moving) {
-                    // Check for geometric collision during the move from t-1 to t
-                    bool has_collision = validation_ct.hasGeometricCollision(
-                        a1.id, a1.path[t-1].location, a1.path[t].location,
-                        a2.id, a2.path[t-1].location, a2.path[t].location,
-                        t-1, t
-                    );
-                    
-                    if (has_collision)
+                // --- Dynamic Geometric Check for interval [t-1, t) ---
+                if (t > 0) // Check interval [t-1, t)
+                {
+                    // Get start times for the relevant agents
+                    double start_time1 = a1.path_planner->start_time; 
+                    double start_time2 = a2.path_planner->start_time;
+
+                    // Only perform dynamic check if the END of the interval (t) is after BOTH agents' start times
+                    if (static_cast<double>(t) > start_time1 && static_cast<double>(t) > start_time2) 
                     {
-                        // Get the coordinates for better error reporting
-                        // Use separate methods for each coordinate dimension
-                        std::tuple<int, int, int> loc1_from = std::make_tuple(
-                            instance.getColCoordinate(a1.path[t-1].location),
-                            instance.getRowCoordinate(a1.path[t-1].location),
-                            instance.getDepthCoordinate(a1.path[t-1].location)
-                        );
-                        
-                        std::tuple<int, int, int> loc1_to = std::make_tuple(
-                            instance.getColCoordinate(a1.path[t].location),
-                            instance.getRowCoordinate(a1.path[t].location),
-                            instance.getDepthCoordinate(a1.path[t].location)
-                        );
-                        
-                        std::tuple<int, int, int> loc2_from = std::make_tuple(
-                            instance.getColCoordinate(a2.path[t-1].location),
-                            instance.getRowCoordinate(a2.path[t-1].location),
-                            instance.getDepthCoordinate(a2.path[t-1].location)
-                        );
-                        
-                        std::tuple<int, int, int> loc2_to = std::make_tuple(
-                            instance.getColCoordinate(a2.path[t].location),
-                            instance.getRowCoordinate(a2.path[t].location),
-                            instance.getDepthCoordinate(a2.path[t].location)
-                        );
-                        
-                        cerr << "Found a geometric collision between agents " << a1.id << " and " << a2.id 
-                             << " during timestep " << (t-1) << " to " << t << endl;
-                        cerr << "Agent " << a1.id << " moves from (" 
-                             << get<0>(loc1_from) << "," << get<1>(loc1_from) << "," << get<2>(loc1_from) 
-                             << ") to (" 
-                             << get<0>(loc1_to) << "," << get<1>(loc1_to) << "," << get<2>(loc1_to) << ")" << endl;
-                        cerr << "Agent " << a2.id << " moves from (" 
-                             << get<0>(loc2_from) << "," << get<1>(loc2_from) << "," << get<2>(loc2_from) 
-                             << ") to (" 
-                             << get<0>(loc2_to) << "," << get<1>(loc2_to) << "," << get<2>(loc2_to) << ")" << endl;
-                        cerr << "Agent speeds: " << a1.path_planner->speed << " and " << a2.path_planner->speed << endl;
-                        cerr << "Agent radii: " << a1.path_planner->radius << " and " << a2.path_planner->radius << endl;
-                        exit(-1);
-                    }
-                }
+                        // Get locations at time t-1
+                        size_t loc1_prev = (t-1 < a1.path.size()) ? a1.path[t-1].location : a1.path.back().location;
+                        size_t loc2_prev = (t-1 < a2.path.size()) ? a2.path[t-1].location : a2.path.back().location;
+
+                        // Check if at least one agent moved
+                        bool a1_moving = (loc1_prev != a1.path[t].location);
+                        bool a2_moving = (loc2_prev != a2.path[t].location);
+
+                        if (a1_moving || a2_moving) {
+                            // Check for geometric collision during the move from t-1 to t
+                            bool has_collision = validation_ct.hasGeometricCollision(
+                                a1.id, loc1_prev, a1.path[t].location, // Agent 1's move
+                                a2.id, loc2_prev, a2.path[t].location, // Agent 2's move
+                                static_cast<double>(t-1.0), static_cast<double>(t) // Check interval [t-1, t)
+                            );
+
+                            if (has_collision)
+                            {
+                                // Get the coordinates for better error reporting
+                                std::tuple<int, int, int> coord1_prev = instance.getCoordinate(loc1_prev);
+                                std::tuple<int, int, int> coord1_t = instance.getCoordinate(a1.path[t].location);
+                                std::tuple<int, int, int> coord2_prev = instance.getCoordinate(loc2_prev);
+                                std::tuple<int, int, int> coord2_t = instance.getCoordinate(a2.path[t].location);
+
+                                cerr << "Found a dynamic geometric collision between agents " << a1.id << " (start: " << start_time1 << ") and " << a2.id << " (start: " << start_time2 << ")"
+                                     << " during interval [" << (t-1) << ", " << t << ")" << endl;
+                                cerr << "  Agent " << a1.id << " moves from (" 
+                                     << get<0>(coord1_prev) << "," << get<1>(coord1_prev) << "," << get<2>(coord1_prev) 
+                                     << ") to (" 
+                                     << get<0>(coord1_t) << "," << get<1>(coord1_t) << "," << get<2>(coord1_t) << ")" << endl;
+                                cerr << "  Agent " << a2.id << " moves from (" 
+                                     << get<0>(coord2_prev) << "," << get<1>(coord2_prev) << "," << get<2>(coord2_prev) 
+                                     << ") to (" 
+                                     << get<0>(coord2_t) << "," << get<1>(coord2_t) << "," << get<2>(coord2_t) << ")" << endl;
+                                exit(-1);
+                            }
+                        }
+                    } 
+                } // End if (t > 0)
             }
             
             // Check for target conflicts (one agent reaching another's goal location)
