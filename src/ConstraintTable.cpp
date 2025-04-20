@@ -65,7 +65,7 @@ std::pair<bool, std::pair<double, double>> ConstraintTable::calculateTimeToColli
     if (it2 != agent_info.end()) r2 = it2->second.radius;
     
     // Required separation
-    double min_dist = r1 + r2;
+    double min_dist = r1 + r2 + global_safety_distance;
     
     // Relative position and velocity
     double x0 = std::get<0>(p1_start) - std::get<0>(p2_start);
@@ -748,9 +748,14 @@ bool ConstraintTable::hasGeometricCollisionDuringMove(
     }
 
     // Calculate the moving agent's trajectory parameters once
+    auto agent1_info_it = this->agent_info.find(moving_agent_id);
+    if (agent1_info_it == this->agent_info.end()) return false; // Should not happen if populated
+    double r1 = agent1_info_it->second.radius;
+    double s1 = agent1_info_it->second.speed;
+    
     auto p1_start = this->locationToCoords(from);
     auto v1 = this->calculateVelocityVector(moving_agent_id, from, to);
-
+    
     // Check against all other agents present in agent_info
     for (const auto& agent_pair : this->agent_info) {
         //cout << "agent_pair: " << agent_pair.first << endl;
@@ -759,6 +764,17 @@ bool ConstraintTable::hasGeometricCollisionDuringMove(
         if (other_agent_id == moving_agent_id) continue;
 
         // Iterate through discrete timesteps that overlap with the move interval
+        auto agent2_info_it = this->agent_info.find(other_agent_id);
+        if (agent2_info_it == this->agent_info.end()) continue; // Skip if other agent info missing
+        double r2 = agent2_info_it->second.radius;
+        double s2 = agent2_info_it->second.speed;
+        
+        // --- Pruning Pre-calculations --- 
+        double min_sep = r1 + r2 + global_safety_distance;
+        double max_approach_step = (s1 + s2) * 1.0; // Max distance covered towards each other in 1 timestep
+        double cutoff_dist_sq = pow(min_sep + max_approach_step, 2);
+        // --- End Pruning Pre-calculations ---
+        
         int start_timestep_floor = static_cast<int>(std::floor(move_start_time));
         int end_timestep_ceil = static_cast<int>(std::ceil(move_end_time));
         start_timestep_floor = std::max(0, start_timestep_floor);
@@ -768,18 +784,39 @@ bool ConstraintTable::hasGeometricCollisionDuringMove(
             auto other_move = this->get_agent_move(other_agent_id, t);
             size_t other_from = other_move.first;
             size_t other_to = other_move.second;
-
+            
             // If other agent's position is unknown or invalid for this timestep, skip
             if (other_from == std::numeric_limits<size_t>::max()) continue;
+            
+            // --- Pruning Check for timestep t --- 
+            // Estimate agent 1's position at time t
+            double t_relative = std::max(0.0, static_cast<double>(t) - move_start_time);
+            std::tuple<double, double, double> p1_at_t = { 
+                std::get<0>(p1_start) + std::get<0>(v1) * t_relative,
+                std::get<1>(p1_start) + std::get<1>(v1) * t_relative,
+                std::get<2>(p1_start) + std::get<2>(v1) * t_relative
+            };
+            // Other agent starts at other_from at time t
+            auto p2_at_t = this->locationToCoords(other_from);
 
+            double dx = std::get<0>(p1_at_t) - std::get<0>(p2_at_t);
+            double dy = std::get<1>(p1_at_t) - std::get<1>(p2_at_t);
+            double dz = std::get<2>(p1_at_t) - std::get<2>(p2_at_t);
+            double current_dist_sq = dx*dx + dy*dy + dz*dz;
+
+            if (current_dist_sq > cutoff_dist_sq) {
+                continue; // Agents too far apart at start of t to collide before t+1
+            }
+            // --- End Pruning Check ---
+            
             // Calculate other agent's trajectory parameters for the step [t, t+1)
             auto p2_start = this->locationToCoords(other_from);
             auto v2 = this->calculateVelocityVector(other_agent_id, other_from, other_to);
-
+            
             // Determine the actual time window of overlap
             double overlap_start = std::max(move_start_time, static_cast<double>(t));
             double overlap_end = std::min(move_end_time, static_cast<double>(t + 1.0));
-
+            
             // If there's a positive duration overlap
             if (overlap_start < overlap_end - 1e-9) { // Use epsilon
                 // Check for collision within this specific overlap window
@@ -813,16 +850,33 @@ bool ConstraintTable::hasGeometricCollisionDuringWait(
      }
 
     // The waiting agent is stationary at 'location'
+    auto agent1_info_it = this->agent_info.find(waiting_agent_id);
+    if (agent1_info_it == this->agent_info.end()) return false; 
+    double r1 = agent1_info_it->second.radius;
+    // double s1 = 0.0; // Waiting agent speed is 0
+    
     int from = location;
     int to = location;
-
+    
     // Check against all other agents
     for (const auto& agent_pair : this->agent_info) {
         size_t other_agent_id = agent_pair.first;
         if (other_agent_id == waiting_agent_id) {
             continue; // Skip self
         }
-
+        
+        auto agent2_info_it = this->agent_info.find(other_agent_id);
+        if (agent2_info_it == this->agent_info.end()) continue; 
+        double r2 = agent2_info_it->second.radius;
+        double s2 = agent2_info_it->second.speed;
+        
+        // --- Pruning Pre-calculations --- 
+        double min_sep = r1 + r2 + global_safety_distance;
+        double max_approach_step = (0.0 + s2) * 1.0; // Agent 1 is stationary
+        double cutoff_dist_sq = pow(min_sep + max_approach_step, 2);
+        // --- End Pruning Pre-calculations ---
+        
+        
         // Iterate through discrete timesteps overlapping the wait interval
         int start_timestep_floor = static_cast<int>(std::floor(wait_start_time));
         int end_timestep_ceil = static_cast<int>(std::ceil(wait_end_time));
@@ -833,16 +887,30 @@ bool ConstraintTable::hasGeometricCollisionDuringWait(
             std::pair<size_t, size_t> other_move = this->get_agent_move(other_agent_id, t);
             size_t other_from = other_move.first;
             size_t other_to = other_move.second;
-
+            
             // Skip if other agent's state is unknown
             if (other_from == std::numeric_limits<size_t>::max()) {
                 continue;
             }
-
+            
+            // --- Pruning Check for timestep t --- 
+            auto p1_at_t = this->locationToCoords(location); // Waiting agent stays put
+            auto p2_at_t = this->locationToCoords(other_from); // Other agent starts step t at other_from
+            
+            double dx_wait = std::get<0>(p1_at_t) - std::get<0>(p2_at_t);
+            double dy_wait = std::get<1>(p1_at_t) - std::get<1>(p2_at_t);
+            double dz_wait = std::get<2>(p1_at_t) - std::get<2>(p2_at_t);
+            double current_dist_sq_wait = dx_wait*dx_wait + dy_wait*dy_wait + dz_wait*dz_wait;
+            
+            if (current_dist_sq_wait > cutoff_dist_sq) {
+                continue; // Agents too far apart at start of t to collide before t+1
+            }
+            // --- End Pruning Check ---
+            
             // Determine the overlap time window
             double overlap_start = std::max(wait_start_time, static_cast<double>(t));
             double overlap_end = std::min(wait_end_time, static_cast<double>(t + 1.0));
-
+            
             // Check for collision if there's a valid overlap duration
             if (overlap_start < overlap_end - 1e-9) { // Use epsilon
                 if (this->hasGeometricCollision(

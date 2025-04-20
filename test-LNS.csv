@@ -1,15 +1,7 @@
 number of agents,runtime,solution cost,initial solution cost,lower bound,sum of distance,iterations,group size,runtime of initial solution,restart times,area under curve,LL expanded nodes,LL generated,LL reopened,LL runs,preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size
-5,0.295667,410,410,377,377,1,0,0.295667,0,32990.2,72475,74873,0,5,0.0378862,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
-10,1.17751,820,820,726,726,1,0,1.17751,0,93889.3,159804,164604,0,10,0.0621725,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
-50,32.0226,5833,5833,3449,3449,1,0,32.0226,0,2.30766e+06,711944,734014,0,50,0.372561,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
-50,32.1249,5833,5833,3449,3449,1,0,32.1249,0,2.30741e+06,711944,734014,0,50,0.301799,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
-5,0.298708,410,410,377,377,1,0,0.298708,0,32990.1,72475,74873,0,5,0.031904,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
-10,1.20094,820,820,726,726,1,0,1.20094,0,93887.1,159804,164604,0,10,0.063845,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
-5,0.296152,410,410,377,377,1,0,0.296152,0,32990.2,72475,74873,0,5,0.0338594,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
-50,32.2598,5833,5833,3449,3449,1,0,32.2598,0,2.30709e+06,711944,734014,0,50,0.297404,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
-20,5.24428,1848,1848,1472,1472,1,0,5.24428,0,374028,330457,339213,0,20,0.138148,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
-20,5.06596,1848,1848,1472,1472,1,0,5.06596,0,374095,330457,339213,0,20,0.17099,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,8
-20,568.469,4284,4284,4207,4207,1,0,568.469,0,33227.9,21073949,21242316,0,20,12.9327,LNS(PP;PP),uav_scenarios/LinkopingSmallScenario_1.3dscen,1,0,8
-20,5.45204,1848,1848,1472,1472,1,0,5.45204,0,373950,330457,339213,0,20,0.203926,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
-20,565.18,4284,4284,4207,4207,1,0,565.18,0,33481.1,21073949,21242316,0,20,14.2032,LNS(PP;PP),uav_scenarios/LinkopingSmallScenario_1.3dscen,1,0,8
-20,419.912,4284,4284,4207,4207,1,0,419.912,0,44666.8,21074627,21242914,0,20,12.7067,LNS(PP;PP),uav_scenarios/LinkopingSmallScenario_1.3dscen,1,0,8
+20,405.874,4284,4284,4207,4207,1,0,405.874,0,45747.7,21074627,21242912,0,20,12.4519,LNS(PP;PP),uav_scenarios/LinkopingSmallScenario_1.3dscen,1,0,8
+5,0.207693,410,410,377,377,1,0,0.207693,0,32993.1,72504,74897,0,5,0.031776,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
+5,0.224051,410,410,377,377,1,0,0.224051,0,32992.6,72504,74897,0,5,0.0331435,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
+5,2.19203,410,410,377,377,11,5,0.205647,0,32993.2,797544,823867,0,55,0.0317852,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
+5,2.2226,410,410,377,377,11,5,0.223714,0,32992.6,797544,823867,0,55,0.0785131,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
+5,2.41938,410,410,377,377,11,5,0.208045,0,32993.1,797544,823867,0,55,0.0321952,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20

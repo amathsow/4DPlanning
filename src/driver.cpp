@@ -50,7 +50,7 @@ int main(int argc, char** argv)
              "winPIBT soft mode")
 
          // params for initLNS
-         ("initDestroyStrategy", po::value<std::string>()->default_value("Random"),
+         ("initDestroyStrategy", po::value<std::string>()->default_value("Adaptive"),
           "Heuristics for finding subgroups (Target, Collision, Random, Adaptive)")
 		;
 
@@ -104,7 +104,7 @@ int main(int argc, char** argv)
 	    bool succ = lns.run();
 	    if (succ)
 	    {
-	        //lns.validateSolution();
+	        lns.validateSolution();
 	        if (vm.count("outputPaths"))
 	            lns.writePathsToFile(vm["outputPaths"].as<std::string>());
 	    }

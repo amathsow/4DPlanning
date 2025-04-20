@@ -89,8 +89,7 @@ bool LNS::run()
     start_time = Time::now();
     bool succ = getInitialSolution();
     initial_solution_runtime = ((fsec)(Time::now() - start_time)).count();
-    cout << "initial_solution_runtime: " << initial_solution_runtime << endl;
-    cout << "succ: " << succ << endl;
+
     if (!succ && initial_solution_runtime < time_limit)
     {
         if (use_init_lns)
@@ -576,7 +575,7 @@ bool LNS::generateNeighborByRandomWalk()
         {
             if (i == idx)
             {
-                a = i;
+                a = n;
                 break;
             }
             i++;

@@ -139,30 +139,34 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
                         this->agent_id, curr->location, next_location, curr->timestep, arrival_time);
 
 
-                // Calculate next conflict count: current count + 1 if collision detected 
-                int next_conflicts = curr->num_of_conflicts + (geom_collision ? 1 : 0);
+                // *** Only generate node if NO geometric collision ***
+                if (!geom_collision) 
+                {
+                    // Since hard vertex/edge/target/geometric conflicts are checked beforehand,
+                    // the accumulated conflict count should ideally remain 0.
+                    int next_conflicts = curr->num_of_conflicts; // Inherit parent count
 
-                // Generate the node regardless of geometric collision
-                double next_h_val = std::max(0.0,
-                    constraint_table.getTravelTime(next_location, goal_location, speed));
+                    double next_h_val = std::max(0.0,
+                        constraint_table.getTravelTime(next_location, goal_location, speed));
 
-                auto next = new SIPPNode(next_location,            // loc
-                                       arrival_time,             // g_val
-                                       next_h_val,               // h_val
-                                       curr,                     // parent
-                                       arrival_time,             // timestep
-                                       get<1>(arrival_interval), // high_gen (using end time as per previous request)
-                                       get<1>(arrival_interval), // high_exp (using end time)
-                                       get<2>(arrival_interval), // collision_v (hard vertex collision flag)
-                                       next_conflicts,           // num_of_conflicts (accumulated)
-                                       curr->radius,
-                                       curr->speed);
+                    auto next = new SIPPNode(next_location,            // loc
+                                           arrival_time,             // g_val
+                                           next_h_val,               // h_val
+                                           curr,                     // parent
+                                           arrival_time,             // timestep
+                                           get<1>(arrival_interval), // high_gen (using end time)
+                                           get<1>(arrival_interval), // high_exp (using end time)
+                                           false,                  // collision_v (hard vertex conflict already checked)
+                                           next_conflicts,           // num_of_conflicts (should be 0)
+                                           curr->radius,
+                                           curr->speed);
 
-                // Check dominance and add to open/focal list
-                if (dominanceCheck(next)) {
-                    pushNodeToFocal(next);
-                } else {
-                    delete next;
+                    // Check dominance and add to open/focal list
+                    if (dominanceCheck(next)) {
+                        pushNodeToFocal(next);
+                    } else {
+                        delete next;
+                    }
                 }
             }
         }
@@ -185,34 +189,38 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
                  continue; // Skip waiting at/after another agent reaches its goal here
             }
 
+            // *** Only generate node if NO geometric collision ***
             bool geom_wait_collision = constraint_table.hasGeometricCollisionDuringWait(
-                    this->agent_id, curr->location, curr->timestep, wait_start_time);
+                   this->agent_id, curr->location, curr->timestep, wait_start_time);
 
-            // Calculate next conflict count for waiting
-            int next_wait_conflicts = curr->num_of_conflicts + (geom_wait_collision ? 1 : 0);
+            if (!geom_wait_collision)
+            {
+                // Calculate next conflict count for waiting (should remain 0)
+                int next_wait_conflicts = curr->num_of_conflicts;
 
-            // Generate node regardless of geometric wait collision
-            double next_h_val = std::max(0.0,
-                constraint_table.getTravelTime(curr->location, goal_location, speed));
+                // Generate node 
+                double next_h_val = std::max(0.0,
+                    constraint_table.getTravelTime(curr->location, goal_location, speed));
 
-            auto next = new SIPPNode(curr->location,           // loc
-                                   wait_start_time,        // g_val
-                                   next_h_val,             // h_val
-                                   curr,                   // parent
-                                   wait_start_time,        // timestep
-                                   get<1>(wait_interval),  // high_gen (using end time)
-                                   get<1>(wait_interval),  // high_exp (using end time)
-                                   get<2>(wait_interval),  // collision_v (hard vertex collision flag)
-                                   next_wait_conflicts,    // num_of_conflicts (accumulated)
-                                   curr->radius,
-                                   curr->speed);
+                auto next = new SIPPNode(curr->location,           // loc
+                                      wait_start_time,        // g_val
+                                      next_h_val,             // h_val
+                                      curr,                   // parent
+                                      wait_start_time,        // timestep
+                                      get<1>(wait_interval),  // high_gen (using end time)
+                                      get<1>(wait_interval),  // high_exp (using end time)
+                                      false,                  // collision_v (hard vertex conflict already checked)
+                                      next_wait_conflicts,    // num_of_conflicts (should be 0)
+                                      curr->radius,
+                                      curr->speed);
 
-            next->wait_at_goal = (curr->location == goal_location);
+                next->wait_at_goal = (curr->location == goal_location);
 
-            if (dominanceCheck(next)) {
-                pushNodeToFocal(next);
-            } else {
-                delete next;
+                if (dominanceCheck(next)) {
+                    pushNodeToFocal(next);
+                } else {
+                    delete next;
+                }
             }
         }
     }
