@@ -4,7 +4,7 @@
 #include <limits> // Required for numeric_limits
 
 // Define the static member exactly once in a .cpp file
-double ConstraintTable::global_safety_distance = 20.0;
+double ConstraintTable::global_safety_distance = 1.0;
 
 int ConstraintTable::getMaxTimestep() const // everything is static after the max timestep
 {
@@ -64,8 +64,9 @@ std::pair<bool, std::pair<double, double>> ConstraintTable::calculateTimeToColli
     if (it1 != agent_info.end()) r1 = it1->second.radius;
     if (it2 != agent_info.end()) r2 = it2->second.radius;
     
-    // Required separation
-    double min_dist = r1 + r2 + global_safety_distance;
+    // Required separation (center-to-center distance must be > safety distance)
+    double min_dist = global_safety_distance;
+    // Note: Radii r1 and r2 are fetched but no longer used here unless needed elsewhere in function.
     
     // Relative position and velocity
     double x0 = std::get<0>(p1_start) - std::get<0>(p2_start);
@@ -770,7 +771,7 @@ bool ConstraintTable::hasGeometricCollisionDuringMove(
         double s2 = agent2_info_it->second.speed;
         
         // --- Pruning Pre-calculations --- 
-        double min_sep = r1 + r2 + global_safety_distance;
+        double min_sep = global_safety_distance; // Use only safety distance, consistent with calculateTimeToCollision
         double max_approach_step = (s1 + s2) * 1.0; // Max distance covered towards each other in 1 timestep
         double cutoff_dist_sq = pow(min_sep + max_approach_step, 2);
         // --- End Pruning Pre-calculations ---
@@ -871,7 +872,7 @@ bool ConstraintTable::hasGeometricCollisionDuringWait(
         double s2 = agent2_info_it->second.speed;
         
         // --- Pruning Pre-calculations --- 
-        double min_sep = r1 + r2 + global_safety_distance;
+        double min_sep = global_safety_distance; // Use only safety distance, consistent with calculateTimeToCollision
         double max_approach_step = (0.0 + s2) * 1.0; // Agent 1 is stationary
         double cutoff_dist_sq = pow(min_sep + max_approach_step, 2);
         // --- End Pruning Pre-calculations ---

@@ -5,3 +5,5 @@ number of agents,runtime,solution cost,initial solution cost,lower bound,sum of 
 5,2.19203,410,410,377,377,11,5,0.205647,0,32993.2,797544,823867,0,55,0.0317852,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
 5,2.2226,410,410,377,377,11,5,0.223714,0,32992.6,797544,823867,0,55,0.0785131,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
 5,2.41938,410,410,377,377,11,5,0.208045,0,32993.1,797544,823867,0,55,0.0321952,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
+10,0.951759,820,820,726,726,1,0,0.951759,0,93910.5,159949,164700,0,10,0.150934,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20
+20,4.0324,1848,1848,1472,1472,1,0,4.0324,0,374484,331501,340153,0,20,0.237069,LNS(PP;PP),uav_scenarios/scenario_0.3dscen,1,0,20

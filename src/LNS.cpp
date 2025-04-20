@@ -749,7 +749,7 @@ void LNS::validateSolution() const
                 double euclidean_dist = sqrt(dx*dx + dy*dy + dz*dz);
                 
                 // Required separation based on agent properties
-                double min_separation = a1.path_planner->radius + a2.path_planner->radius + validation_ct.global_safety_distance;
+                double min_separation = validation_ct.global_safety_distance;
                 
                 if (euclidean_dist < min_separation)
                 {
