@@ -14,6 +14,7 @@ BasicLNS::BasicLNS(const Instance& instance, double time_limit, int neighbor_siz
 {
 
     heuristicBanditStats.recent_rewards.resize(numberOfDestroyHeuristics);
+    heuristicBanditStats.banditIndex = 0;
 
     // Initialize neighborhoodBanditStats
     for (int i = 0; i < numberOfNeighborhoodSizeCandidates; ++i) {
@@ -77,7 +78,8 @@ void BasicLNS::sampleDestroyHeuristicAndNeighborhoodSize()
     selected_neighbor = sampleDestroyHeuristic(&heuristicBanditStats);
     if (numberOfNeighborhoodSizeCandidates > 0) {
         neighbor_arm_index = sampleDestroyHeuristic(neighborhoodBanditStats[selected_neighbor]);
-        neighbor_size = 1 << (neighbor_arm_index + 1);
+        neighbor_size = 1 << (neighbor_arm_index + 5);
+        //std::cout << "neighbor size: " << neighbor_size << std::endl;
     }
 }
 
@@ -130,8 +132,10 @@ int BasicLNS::sampleDestroyHeuristic(BanditStats* stats)
                 stats->banditIndex = index;
             }
         }
-    } else if (bandit_algorithm == AlphaUCB) {
-        double maxAlphaUCBValue = -std::numeric_limits<double>::max();
+    } 
+    
+   else if (bandit_algorithm == AlphaUCB) {
+    double maxAlphaUCBValue = -std::numeric_limits<double>::max();
 
         for (int index = 0; index < stats->destroy_weights.size(); ++index) {
             auto& recent_rewards = stats->recent_rewards[index];
@@ -145,11 +149,15 @@ int BasicLNS::sampleDestroyHeuristic(BanditStats* stats)
             if (alphaUCBValue > maxAlphaUCBValue) {
                 maxAlphaUCBValue = alphaUCBValue;
                 stats->banditIndex = index;
-                iterationCount++;
+               // iterationCount++;
             }
             
         }
-    } else if (bandit_algorithm == EpsilonGreedy) {
+        iterationCount++;
+}
+    
+    
+    else if (bandit_algorithm == EpsilonGreedy) {
         std::uniform_real_distribution<> dis(0.0, 1.0);
         if (dis(generator) < epsilonT) {
             // Random heuristic
@@ -212,7 +220,7 @@ int BasicLNS::sampleDestroyHeuristic(BanditStats* stats)
         }
     }
 
-    //iterationCount++; // Increment the iteration count after selection
+   //terationCount++; // Increment the iteration count after selection
 
     return stats->banditIndex;
 }

@@ -47,11 +47,23 @@ struct Neighbor
 
 
 struct BanditStats {
+
+    vector<std::deque<double>> recent_rewards;
     vector<double> destroy_weights;
     vector<double> destroy_weights_squared;
     vector<double> destroy_counts;
-    vector<std::deque<double>> recent_rewards; // Only used for AlphaUCB and EpsilonGreedy
     int banditIndex;
+
+
+    // add contructor
+    BanditStats(int numberOfDestroyHeuristics=0): banditIndex(0) {
+        if (numberOfDestroyHeuristics > 0) {
+            recent_rewards.resize(numberOfDestroyHeuristics);
+            destroy_weights.resize(numberOfDestroyHeuristics,0.0);
+            destroy_weights_squared.resize(numberOfDestroyHeuristics,0.0);
+            destroy_counts.resize(numberOfDestroyHeuristics,0);
+        }
+    }
 };
 
 class BasicLNS
@@ -78,8 +90,8 @@ public:
     {
         stats.clear();
     }
-    heuristicBanditStats.recent_rewards.clear(); // Clear the deque
-    heuristicBanditStats.recent_rewards.shrink_to_fit();
+    //heuristicBanditStats.recent_rewards.clear(); // Clear the deque
+    //heuristicBanditStats.recent_rewards.shrink_to_fit();
     }
     virtual string getSolverName() const = 0;
 protected:
@@ -113,7 +125,7 @@ protected:
     double reaction_factor = -1;
     int selected_neighbor;
     int numberOfNeighborhoodSizeCandidates;
-    int numberOfDestroyHeuristics;
+    int numberOfDestroyHeuristics=8;
     
     // helper variables
     high_resolution_clock::time_point start_time;

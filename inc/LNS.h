@@ -11,7 +11,7 @@
 #include "pps.h"
 #include "winpibt.h"
 
-enum destroy_heuristic { RANDOMAGENTS, RANDOMWALK, INTERSECTION, DESTROY_COUNT };
+enum destroy_heuristic { RANDOMAGENTS, RANDOMWALK, HOTSPOTS, DESTROY_COUNT };
 
 class LNS : public BasicLNS
 {
@@ -44,14 +44,22 @@ private:
     string init_algo_name;
     string replan_algo_name;
     bool use_init_lns; // use LNS to find initial solutions
-    destroy_heuristic destroy_strategy = RANDOMWALK;
+    destroy_heuristic destroy_strategy = RANDOMAGENTS;
     int num_of_iterations;
     string init_destroy_name;
     PIBTPPS_option pipp_option;
 
-    double initial_decayWindow; // New member variable
+    double initial_decayWindow; 
     bool initial_decayWindow_set = false;
+    double temperature= 10000; // temprature for Boltzmann distribution
 
+    double calculatePathEntropy(const Agent& agent);
+    double calculateLocationEntropy( int location, int timestep);
+    std::vector<std::pair<int, double>> computeAgentEntropies();
+
+    void randomWalkWithEntropy(int agent_id, int start_location, int start_timestep,
+                    std::set<int>& conflicting_agents, int neighbor_size,
+                    int upperbound);
 
     PathTable path_table; // 1. stores the paths of all agents in a time-space table;
     // 2. avoid making copies of this variable as much as possible.
@@ -71,13 +79,16 @@ private:
 
     void chooseDestroyHeuristicbyALNS();
 
-    bool generateNeighborByRandomWalk();
-    bool generateNeighborByIntersection();
+    bool generateNeighborBySynchroizedRandomWalk();
+    bool generateNeighborByHotspots();
 
     int findMostDelayedAgent();
     int findRandomAgent() const;
     void randomWalk(int agent_id, int start_location, int start_timestep,
                     set<int>& neighbor, int neighbor_size, int upperbound);
+
+
+    void synchronizedRandomWalk(const vector<int>& seed_agents, set<int>& conflicting_agents, int target_size);
     
     
 

@@ -94,8 +94,11 @@ public:
     string getInstanceName() const { return agent_fname; }
     
     void savePaths(const string& file_name, const vector<Path*>& paths) const;
+    // Add getter for NFZ constraints
+    const std::vector<std::tuple<int, int, int>>& getNFZConstraints() const;
+    
     bool validateSolution(const vector<Path*>& paths, int sum_of_costs, int num_of_colliding_pairs) const;
-
+    
     // Add these structures to store agent parameters
     struct AgentInfo {
         int agent_id;
@@ -125,6 +128,9 @@ private:
     string map_fname;
     string agent_fname;
     int num_of_agents;
+    // Add member to store NFZ constraints: tuple<location, t_start, t_end>
+    std::vector<std::tuple<int, int, int>> nfz_constraints;
+    
     vector<int> start_locations;
     vector<int> goal_locations;
     bool nathan_benchmark = true;

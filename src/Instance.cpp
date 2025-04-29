@@ -259,24 +259,112 @@ bool Instance::loadMap()
     // Read number of obstacles
     getline(myfile, line);
     int num_obstacles = stoi(line);
-    cout << "Number of obstacles: " << num_obstacles << endl;
 
-    // Read obstacle coordinates
-    int x, y, z;
-    while (getline(myfile, line))
+ 
+    // Read permanent obstacle coordinates
+    int count_perm = 0;
+    for (int i = 0; i < num_obstacles; ++i) 
     {
-        istringstream voxel_line(line);
-        voxel_line >> x >> y >> z;
+        if (!getline(myfile, line)) { cerr << "Error: Unexpected end of file while reading permanent obstacles. Expected " << num_obstacles << ", got " << i << endl; return false; }
+        istringstream coords(line);
+        int x, y, z;
+        if (!(coords >> x >> y >> z)) { cerr << "Error: Failed to parse permanent obstacle coordinates on line " << (i + 3) << ": " << line << endl; return false; } // +3 for header lines
+
         if (x >= 0 && x < num_of_rows && y >= 0 && y < num_of_cols && z >= 0 && z < num_of_depth)
         {
-            my_map[linearizeCoordinate(x, y, z)] = true; // x is row, y is col
+            int loc = linearizeCoordinate(x, y, z);
+            if (!my_map[loc]) { // Avoid duplicates if any
+                my_map[loc] = true;
+                count_perm++;
+            }
+        } else {
+            cerr << "Warning: Obstacle coordinate out of bounds on line " << (i+3) << ": (" << x << "," << y << "," << z << "). Skipping." << endl;
         }
     }
+    cout << "Successfully loaded " << count_perm << " permanent obstacles." << endl;
+
+    // Read NFZ data
+    nfz_constraints.clear();
+
+    if (!getline(myfile, line)) {
+        cerr << "Error: Cannot read NFZ data from map file." << endl;
+        return false;
+    }
+
+    int num_nfz;
+    try {
+        num_nfz = stoi(line);
+    } catch (const std::invalid_argument& ia) {
+        cerr << "Error: Invalid number format for NFZ: " << line << endl;
+        return false;
+    } catch (const std::out_of_range& oor) {
+        cerr << "Error: Number of NFZs out of range: " << line << endl;
+        return false;
+    }
+
+    cout << "Number of NFZs: " << num_nfz << endl;
+
+    // read each nfz
+    for (int i = 0; i < num_nfz; i++) {
+
+        if (!getline(myfile, line)) {
+            cerr << "Error: Cannot read NFZ data from map file." << endl;
+            return false;
+        }
+
+        istringstream metadata(line);
+        int zone_id, t_start, t_end, num_voxels;
+        if (!(metadata >> zone_id >> t_start >> t_end >> num_voxels)) {
+            cerr << "Error: Invalid NFZ metadata format: " << line << endl;
+            return false;
+        }
+        cout << "NFZ " << zone_id << " from t=" << t_start << " to t=" << t_end << " with " << num_voxels << " voxels" << endl;
+
+        if (t_start > t_end) {
+            cerr << "Error: Invalid NFZ time range: " << t_start << " to " << t_end << endl;
+            return false;
+        }
+
+        // read each voxel
+        for (int j = 0; j < num_voxels; j++) {
+            if (!getline(myfile, line)) {
+                cerr << "Error: Cannot read NFZ data from map file." << endl;
+                return false;
+            }
+
+            istringstream voxel_coords(line);
+            int vx, vy, vz;
+            if (!(voxel_coords >> vx >> vy >> vz)) {
+                cerr << "Error: Invalid voxel coordinates format: " << line << endl;
+                return false;
+            }
+
+            if (vx >= 0 && vx < num_of_rows && vy >= 0 && vy < num_of_cols && vz >= 0 && vz < num_of_depth) {
+                int loc = linearizeCoordinate(vx, vy, vz);
+                nfz_constraints.emplace_back(loc, t_start, t_end);
+            } else {
+                cerr << "Error: Voxel coordinates out of bounds: " << vx << "," << vy << "," << vz << endl;
+                return false;
+            }
+            
+        }
+         
+    }
+
+    cout << "Finished loading NFZs. Total NFZ constraints added: " << nfz_constraints.size() << endl;
+    
+    
+    
 
     myfile.close();
     return true;
 }
 
+
+// Getter for NFZ constraints
+const std::vector<std::tuple<int, int, int>>& Instance::getNFZConstraints() const {
+    return nfz_constraints;
+}
 
 void Instance::printMap() const
 {
