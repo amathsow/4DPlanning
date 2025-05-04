@@ -303,6 +303,14 @@ bool LNS::runPP()
     }
     // **************************************************
     
+    // *** ADD NFZ CONSTRAINTS from Instance to ConstraintTable ***
+    for (const auto& nfz_constraint : instance.getNFZConstraints()) { 
+        constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
+                                   std::get<1>(nfz_constraint), // t_start
+                                   std::get<2>(nfz_constraint)); // t_end
+    }
+    // **********************************************************
+    
     // Use index-based iteration instead of iterator to ensure we process agents in order
     for (size_t idx = 0; idx < agents_to_plan.size() && ((fsec)(Time::now() - time)).count() < T; idx++)
     {
@@ -493,8 +501,10 @@ void LNS::chooseDestroyHeuristicbyALNS()
 
 bool LNS::generateNeighborBySynchroizedRandomWalk()
 {
+    cout << "Generating neighbor by synchronized random walk..." << endl;
     if (neighbor_size >= (int)agents.size())
     {
+        cout << "neighbor size is already at maximum capacity" << endl;
         neighbor.agents.resize(agents.size());
         for (int i = 0; i < (int)agents.size(); i++)
             neighbor.agents[i] = i;
@@ -514,9 +524,10 @@ bool LNS::generateNeighborBySynchroizedRandomWalk()
     sort(delayed_agents.begin(), delayed_agents.end(),
          [](const auto& a, const auto& b) { return a.first > b.first; });
 
+
     // Select top k agents as seeds (k = min(3, neighbor_size/2))
   
-    int num_seeds = 1 + std::rand() % (neighbor_size / 3);
+    int num_seeds = 1 + std::rand() % (neighbor_size / 2);
     set<int> neighbors_set;
     vector<int> seed_agents;
 
