@@ -29,11 +29,9 @@ Path SpaceTimeAStar::findPath(const ConstraintTable& constraint_table)
 {
     reset();
     Path path;
-    cout << "Starting path finding from " << start_location << " to " << goal_location << endl;
     
     if (constraint_table.constrained(start_location, 0))
     {
-        cout << "Start location is constrained at time 0" << endl;
         return path;
     }
     
@@ -41,8 +39,7 @@ Path SpaceTimeAStar::findPath(const ConstraintTable& constraint_table)
     auto static_timestep = constraint_table.getMaxTimestep() + 1;
     auto last_target_collision_time = constraint_table.getLastCollisionTimestep(goal_location);
     
-    cout << "Holding time: " << holding_time << ", Static timestep: " << static_timestep 
-         << ", Last collision: " << last_target_collision_time << endl;
+
     
     // generate start and add it to the OPEN & FOCAL list
     auto h = max(max(my_heuristic[start_location], holding_time), last_target_collision_time + 1);

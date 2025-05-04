@@ -33,7 +33,7 @@ int main(int argc, char** argv)
              "use LNS to find initial solutions if the initial solver fails")
         ("neighborSize", po::value<int>()->default_value(8), "Size of the neighborhood")
         ("neighborCandidateSizes", po::value<int>()->default_value(1), "Number of possible neighborhood sizes (bandit adaptation)")
-        ("maxIterations", po::value<int>()->default_value(0), "maximum number of iterations")
+        ("maxIterations", po::value<int>()->default_value(10), "maximum number of iterations")
         ("alphaUCB", po::value<double>()->default_value(10000), "parameter alpha of UCB")
         ("initialEpsilon", po::value<double>()->default_value(0.5), "Initial epsilon greedy")
         ("lambdaDecay", po::value<double>()->default_value(5), "lambda decay for epsilon greedy")
@@ -41,7 +41,7 @@ int main(int argc, char** argv)
         ("initAlgo", po::value<std::string>()->default_value("PP"),
                 "MAPF algorithm for finding the initial solution (PP, PPS, PIBT, winPIBT)")
         ("replanAlgo", po::value<std::string>()->default_value("PP"),
-                "MAPF algorithm for replanning (EECBS, CBS, PP)")
+                "MAPF algorithm for replanning (EECBS, CBS, PP, PPS,PIBT, winPIBT)")
         ("destroyStrategy", po::value<std::string>()->default_value("Adaptive"),
                 "Heuristics for finding subgroups (Random, RandomWalk, Hotspots, Adaptive)")
         ("pibtWindow", po::value<int>()->default_value(5),

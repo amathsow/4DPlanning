@@ -3,6 +3,10 @@
 #include <fstream>
 #include <sstream>
 #include <iostream>
+#include <numeric>
+#include <cmath>
+#include <algorithm>
+#include <cassert>
 
 
 
@@ -12,7 +16,8 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
          BasicLNS(instance, time_limit, neighbor_size, screen, bandit_algorithm_name, neighborhoodSizes, alphaUCB, initialEpsilon, lambdaDecay, decayWindow,DESTROY_COUNT),
          init_algo_name(init_algo_name),  replan_algo_name(replan_algo_name), num_of_iterations(num_of_iterations),
          use_init_lns(use_init_lns),init_destroy_name(init_destroy_name),
-         path_table(instance.map_size), pipp_option(pipp_option)
+         path_table(instance.map_size, instance.num_of_cols), 
+         pipp_option(pipp_option)
 {
     start_time = Time::now();
     replan_time_limit = time_limit / 100;
@@ -184,11 +189,18 @@ bool LNS::run()
         }
 
         
-        if (replan_algo_name == "PP")
+        // Determine which replanning algorithm to use
+        if (replan_algo_name == "PP") {
             succ = runPP();
-        else
-        {
-            cerr << "Wrong replanning strategy" << endl;
+        } else if (replan_algo_name == "PIBT") {
+            succ = runPIBT();
+        } else if (replan_algo_name == "PPS") {
+            succ = runPPS();
+        } else if (replan_algo_name == "winPIBT") {
+            succ = runWinPIBT();
+        } 
+        else {
+            cerr << "Error: Unknown or unimplemented replanning strategy '" << replan_algo_name << "'" << endl;
             exit(-1);
         }
 
@@ -268,6 +280,13 @@ bool LNS::runPP()
 {
     auto agents_to_plan = neighbor.agents;
     
+    // *** Sort the selected agents by their start times ***
+    std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
+              [this](int a, int b) { // Lambda function for comparison
+                  return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
+              });
+    // *************************************************
+    
     int remaining_agents = (int)agents_to_plan.size();
     neighbor.sum_of_costs = 0;
     runtime = ((fsec)(Time::now() - start_time)).count();
@@ -338,7 +357,7 @@ bool LNS::runPP()
         
         remaining_agents--;
         path_table.insertPath(agents[id].id, agents[id].path);
-
+        
     }
     
     // If we've successfully planned for all agents and have a better solution, accept it
@@ -501,7 +520,6 @@ void LNS::chooseDestroyHeuristicbyALNS()
 
 bool LNS::generateNeighborBySynchroizedRandomWalk()
 {
-    cout << "Generating neighbor by synchronized random walk..." << endl;
     if (neighbor_size >= (int)agents.size())
     {
         cout << "neighbor size is already at maximum capacity" << endl;

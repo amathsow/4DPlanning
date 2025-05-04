@@ -11,6 +11,7 @@ ReservationTable::ReservationTable(const ConstraintTable& constraint_table,
     start_time(start_time), agent_speed(agent_speed), agent_radius(agent_radius),
     sit(constraint_table.map_size) {}
 
+
 void ReservationTable::insert2SIT(int location, int t_min, int t_max)
 {
 	assert(t_min >= 0 and t_min < t_max and !sit[location].empty());
@@ -134,7 +135,7 @@ void ReservationTable::updateSIT_vertex_only(int location)
 {
     if (!sit[location].empty()) // Already updated
         return;
-
+    
     // Initialize with a single large safe interval [start_time, infinity)
     double effective_start_time = std::max(0.0, static_cast<double>(this->start_time));
     sit[location].emplace_back(static_cast<int>(std::floor(effective_start_time)),
@@ -158,6 +159,7 @@ void ReservationTable::updateSIT_vertex_only(int location)
             insert2SIT(location, landmark.first, landmark.first + 1);
         }
     }
+
     // Note: We do NOT insert path conflicts here - we'll check them dynamically
 }
 

@@ -97,23 +97,46 @@ void PathTable::getConflictingAgents(int agent_id, set<int>& conflicting_agents,
                 // We can't check geometric collisions directly here since we don't have access to 
                 // ConstraintTable. But we can identify potentially conflicting agents based on proximity.
                 
-                // Get coordinates for both agents
+                // Infer num_rows and assume fixed depth (adjust if needed)
+                size_t assumed_depth = 4; // WARNING: Assuming fixed depth
+                if (num_cols == 0 || assumed_depth == 0) return; // Avoid division by zero
+                size_t map_rows = table.size() / (num_cols * assumed_depth);
+                if (map_rows == 0) return; // Cannot infer rows
+                size_t plane_size = num_cols * map_rows;
+
+
+                // Get coordinates for both agents in 3D
                 int from_x = from % num_cols;
-                int from_y = from / num_cols;
+                int from_y = (from % plane_size) / num_cols;
+                int from_z = from / plane_size;
+
                 int to_x = to % num_cols;
-                int to_y = to / num_cols;
+                int to_y = (to % plane_size) / num_cols;
+                int to_z = to / plane_size;
                 
                 int other_from_x = other_from % num_cols;
-                int other_from_y = other_from / num_cols;
+                int other_from_y = (other_from % plane_size) / num_cols;
+                int other_from_z = other_from / plane_size;
+
                 int other_to_x = other_to % num_cols;
-                int other_to_y = other_to / num_cols;
+                int other_to_y = (other_to % plane_size) / num_cols;
+                int other_to_z = other_to / plane_size;
                 
-                // Calculate Manhattan distance between endpoints
-                int dist1 = abs(to_x - other_to_x) + abs(to_y - other_to_y);
-                int dist2 = abs(from_x - other_from_x) + abs(from_y - other_from_y);
+                // Calculate squared Euclidean distance between endpoints in 3D
+                double dx1 = static_cast<double>(to_x - other_to_x);
+                double dy1 = static_cast<double>(to_y - other_to_y);
+                double dz1 = static_cast<double>(to_z - other_to_z);
+                double dist1_sq = dx1*dx1 + dy1*dy1 + dz1*dz1;
+
+                double dx2 = static_cast<double>(from_x - other_from_x);
+                double dy2 = static_cast<double>(from_y - other_from_y);
+                double dz2 = static_cast<double>(from_z - other_from_z);
+                double dist2_sq = dx2*dx2 + dy2*dy2 + dz2*dz2;
+
+                double threshold_sq = 1.0; // Squared distance threshold (adjust as needed)
                 
-                // If agents are close enough for potential geometric collision
-                if (dist1 < 3 || dist2 < 3) {  // Using a threshold of 3 grid cells
+                // If agents' paths endpoints are close enough in 3D space
+                if (dist1_sq < threshold_sq || dist2_sq < threshold_sq) { 
                     conflicting_agents.insert(other_agent);
                 }
             }
