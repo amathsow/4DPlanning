@@ -5,6 +5,11 @@
 #include <iostream>
 #include <numeric>
 #include <cmath>
+#include <random>
+#include <set>
+#include <unordered_map>
+#include <vector>
+#include <tuple>
 #include <algorithm>
 #include <cassert>
 
@@ -38,6 +43,12 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
         heuristicBanditStats.destroy_weights.assign(DESTROY_COUNT, 1);
         heuristicBanditStats.destroy_weights_squared.assign(DESTROY_COUNT, 1);
         heuristicBanditStats.destroy_counts.assign(DESTROY_COUNT, 0);
+
+        heuristicBanditStats.recent_rewards.resize(DESTROY_COUNT);
+        for (int i = 0; i < DESTROY_COUNT; i++)
+        {
+            heuristicBanditStats.recent_rewards[i].resize(decayWindow);
+        }
         decay_factor = 0;
         reaction_factor = 0;
         if(numberOfNeighborhoodSizeCandidates > 0)
@@ -55,6 +66,8 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
         destroy_strategy = RANDOMWALK;
     else if (destroy_name == "Hotspots")
         destroy_strategy = HOTSPOTS;
+    else if (destroy_name == "Intersection")
+        destroy_strategy = INTERSECTION;
     else if (destroy_name == "Random")
         destroy_strategy = RANDOMAGENTS;
     else
@@ -157,6 +170,9 @@ bool LNS::run()
             case HOTSPOTS:
                 succ = generateNeighborByHotspots();
                 break;
+            case INTERSECTION:
+                succ = generateNeighborByIntersection();
+                break;
             case RANDOMAGENTS:
                 neighbor.agents.resize(agents.size());
                 for (int i = 0; i < (int)agents.size(); i++)
@@ -190,15 +206,14 @@ bool LNS::run()
 
         
         // Determine which replanning algorithm to use
-        if (replan_algo_name == "PP") {
+        if (replan_algo_name == "PP") 
             succ = runPP();
-        } else if (replan_algo_name == "PIBT") {
+        else if (replan_algo_name == "PIBT")
             succ = runPIBT();
-        } else if (replan_algo_name == "PPS") {
+        else if (replan_algo_name == "PPS")
             succ = runPPS();
-        } else if (replan_algo_name == "winPIBT") {
+        else if (replan_algo_name == "winPIBT")
             succ = runWinPIBT();
-        } 
         else {
             cerr << "Error: Unknown or unimplemented replanning strategy '" << replan_algo_name << "'" << endl;
             exit(-1);
@@ -279,7 +294,7 @@ bool LNS::getInitialSolution()
 bool LNS::runPP()
 {
     auto agents_to_plan = neighbor.agents;
-    
+    //std::random_shuffle(agents_to_plan.begin(), agents_to_plan.end());
     // *** Sort the selected agents by their start times ***
     std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
               [this](int a, int b) { // Lambda function for comparison
@@ -288,6 +303,7 @@ bool LNS::runPP()
     // *************************************************
     
     int remaining_agents = (int)agents_to_plan.size();
+    auto p = agents_to_plan.begin();
     neighbor.sum_of_costs = 0;
     runtime = ((fsec)(Time::now() - start_time)).count();
     double T = time_limit - runtime; // time limit
@@ -323,17 +339,18 @@ bool LNS::runPP()
     // **************************************************
     
     // *** ADD NFZ CONSTRAINTS from Instance to ConstraintTable ***
-    for (const auto& nfz_constraint : instance.getNFZConstraints()) { 
-        constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
-                                   std::get<1>(nfz_constraint), // t_start
-                                   std::get<2>(nfz_constraint)); // t_end
-    }
+    //for (const auto& nfz_constraint : instance.getNFZConstraints()) { 
+    //    constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
+    //                               std::get<1>(nfz_constraint), // t_start
+    //                               std::get<2>(nfz_constraint)); // t_end
+    //}
     // **********************************************************
     
-    // Use index-based iteration instead of iterator to ensure we process agents in order
-    for (size_t idx = 0; idx < agents_to_plan.size() && ((fsec)(Time::now() - time)).count() < T; idx++)
+    while (p != agents_to_plan.end() && ((fsec)(Time::now() - time)).count() < T)
     {
-        int id = agents_to_plan[idx];
+        int id = *p;
+        p++;
+
         if (screen >= 2)
             cout << "Remaining agents = " << remaining_agents <<
                  ", remaining time = " << T - ((fsec)(Time::now() - time)).count() << " seconds. " << endl
@@ -341,13 +358,11 @@ bool LNS::runPP()
         
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
 
-        //int path_collisions = agents[id].path_planner->num_collisions; 
-        //cout << "Path collisions = " << path_collisions << endl;
+        int path_collisions = agents[id].path_planner->num_collisions; 
 
         
         // If no path found, break out
-        if (agents[id].path.empty())
-            break;
+        if (agents[id].path.empty()) break;
         
         neighbor.sum_of_costs += (int)agents[id].path.size() - 1;
         
@@ -357,6 +372,7 @@ bool LNS::runPP()
         
         remaining_agents--;
         path_table.insertPath(agents[id].id, agents[id].path);
+        p++;
         
     }
     
@@ -365,30 +381,29 @@ bool LNS::runPP()
     {
         return true;
     }
-    else // Otherwise, roll back to previous paths
+    else // stick to old paths
     {
-        if (remaining_agents > 0)
+        if (p != agents_to_plan.end())
             num_of_failures++;
-        
-        // Delete any new paths we've created
-        for (size_t i = 0; i < agents_to_plan.size() - remaining_agents; i++)
+        auto p2 = agents_to_plan.begin();
+        while (p2 != p)
         {
-            int a = agents_to_plan[i];
+            int a = *p2;
             path_table.deletePath(agents[a].id, agents[a].path);
+            ++p2;
         }
-        
-        // Restore old paths if available
         if (!neighbor.old_paths.empty())
         {
-            for (size_t i = 0; i < neighbor.agents.size(); i++)
+            p2 = neighbor.agents.begin();
+            for (int i = 0; i < (int)neighbor.agents.size(); i++)
             {
-                int a = neighbor.agents[i];
+                int a = *p2;
                 agents[a].path = neighbor.old_paths[i];
                 path_table.insertPath(agents[a].id, agents[a].path);
+                ++p2;
             }
             neighbor.sum_of_costs = neighbor.old_sum_of_costs;
         }
-        
         return false;
     }
 }
@@ -516,6 +531,58 @@ void LNS::chooseDestroyHeuristicbyALNS()
         default : cerr << "ERROR" << endl; exit(-1);
     }
     
+}
+
+bool LNS::generateNeighborByIntersection()
+{
+    if (intersections.empty())
+    {
+        for (int i = 0; i < instance.map_size; i++)
+        {
+            if (!instance.isObstacle(i) && instance.getDegree(i) > 2)
+                intersections.push_back(i);
+        }
+    }
+
+    set<int> neighbors_set;
+    auto pt = intersections.begin();
+    std::advance(pt, rand() % intersections.size());
+    int location = *pt;
+    path_table.get_agents(neighbors_set, neighbor_size, location);
+    if (neighbors_set.size() < neighbor_size)
+    {
+        set<int> closed;
+        closed.insert(location);
+        std::queue<int> open;
+        open.push(location);
+        while (!open.empty() && (int) neighbors_set.size() < neighbor_size)
+        {
+            int curr = open.front();
+            open.pop();
+            for (auto next : instance.getNeighbors(curr))
+            {
+                if (closed.count(next) > 0)
+                    continue;
+                open.push(next);
+                closed.insert(next);
+                if (instance.getDegree(next) >= 3)
+                {
+                    path_table.get_agents(neighbors_set, neighbor_size, next);
+                    if ((int) neighbors_set.size() == neighbor_size)
+                        break;
+                }
+            }
+        }
+    }
+    neighbor.agents.assign(neighbors_set.begin(), neighbors_set.end());
+    if (neighbor.agents.size() > neighbor_size)
+    {
+        std::random_shuffle(neighbor.agents.begin(), neighbor.agents.end());
+        neighbor.agents.resize(neighbor_size);
+    }
+    if (screen >= 2)
+        cout << "Generate " << neighbor.agents.size() << " neighbors by intersection " << location << endl;
+    return true;
 }
 
 bool LNS::generateNeighborBySynchroizedRandomWalk()

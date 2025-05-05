@@ -43,7 +43,7 @@ int main(int argc, char** argv)
         ("replanAlgo", po::value<std::string>()->default_value("PP"),
                 "MAPF algorithm for replanning (EECBS, CBS, PP, PPS,PIBT, winPIBT)")
         ("destroyStrategy", po::value<std::string>()->default_value("Adaptive"),
-                "Heuristics for finding subgroups (Random, RandomWalk, Hotspots, Adaptive)")
+                "Heuristics for finding subgroups (Random, RandomWalk, Hotspots, Intersection, Adaptive)")
         ("pibtWindow", po::value<int>()->default_value(5),
              "window size for winPIBT")
         ("winPibtSoftmode", po::value<bool>()->default_value(true),

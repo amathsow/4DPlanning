@@ -184,42 +184,57 @@ def generate_uav_scenarios(
     if width == 0: # Check if map reading failed
         return
 
+    # --- Create list of valid (non-obstacle) locations --- 
+    valid_locations = []
+    for z in range(depth):
+        for y in range(height):
+            for x in range(width):
+                coord = (x, y, z)
+                if coord not in permanent_obstacles:
+                    valid_locations.append(coord)
 
-    # --- Generate Scenarios ---
+    if len(valid_locations) < 2:
+        print(f"Error: Not enough valid locations ({len(valid_locations)}) in the map '{map_filename}' to place agents.")
+        return
+    # ----------------------------------------------------
+
+    # --- Generate Scenarios --- 
     for sim in range(num_simulations):
         agents = []
         agent_starts_goals = set() # Avoid duplicate start/goal pairs within a scenario
 
-        for agent_id in range(num_agents):
-            attempts = 0
-            while attempts < 1000: # Limit attempts to find valid start/goal
-                # Generate start/goal, ensuring they are not permanent obstacles
-                start = (np.random.randint(0, width),
-                         np.random.randint(0, height),
-                         np.random.randint(0, depth))
+        print(f"Generating scenario {sim}...") # Added progress indicator
+        agents_added = 0
+        total_attempts = 0
+        max_total_attempts = num_agents * 1000 # Overall limit
 
-                goal = (np.random.randint(0, width),
-                        np.random.randint(0, height),
-                        np.random.randint(0, depth))
+        while agents_added < num_agents and total_attempts < max_total_attempts:
+            total_attempts += 1
+            # Sample two distinct valid locations uniformly
+            try:
+                start, goal = random.sample(valid_locations, 2)
+            except ValueError:
+                 print(f"Error: Could not sample 2 distinct locations from {len(valid_locations)} valid locations. Check map.")
+                 return # Cannot proceed
 
+            # Check if this start/goal pair has already been used
+            if (start, goal) not in agent_starts_goals:
+                # Generate other agent parameters
                 start_time = np.random.randint(1, 1801) # Random start time 1s-1800s
                 radius = np.random.uniform(0.5, 2.0)   # Random radius 0.5m-2.0m
                 speed = np.random.uniform(1, 5)       # Random speed 1m/s-5m/s
 
-                if (start != goal and
-                    start not in permanent_obstacles and
-                    goal not in permanent_obstacles and
-                    (start, goal) not in agent_starts_goals):
-                    agents.append({
-                        "id": agent_id,
-                        "start": start, "goal": goal, "start_time": start_time,
-                        "radius": radius, "speed": speed
-                    })
-                    agent_starts_goals.add((start, goal))
-                    break # Found valid agent
-                attempts += 1
-            if attempts >= 1000:
-                 print(f"Warning: Could not place agent {agent_id} in scenario {sim} after {attempts} attempts. Skipping agent.")
+                agents.append({
+                    "id": agents_added, # Use agents_added as ID
+                    "start": start, "goal": goal, "start_time": start_time,
+                    "radius": radius, "speed": speed
+                })
+                agent_starts_goals.add((start, goal))
+                agents_added += 1
+            # No need for inner attempt loop or obstacle checks anymore
+
+        if agents_added < num_agents:
+             print(f"Warning: Only able to place {agents_added}/{num_agents} agents in scenario {sim} after {total_attempts} attempts due to unique start/goal pair requirement.")
 
 
         # Sort agents by start time
@@ -261,7 +276,7 @@ generated_map_path = generate_uav_environment_with_nfz(
 if generated_map_path:
     generate_uav_scenarios(
         map_filename=generated_map_path,
-        num_agents=100,              # Number of agents per scenario
+        num_agents=1000,              # Number of agents per scenario
         num_simulations=5,           # Generate 5 scenarios
         output_folder=output_directory
     )

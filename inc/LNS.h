@@ -11,7 +11,7 @@
 #include "pps.h"
 #include "winpibt.h"
 
-enum destroy_heuristic { RANDOMAGENTS, RANDOMWALK, HOTSPOTS, DESTROY_COUNT };
+enum destroy_heuristic { RANDOMAGENTS, RANDOMWALK, HOTSPOTS, INTERSECTION, DESTROY_COUNT };
 
 class LNS : public BasicLNS
 {
@@ -81,6 +81,7 @@ private:
 
     bool generateNeighborBySynchroizedRandomWalk();
     bool generateNeighborByHotspots();
+    bool generateNeighborByIntersection();
 
     int findMostDelayedAgent();
     int findRandomAgent() const;
