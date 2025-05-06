@@ -146,11 +146,23 @@ def generate_uav_scenarios(
     map_filename, # Use the generated map with NFZs
     num_agents=50,
     num_simulations=10,
-    output_folder="uav_scenarios_nfz" # Use the same folder
+    output_folder="uav_scenarios_nfz", # Use the same folder
+    grouped_start_times_config=None # List of tuples: [(time1, count1), (time2, count2), ...]
 ):
     """
     Generates .3dscen files for agents, referencing the provided .3dmap file.
-    Requires knowledge of permanent obstacles from the map file to place agents.
+    Agents specified in grouped_start_times_config are generated first with fixed
+    start times, preserving the specified group order. Remaining agents get
+    random start times and are appended.
+
+    Args:
+        map_filename (str): Path to the .3dmap file.
+        num_agents (int): Total number of agents per scenario.
+        num_simulations (int): Number of scenario files to generate.
+        output_folder (str): Directory to save scenario files.
+        grouped_start_times_config (list, optional): A list of tuples like
+                                                    [(start_time_1, num_agents_1), (start_time_2, num_agents_2), ...].
+                                                    The order determines the output sequence. Defaults to None.
     """
     os.makedirs(output_folder, exist_ok=True)
 
@@ -184,7 +196,7 @@ def generate_uav_scenarios(
     if width == 0: # Check if map reading failed
         return
 
-    # --- Create list of valid (non-obstacle) locations --- 
+    # --- Create list of valid (non-obstacle) locations ---
     valid_locations = []
     for z in range(depth):
         for y in range(height):
@@ -198,62 +210,135 @@ def generate_uav_scenarios(
         return
     # ----------------------------------------------------
 
-    # --- Generate Scenarios --- 
+    # --- Validate Group Config ---
+    total_grouped_agents = 0
+    max_grouped_start_time = 0
+    if grouped_start_times_config:
+        for start_time, count in grouped_start_times_config:
+            if count <= 0:
+                print(f"Warning: Group config has non-positive count ({count}) for time {start_time}. Ignoring.")
+                continue # Skip invalid group counts
+            total_grouped_agents += count
+            max_grouped_start_time = max(max_grouped_start_time, start_time)
+        if total_grouped_agents > num_agents:
+            print(f"Warning: Requested {total_grouped_agents} grouped agents, but only generating {num_agents} total. "
+                  "Will only generate agents up to the limit, preserving group order.")
+            # Adjust the config implicitly by how many we generate later
+    # -----------------------------
+
+
+    # --- Generate Scenarios ---
     for sim in range(num_simulations):
-        agents = []
+        all_agents_in_scenario = []
         agent_starts_goals = set() # Avoid duplicate start/goal pairs within a scenario
+        agents_generated_count = 0
+        max_total_attempts_overall = num_agents * 1000 # Safety break
 
-        print(f"Generating scenario {sim}...") # Added progress indicator
-        agents_added = 0
-        total_attempts = 0
-        max_total_attempts = num_agents * 1000 # Overall limit
+        print(f"Generating scenario {sim}...")
 
-        while agents_added < num_agents and total_attempts < max_total_attempts:
-            total_attempts += 1
-            # Sample two distinct valid locations uniformly
-            try:
-                start, goal = random.sample(valid_locations, 2)
-            except ValueError:
-                 print(f"Error: Could not sample 2 distinct locations from {len(valid_locations)} valid locations. Check map.")
-                 return # Cannot proceed
+        # 1. Generate grouped agents
+        if grouped_start_times_config:
+            for start_time, group_count in grouped_start_times_config:
+                 if agents_generated_count >= num_agents: break # Stop if we hit the total agent limit
 
-            # Check if this start/goal pair has already been used
-            if (start, goal) not in agent_starts_goals:
-                # Generate other agent parameters
-                start_time = np.random.randint(1, 1801) # Random start time 1s-1800s
-                radius = np.random.uniform(0.5, 2.0)   # Random radius 0.5m-2.0m
-                speed = np.random.uniform(1, 5)       # Random speed 1m/s-5m/s
+                 print(f"  Generating group: {group_count} agents at start_time {start_time}")
+                 agents_in_group_added = 0
+                 attempts_for_group = 0
+                 max_attempts_for_group = group_count * 100 # Limit attempts per group
 
-                agents.append({
-                    "id": agents_added, # Use agents_added as ID
-                    "start": start, "goal": goal, "start_time": start_time,
-                    "radius": radius, "speed": speed
-                })
-                agent_starts_goals.add((start, goal))
-                agents_added += 1
-            # No need for inner attempt loop or obstacle checks anymore
+                 while agents_in_group_added < group_count and agents_generated_count < num_agents and attempts_for_group < max_attempts_for_group:
+                      attempts_for_group += 1
+                      max_total_attempts_overall -= 1
+                      if max_total_attempts_overall <= 0: break # Overall safety break
 
-        if agents_added < num_agents:
-             print(f"Warning: Only able to place {agents_added}/{num_agents} agents in scenario {sim} after {total_attempts} attempts due to unique start/goal pair requirement.")
+                      try:
+                           start, goal = random.sample(valid_locations, 2)
+                      except ValueError:
+                           print(f"Error: Could not sample 2 distinct locations from {len(valid_locations)}. Check map.")
+                           return
+
+                      if (start, goal) not in agent_starts_goals:
+                           radius = np.random.uniform(0.5, 2.0)
+                           speed = np.random.uniform(1, 5)
+
+                           all_agents_in_scenario.append({
+                                "id": -1, # Assign final ID later
+                                "start": start, "goal": goal, "start_time": start_time, # Fixed start time
+                                "radius": radius, "speed": speed
+                           })
+                           agent_starts_goals.add((start, goal))
+                           agents_in_group_added += 1
+                           agents_generated_count += 1
+
+                 if agents_in_group_added < group_count:
+                      print(f"  Warning: Only placed {agents_in_group_added}/{group_count} agents for start_time {start_time} after {attempts_for_group} attempts.")
+                 if max_total_attempts_overall <= 0:
+                      print("  Warning: Hit overall attempt limit during grouped generation.")
+                      break # Exit outer loop if overall limit hit
 
 
-        # Sort agents by start time
-        agents.sort(key=lambda agent: agent['start_time'])
+        # 2. Generate remaining random agents
+        num_random_agents_to_add = num_agents - agents_generated_count
+        if num_random_agents_to_add > 0:
+            print(f"  Generating {num_random_agents_to_add} remaining agents with random start times.")
+            random_agents_added = 0
+            attempts_for_random = 0
+            max_attempts_for_random = num_random_agents_to_add * 100
 
-        # Save to .3dscen file
+            random_agents_list = [] # Temporary list for random agents
+
+            while random_agents_added < num_random_agents_to_add and attempts_for_random < max_attempts_for_random:
+                attempts_for_random += 1
+                max_total_attempts_overall -= 1
+                if max_total_attempts_overall <= 0: break # Overall safety break
+
+                try:
+                    start, goal = random.sample(valid_locations, 2)
+                except ValueError:
+                    print(f"Error: Could not sample 2 distinct locations from {len(valid_locations)}. Check map.")
+                    return
+
+                if (start, goal) not in agent_starts_goals:
+                    # Assign random start time, ensuring it's > max grouped time if groups exist
+                    random_start_time = np.random.randint(max_grouped_start_time + 1, max_grouped_start_time + 1801)
+
+                    radius = np.random.uniform(0.5, 2.0)
+                    speed = np.random.uniform(1, 5)
+
+                    random_agents_list.append({
+                        "id": -1, # Assign final ID later
+                        "start": start, "goal": goal, "start_time": random_start_time,
+                        "radius": radius, "speed": speed
+                    })
+                    agent_starts_goals.add((start, goal))
+                    random_agents_added += 1
+                    agents_generated_count += 1 # Increment overall count
+
+            if random_agents_added < num_random_agents_to_add:
+                print(f"  Warning: Only placed {random_agents_added}/{num_random_agents_to_add} random agents after {attempts_for_random} attempts.")
+            if max_total_attempts_overall <= 0:
+                 print("  Warning: Hit overall attempt limit during random generation.")
+
+            # Sort ONLY the random agents by their start time
+            random_agents_list.sort(key=lambda agent: agent['start_time'])
+            # Append sorted random agents to the main list
+            all_agents_in_scenario.extend(random_agents_list)
+
+
+        # 3. Assign final sequential IDs
+        for i, agent in enumerate(all_agents_in_scenario):
+            agent['id'] = i
+
+        # 4. Save to .3dscen file (NO final sort needed)
         scen_filename = os.path.join(output_folder, f"scenario_{sim}.3dscen")
         with open(scen_filename, "w") as scen_file:
-            # Dimensions again (standard for .3dscen)
             scen_file.write(f"{width} {height} {depth}\n")
-            # Number of agents in this scenario
-            scen_file.write(f"{len(agents)}\n")
-            # Agent data
-            for agent in agents:
-                 # Format: start_x start_y start_z goal_x goal_y goal_z start_time radius speed optimal_path_len (0 for now)
+            scen_file.write(f"{len(all_agents_in_scenario)}\n") # Use actual number generated
+            for agent in all_agents_in_scenario:
                 scen_file.write(f"{agent['start'][0]} {agent['start'][1]} {agent['start'][2]} "
                                 f"{agent['goal'][0]} {agent['goal'][1]} {agent['goal'][2]} "
                                 f"{agent['start_time']} {agent['radius']:.2f} {agent['speed']:.2f} "
-                                f"0\n") # optimal_path_len is 0
+                                f"0\n")
 
     print(f"\nGenerated {num_simulations} scenario files in {output_folder} referencing map {os.path.basename(map_filename)}")
 
@@ -261,24 +346,37 @@ def generate_uav_scenarios(
 # --- Main Execution ---
 output_directory = "uav_scenarios_nfz" # Define output directory
 
-# 1. Generate the environment map with NFZs
-#    Using Linkoping dimensions and reasonable NFZ parameters
-generated_map_path = generate_uav_environment_with_nfz(
-    grid_size=(100, 100, 4),
-    obstacle_density=0.05,       # 5% permanent obstacles (~200k for this size)
-    num_no_fly_zones=2,          # Generate 3 NFZs
-    nfz_size_range=(100, 500),   # Each NFZ has 100-500 voxels
-    nfz_time_range=(1, 100),    # NFZs active between t=60s and t=600s
-    output_folder=output_directory
-)
+# 1. Generate the environment map with NFZs (or ensure it exists)
+#    (Assuming the map generation part is unchanged and environment_nfz.3dmap exists)
+generated_map_path = os.path.join(output_directory, "environment_nfz.3dmap")
+if not os.path.exists(generated_map_path):
+     print(f"Map file {generated_map_path} not found. Please generate it first.")
+     generated_map_path = generate_uav_environment_with_nfz(
+         grid_size=(100, 100, 4),
+         obstacle_density=0.05,
+         num_no_fly_zones=2,
+         nfz_size_range=(100, 500),
+         nfz_time_range=(60, 600),
+         output_folder=output_directory
+     )
 
-# 2. Generate the scenario files using the created map (if map generation succeeded)
-if generated_map_path:
+
+# 2. Generate the scenario files using the map
+if generated_map_path and os.path.exists(generated_map_path):
+    # Define the grouped start times and counts - ORDER MATTERS
+    # Example: First 10 agents start at t=10, next 20 start at t=50
+    group_config = [
+        (5, 50),
+        (10, 50)
+        # Add more groups as needed: (start_time, num_agents)
+    ]
+
     generate_uav_scenarios(
         map_filename=generated_map_path,
-        num_agents=1000,              # Number of agents per scenario
+        num_agents=100,              # Total number of agents per scenario
         num_simulations=5,           # Generate 5 scenarios
-        output_folder=output_directory
+        output_folder=output_directory,
+        grouped_start_times_config=group_config # Pass the group config here
     )
 else:
-    print("Skipping scenario generation because map generation failed.")
+    print("Skipping scenario generation because map generation failed or map file not found.")

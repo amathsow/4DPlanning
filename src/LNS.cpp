@@ -174,16 +174,65 @@ bool LNS::run()
                 succ = generateNeighborByIntersection();
                 break;
             case RANDOMAGENTS:
-                neighbor.agents.resize(agents.size());
-                for (int i = 0; i < (int)agents.size(); i++)
-                    neighbor.agents[i] = i;
-                if (neighbor.agents.size() > neighbor_size)
-                {
-                    std::random_shuffle(neighbor.agents.begin(), neighbor.agents.end());
-                    neighbor.agents.resize(neighbor_size);
-                }
-                assert(neighbor.agents.size() > 0);
-                succ = true;
+                { // Add scope for local variables
+                    std::map<double, std::vector<int>> agents_by_start_time;
+                    // 1. Group agents by start time
+                    for (int i = 0; i < agents.size(); ++i) {
+                        agents_by_start_time[agents[i].path_planner->start_time].push_back(i);
+                    }
+
+                    // 2. Filter for groups with multiple agents
+                    std::vector<std::vector<int>> valid_groups;
+                    for (const auto& pair : agents_by_start_time) {
+                        if (pair.second.size() > 1) { // Only consider groups with 2 or more agents
+                            valid_groups.push_back(pair.second);
+                        }
+                    }
+
+                    // 3. Select a group or fallback
+                    if (!valid_groups.empty()) {
+                        // Randomly select a group with shared start times
+                        int group_index = rand() % valid_groups.size();
+                        std::vector<int>& chosen_group = valid_groups[group_index];
+
+                        // Select exactly neighbor_size agents randomly from this group, or all if group is smaller
+                        if (chosen_group.size() <= neighbor_size) {
+                            neighbor.agents = chosen_group; // Take the whole group
+                        } else {
+                            // Group is larger than neighbor_size, sample randomly
+                            neighbor.agents = chosen_group; // Copy the group first
+                            std::random_shuffle(neighbor.agents.begin(), neighbor.agents.end()); // Shuffle it
+                            neighbor.agents.resize(neighbor_size); // Take the first N
+                        }
+
+                        if (screen >= 2)
+                            cout << "Selected " << neighbor.agents.size() << " random neighbors from group with start time: "
+                                 << agents[neighbor.agents[0]].path_planner->start_time << endl;
+                        succ = true;
+                    } else {
+                        // Fallback: Original random selection
+                        if (screen >= 1)
+                            cout << "No groups found with shared start time (>1 agent). Using fallback random selection." << endl;
+                        neighbor.agents.resize(agents.size());
+                        for (int i = 0; i < (int)agents.size(); i++)
+                            neighbor.agents[i] = i;
+                        if (neighbor.agents.empty()) {
+                             succ = false; // Cannot select if no agents exist
+                        } else if (neighbor.agents.size() > neighbor_size) {
+                            std::random_shuffle(neighbor.agents.begin(), neighbor.agents.end());
+                            neighbor.agents.resize(neighbor_size);
+                            succ = true;
+                        } else {
+                             // Keep all agents if total <= neighbor_size
+                            succ = true;
+                        }
+                    }
+                    // Ensure neighborhood is not empty if succ is true
+                    if (succ && neighbor.agents.empty()) {
+                        succ = false;
+                    }
+                     if(succ) assert(neighbor.agents.size() > 0);
+                } // End scope
                 break;
             default:
                 cerr << "Wrong neighbor generation strategy" << endl;
@@ -295,12 +344,32 @@ bool LNS::getInitialSolution()
 bool LNS::runPP()
 {
     auto agents_to_plan = neighbor.agents;
-    std::random_shuffle(agents_to_plan.begin(), agents_to_plan.end());
+    //std::random_shuffle(agents_to_plan.begin(), agents_to_plan.end()); // Keep this commented
+    
     // *** Sort the selected agents by their start times ***
-    //std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
-    //          [this](int a, int b) { // Lambda function for comparison
-    //              return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
-    //          });
+    std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
+              [this](int a, int b) { // Lambda function for comparison
+                  return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
+              });
+
+    // *** Randomize order for agents with the same start time ***
+    if (agents_to_plan.size() > 1) {
+        auto rng = std::default_random_engine{}; // Consider seeding if needed
+        size_t block_start = 0;
+        for (size_t i = 1; i <= agents_to_plan.size(); ++i) {
+            // Check if we are at the end or if the next agent has a different start time
+            if (i == agents_to_plan.size() || 
+                agents[agents_to_plan[i]].path_planner->start_time != agents[agents_to_plan[block_start]].path_planner->start_time)
+            {
+                // If the block has more than one agent, shuffle it
+                if (i - block_start > 1) {
+                    std::shuffle(agents_to_plan.begin() + block_start, agents_to_plan.begin() + i, rng);
+                }
+                // Start a new block
+                block_start = i;
+            }
+        }
+    }
     // *************************************************
     
     int remaining_agents = (int)agents_to_plan.size();
@@ -318,7 +387,7 @@ bool LNS::runPP()
     // ***** POPULATE agent_info in the ConstraintTable *****
     for (int i = 0; i < instance.getDefaultNumberOfAgents(); ++i) {
         // Fetch ALL required properties using your Instance methods
-        double agent_start_time = instance.getAgentStartTime(i); 
+        double agent_start_time = instance.getAgentStartTime(i);
         double agent_speed = instance.getAgentSpeed(i);
         double agent_radius = instance.getAgentRadius(i);
         double agent_safety_dist = ConstraintTable::global_safety_distance; // Use static global value
@@ -344,17 +413,18 @@ bool LNS::runPP()
     //    constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
     //                               std::get<1>(nfz_constraint), // t_start
     //                               std::get<2>(nfz_constraint)); // t_end
-    //}
+    //} 
     // **********************************************************
     
     while (p != agents_to_plan.end() && ((fsec)(Time::now() - time)).count() < T)
     {
         int id = *p;
+
         
         if (screen >= 2)
             cout << "Remaining agents = " << remaining_agents <<
                  ", remaining time = " << T - ((fsec)(Time::now() - time)).count() << " seconds. " << endl
-                 << "Agent " << agents[id].id << endl;
+                 << "Agent " << agents[id].id << " start time = " << agents[id].path_planner->start_time << endl;
         
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
         
