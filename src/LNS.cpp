@@ -291,15 +291,16 @@ bool LNS::getInitialSolution()
 
 }
 
+
 bool LNS::runPP()
 {
     auto agents_to_plan = neighbor.agents;
-    //std::random_shuffle(agents_to_plan.begin(), agents_to_plan.end());
+    std::random_shuffle(agents_to_plan.begin(), agents_to_plan.end());
     // *** Sort the selected agents by their start times ***
-    std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
-              [this](int a, int b) { // Lambda function for comparison
-                  return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
-              });
+    //std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
+    //          [this](int a, int b) { // Lambda function for comparison
+    //              return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
+    //          });
     // *************************************************
     
     int remaining_agents = (int)agents_to_plan.size();
@@ -349,14 +350,14 @@ bool LNS::runPP()
     while (p != agents_to_plan.end() && ((fsec)(Time::now() - time)).count() < T)
     {
         int id = *p;
-        p++;
-
+        
         if (screen >= 2)
             cout << "Remaining agents = " << remaining_agents <<
                  ", remaining time = " << T - ((fsec)(Time::now() - time)).count() << " seconds. " << endl
                  << "Agent " << agents[id].id << endl;
         
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
+        
 
         int path_collisions = agents[id].path_planner->num_collisions; 
 
@@ -372,7 +373,7 @@ bool LNS::runPP()
         
         remaining_agents--;
         path_table.insertPath(agents[id].id, agents[id].path);
-        p++;
+        ++p;
         
     }
     
@@ -964,7 +965,7 @@ void LNS::validateSolution() const
     if (screen < 2) // Only validate if screen level is high enough
         return;
 
-    cout << "Validating solution..." << endl;
+    //cout << "Validating solution..." << endl;
     int sum = 0;
     // Create a temporary constraint table for validation, populated with agent info
     ConstraintTable validation_ct(instance.num_of_cols, instance.map_size, instance.num_of_depth);
@@ -1052,7 +1053,7 @@ void LNS::validateSolution() const
              " is different from the sum of the paths in the solution " << sum << endl;
         exit(-1);
     }
-     cout << "Validation successful." << endl; // Add success message
+    // cout << "Validation successful." << endl; // Add success message
 }
 
 void LNS::writeIterStatsToFile(const string & file_name) const
@@ -1162,18 +1163,7 @@ void LNS::writePathsToFile(const string & file_name) const
                << ", Start Time: " << agent.path_planner->start_time
                << "]:";
         
-        // Calculate start delay from agent start time
-        int start_delay = static_cast<int>(std::ceil(agent.path_planner->start_time));
-        
-        // Add explicit waiting at start position for delayed agents
-        size_t start_loc = agent.path_planner->start_location;
-        for (int t = 0; t < start_delay; t++) {
-            output << "(" << instance.getColCoordinate(start_loc) << "," <<
-                             instance.getRowCoordinate(start_loc) << "," <<
-                             instance.getDepthCoordinate(start_loc) << ")->";
-        }
-        
-        // Output the actual path coordinates
+        // Output the actual path coordinates directly from agent.path
         for (const auto &state : agent.path)
             output << "(" << instance.getColCoordinate(state.location) << "," <<
                             instance.getRowCoordinate(state.location) << "," <<

@@ -27,7 +27,8 @@ public:
             return false;
         if (my_map[next])
             return false;
-        return getManhattanDistance(curr, next) < 2;
+        // Removed Manhattan distance check to allow 26-connectivity
+        return true; 
     }
     
     list<int> getNeighbors(int curr) const;
@@ -72,19 +73,35 @@ public:
     {
         assert(loc >= 0 && loc < map_size && !my_map[loc]);
         int degree = 0;
-        auto [x, y, z] = getCoordinate(loc);
+        int x, y, z;
+        tie(x, y, z) = getCoordinate(loc);
         
-        // Check 6 neighboring cells (up, down, left, right, above, below)
-        vector<tuple<int,int,int>> neighbors = {
-            {x-1, y, z}, {x+1, y, z},  // x-axis
-            {x, y-1, z}, {x, y+1, z},  // y-axis
-            {x, y, z-1}, {x, y, z+1}   // z-axis
-        };
-        
-        for (const auto& [nx, ny, nz] : neighbors) {
-            int neighbor_id = linearizeCoordinate(nx, ny, nz);
-            if (neighbor_id >= 0 && neighbor_id < map_size && !my_map[neighbor_id])
-                degree++;
+        // Check all 26 possible neighbors (Moore neighborhood)
+        for (int dz = -1; dz <= 1; ++dz) {
+            for (int dy = -1; dy <= 1; ++dy) {
+                for (int dx = -1; dx <= 1; ++dx) {
+                    // Skip the current cell itself
+                    if (dx == 0 && dy == 0 && dz == 0) {
+                        continue;
+                    }
+
+                    int nx = x + dx;
+                    int ny = y + dy;
+                    int nz = z + dz;
+
+                    // Check boundaries
+                    if (nx >= 0 && nx < num_of_rows &&
+                        ny >= 0 && ny < num_of_cols &&
+                        nz >= 0 && nz < num_of_depth)
+                    {
+                        int neighbor_idx = linearizeCoordinate(nx, ny, nz);
+                        // Check for obstacles
+                        if (!my_map[neighbor_idx]) {
+                            degree++; // Increment degree for valid, non-obstacle neighbor
+                        }
+                    }
+                }
+            }
         }
         
         return degree;

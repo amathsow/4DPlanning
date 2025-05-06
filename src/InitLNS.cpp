@@ -191,15 +191,15 @@ bool InitLNS::run()
 bool InitLNS::runPP()
 {
     auto agents_to_plan = neighbor.agents;
-    //std::random_shuffle(shuffled_agents.begin(), shuffled_agents.end());
-    //auto agents_to_plan = neighbor.agents;
+    std::random_shuffle(agents_to_plan.begin(), agents_to_plan.end());
 
     
     // Sort agents by start time 
-    std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
-              [this](int a, int b) { 
-                  return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
-              });
+    //std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
+    //          [this](int a, int b) { 
+    //              return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
+    //          });
+
     if (screen >= 2) {
         cout<<"Neighbors_set: ";
         for (auto id : agents_to_plan)
@@ -271,6 +271,7 @@ bool InitLNS::runPP()
 
 bool InitLNS::getInitialSolution()
 {
+    cout << "Getting initial solution with LNS..." << endl;
     neighbor.agents.clear();
     neighbor.agents.reserve(agents.size());
     sum_of_costs = 0;

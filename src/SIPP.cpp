@@ -40,16 +40,19 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
         return path; // No safe start interval
     }
 
-    //cout << "first_vertex_interval: " << get<0>(first_vertex_interval) << " " << get<1>(first_vertex_interval) << " " << get<2>(first_vertex_interval) << endl;
-
+    if (get<0>(first_vertex_interval) > start_time) {
+        cout << "No safe start interval found" << endl;
+        return path;
+    }
+    
     // Calculate initial heuristic and node creation
     double earliest_start_time = std::max(start_time, static_cast<double>(get<0>(first_vertex_interval)));
 
     
     // Calculate heuristic components
-    int holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
-    double h_dist = constraint_table.getTravelTime(start_location, goal_location, speed);
-    double h_val = std::max(h_dist, static_cast<double>(holding_time));
+    auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
+    auto h_dist = constraint_table.getTravelTime(start_location, goal_location, speed);
+    auto h_val = std::max(h_dist, static_cast<double>(holding_time));
 
 
     // Create start node
@@ -58,7 +61,7 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
         0,                      // g_val (path cost from start, which is 0 for start node)
         h_val,                  // h_val
         nullptr,                // parent
-        0.0,                    // timestep 
+        0.0,                    // timestep - REVERTED to 0.0
         get<1>(first_vertex_interval), // high_generation set to interval end time
         get<1>(first_vertex_interval), // high_expansion set to interval end time
         get<2>(first_vertex_interval), // collision_v

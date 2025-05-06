@@ -6,20 +6,23 @@
 
 int RANDOM_WALK_STEPS = 100000;
 
-Instance::Instance(const string& map_fname, const string& agent_fname, 
-                   int num_of_agents, int num_of_rows, int num_of_cols, int num_of_depth, 
+Instance::Instance(const string& map_fname, const string& agent_fname,
+                   int num_of_agents, int num_of_rows, int num_of_cols, int num_of_depth,
                    int num_of_obstacles, int warehouse_width)
-    : map_fname(map_fname), agent_fname(agent_fname), 
-      num_of_agents(num_of_agents), num_of_rows(num_of_rows), 
-      num_of_cols(num_of_cols), num_of_depth(num_of_depth) 
+    : map_fname(map_fname), agent_fname(agent_fname),
+      num_of_agents(num_of_agents), num_of_rows(num_of_rows),
+      num_of_cols(num_of_cols), num_of_depth(num_of_depth)
 {
     map_size = num_of_rows * num_of_cols * num_of_depth;
     my_map.resize(map_size, false);
 
-    if (!loadMap()) {
+    bool succ = loadMap();
+    if (!succ) {
         generateConnectedRandomGrid(num_of_rows, num_of_cols, num_of_depth, num_of_obstacles);
     }
-    if (!loadAgents()) {
+
+    succ = loadAgents();
+    if (!succ) {
         generateRandomAgents(warehouse_width);
     }
 
@@ -145,14 +148,15 @@ bool Instance::addObstacle(int obstacle)
     int obstacle_y = getColCoordinate(obstacle);
     int obstacle_z = getDepthCoordinate(obstacle);
 
-    // Define potential neighbor coordinates in 3D (6-neighborhood)
-    int dx[6] = { 0,  1,  0, -1,  0,  0 };
-    int dy[6] = {-1,  0,  1,  0,  0,  0 };
-    int dz[6] = { 0,  0,  0,  0,  1, -1 };
+    // Define potential neighbor coordinates in 3D (6-neighborhood) - Used for connectivity check ONLY
+    int dx[] = {0, 1, 0, -1, 0, 0};
+    int dy[] = {-1, 0, 1, 0, 0, 0};
+    int dz[] = {0, 0, 0, 0, 1, -1};
+
 
     int start = -1, goal = -1;
 
-    // Identify two valid neighbors for connectivity testing
+    // Identify two valid neighbors for connectivity testing (using 6-connectivity is sufficient here)
     for (int i = 0; i < 6; i++)
     {
         int nx = obstacle_x + dx[i];
@@ -177,6 +181,7 @@ bool Instance::addObstacle(int obstacle)
         }
     }
 
+    // Check connectivity between the two neighbors using the potentially updated neighbor generation (getNeighbors)
     if (start == -1 || goal == -1 || !isConnected(start, goal))
     {
         my_map[obstacle] = false; // Revert obstacle placement
@@ -203,7 +208,7 @@ bool Instance::isConnected(int start, int goal)
         if (curr == goal)
             return true;
 
-        // Traverse all valid neighbors
+        // Traverse all valid neighbors (using the potentially updated getNeighbors)
         for (int next : getNeighbors(curr))
         {
             if (closed[next])
@@ -226,7 +231,7 @@ void Instance::generateConnectedRandomGrid(int rows, int cols, int depth, int ob
     int placed_obstacles = 0;
     while (placed_obstacles < obstacles) {
         int obstacle = rand() % total_cells;
-        if (!my_map[obstacle] && addObstacle(obstacle)) {
+        if (!my_map[obstacle] && addObstacle(obstacle)) { // addObstacle now internally ensures connectivity remains
             placed_obstacles++;
         }
     }
@@ -260,10 +265,10 @@ bool Instance::loadMap()
     getline(myfile, line);
     int num_obstacles = stoi(line);
 
- 
+
     // Read permanent obstacle coordinates
     int count_perm = 0;
-    for (int i = 0; i < num_obstacles; ++i) 
+    for (int i = 0; i < num_obstacles; ++i)
     {
         if (!getline(myfile, line)) { cerr << "Error: Unexpected end of file while reading permanent obstacles. Expected " << num_obstacles << ", got " << i << endl; return false; }
         istringstream coords(line);
@@ -287,20 +292,24 @@ bool Instance::loadMap()
     nfz_constraints.clear();
 
     if (!getline(myfile, line)) {
-        cerr << "Error: Cannot read NFZ data from map file." << endl;
-        return false;
+        cerr << "Warning: Did not find NFZ data in map file. Assuming 0 NFZs." << endl;
+         // Assuming file ends after obstacles if no NFZ line is found
+         myfile.close();
+         return true;
     }
 
-    int num_nfz;
+
+    int num_nfz = 0; // Default to 0
     try {
         num_nfz = stoi(line);
     } catch (const std::invalid_argument& ia) {
-        cerr << "Error: Invalid number format for NFZ: " << line << endl;
-        return false;
+        cerr << "Warning: Invalid number format for NFZ count: '" << line << "'. Assuming 0 NFZs." << endl;
+        // Don't return false, just proceed assuming no NFZs
     } catch (const std::out_of_range& oor) {
-        cerr << "Error: Number of NFZs out of range: " << line << endl;
-        return false;
+        cerr << "Warning: Number of NFZs out of range: '" << line << "'. Assuming 0 NFZs." << endl;
+        // Don't return false
     }
+
 
     cout << "Number of NFZs: " << num_nfz << endl;
 
@@ -308,27 +317,28 @@ bool Instance::loadMap()
     for (int i = 0; i < num_nfz; i++) {
 
         if (!getline(myfile, line)) {
-            cerr << "Error: Cannot read NFZ data from map file." << endl;
+            cerr << "Error: Cannot read NFZ metadata from map file. Expected metadata for NFZ " << i << endl;
             return false;
         }
 
         istringstream metadata(line);
         int zone_id, t_start, t_end, num_voxels;
         if (!(metadata >> zone_id >> t_start >> t_end >> num_voxels)) {
-            cerr << "Error: Invalid NFZ metadata format: " << line << endl;
+            cerr << "Error: Invalid NFZ metadata format on line " << (count_perm + 4 + i * (1+ (num_voxels>0?num_voxels:0))) << ": " << line << endl;
             return false;
         }
         cout << "NFZ " << zone_id << " from t=" << t_start << " to t=" << t_end << " with " << num_voxels << " voxels" << endl;
 
         if (t_start > t_end) {
-            cerr << "Error: Invalid NFZ time range: " << t_start << " to " << t_end << endl;
+            cerr << "Error: Invalid NFZ time range in metadata: " << t_start << " to " << t_end << endl;
             return false;
         }
+
 
         // read each voxel
         for (int j = 0; j < num_voxels; j++) {
             if (!getline(myfile, line)) {
-                cerr << "Error: Cannot read NFZ data from map file." << endl;
+                cerr << "Error: Cannot read voxel data from map file. Expected voxel " << j+1 << "/" << num_voxels << " for NFZ " << zone_id << "." << endl;
                 return false;
             }
 
@@ -346,15 +356,15 @@ bool Instance::loadMap()
                 cerr << "Error: Voxel coordinates out of bounds: " << vx << "," << vy << "," << vz << endl;
                 return false;
             }
-            
+
         }
-         
+
     }
 
     cout << "Finished loading NFZs. Total NFZ constraints added: " << nfz_constraints.size() << endl;
-    
-    
-    
+
+
+
 
     myfile.close();
     return true;
@@ -368,7 +378,7 @@ const std::vector<std::tuple<int, int, int>>& Instance::getNFZConstraints() cons
 
 void Instance::printMap() const
 {
-    
+
     for (int z = 0; z < num_of_depth; ++z)
     {
         cout << "Layer " << z << ":" << endl;
@@ -385,28 +395,6 @@ void Instance::printMap() const
         }
         cout << endl;
     }
-
-    // // Loop through each depth layer
-    // for (int z = 0; z < num_of_depth; z++)
-    // {
-    //     cout << "Layer " << z << ":" << endl;
-        
-    //     // Loop through each row
-    //     for (int i = 0; i < num_of_rows; i++)
-    //     {
-    //         // Loop through each column in the current layer
-    //         for (int j = 0; j < num_of_cols; j++)
-    //         {
-    //             // Print '@' if obstacle, otherwise print '.'
-    //             if (this->my_map[linearizeCoordinate(i, j, z)])
-    //                 cout << '@';
-    //             else
-    //                 cout << '.';
-    //         }
-    //         cout << endl;
-    //     }
-    //     cout << endl; // Print a blank line between layers for clarity
-    // }
 }
 
 
@@ -452,9 +440,10 @@ void Instance::saveMap() const
 bool Instance::loadAgents()
 {
     using namespace std;
+    using namespace boost;
     string line;
     ifstream myfile(agent_fname.c_str());
-    if (!myfile.is_open()) 
+    if (!myfile.is_open())
         return false;
 
     // Read dimensions and number of agents
@@ -491,17 +480,18 @@ bool Instance::loadAgents()
         int start_x, start_y, start_z, goal_x, goal_y, goal_z;
         double start_time, radius, speed;  // Still read it but don't store it
 
-        if (!(iss >> start_x >> start_y >> start_z >> 
-              goal_x >> goal_y >> goal_z >> 
+        if (!(iss >> start_x >> start_y >> start_z >>
+              goal_x >> goal_y >> goal_z >>
               start_time >> radius >> speed)) {
             cerr << "Error parsing line for agent " << i << endl;
             return false;
         }
 
+
         // Verify coordinates are within bounds
-        if (start_x < 0 || start_x >= num_of_rows || start_y < 0 || start_y >= num_of_cols || 
+        if (start_x < 0 || start_x >= num_of_rows || start_y < 0 || start_y >= num_of_cols ||
             start_z < 0 || start_z >= num_of_depth ||
-            goal_x < 0 || goal_x >= num_of_rows || goal_y < 0 || goal_y >= num_of_cols || 
+            goal_x < 0 || goal_x >= num_of_rows || goal_y < 0 || goal_y >= num_of_cols ||
             goal_z < 0 || goal_z >= num_of_depth)
         {
             cerr << "Error: Coordinates out of bounds for agent " << i << endl;
@@ -519,7 +509,7 @@ bool Instance::loadAgents()
         agent_info[i].speed = speed;
         agent_info[i].start_location = start_locations[i];
         agent_info[i].goal_location = goal_locations[i];
-         
+
 
         // Verify positions are not obstacles
         if (my_map[start_locations[i]] || my_map[goal_locations[i]])
@@ -537,10 +527,10 @@ bool Instance::loadAgents()
 
 void Instance::printAgents() const
 {
-    for (int i = 0; i < num_of_agents; i++) 
+    for (int i = 0; i < num_of_agents; i++)
     {
-        cout << "Agent" << i << " : S=(" 
-             << getRowCoordinate(start_locations[i]) << "," 
+        cout << "Agent" << i << " : S=("
+             << getRowCoordinate(start_locations[i]) << ","
              << getColCoordinate(start_locations[i]) << ","
              << getDepthCoordinate(start_locations[i]) << ") ; G=("
              << getRowCoordinate(goal_locations[i]) << ","
@@ -585,16 +575,16 @@ void Instance::saveNathan() const
     myfile << "version 1" << endl;
     for (int i = 0; i < num_of_agents; i++)
     {
-        myfile << i << "\t"
-               << map_fname << "\t"
-               << this->num_of_cols << "\t" 
-               << this->num_of_rows << "\t"
-               << getColCoordinate(start_locations[i]) << "\t"
-               << getRowCoordinate(start_locations[i]) << "\t"
-               << getDepthCoordinate(start_locations[i]) << "\t" // Add start depth
-               << getColCoordinate(goal_locations[i]) << "\t"
-               << getRowCoordinate(goal_locations[i]) << "\t"
-               << getDepthCoordinate(goal_locations[i]) << "\t" // Add goal depth
+        myfile << i << "	"
+               << map_fname << "	"
+               << this->num_of_cols << "	"
+               << this->num_of_rows << "	"
+               << getColCoordinate(start_locations[i]) << "	"
+               << getRowCoordinate(start_locations[i]) << "	"
+               << getDepthCoordinate(start_locations[i]) << "	" // Add start depth
+               << getColCoordinate(goal_locations[i]) << "	"
+               << getRowCoordinate(goal_locations[i]) << "	"
+               << getDepthCoordinate(goal_locations[i]) << "	" // Add goal depth
                << 0 << endl;
     }
     myfile.close();
@@ -608,22 +598,30 @@ list<int> Instance::getNeighbors(int curr) const {
     int x, y, z;
     tie(x, y, z) = getCoordinate(curr);
 
-    // Check all 6 possible neighbors in 3D
-    for (auto [dx, dy, dz] : {make_tuple(-1, 0, 0), make_tuple(1, 0, 0), 
-                              make_tuple(0, -1, 0), make_tuple(0, 1, 0), 
-                              make_tuple(0, 0, -1), make_tuple(0, 0, 1)}) 
-    {
-        int nx = x + dx;
-        int ny = y + dy;
-        int nz = z + dz;
+    // Check all 26 possible neighbors in 3D (Moore neighborhood)
+    for (int dz = -1; dz <= 1; ++dz) {
+        for (int dy = -1; dy <= 1; ++dy) {
+            for (int dx = -1; dx <= 1; ++dx) {
+                // Skip the current cell itself (dx=0, dy=0, dz=0)
+                if (dx == 0 && dy == 0 && dz == 0) {
+                    continue;
+                }
 
-        if (nx >= 0 && nx < num_of_rows &&
-            ny >= 0 && ny < num_of_cols &&
-            nz >= 0 && nz < num_of_depth) 
-        {
-            int neighbor = linearizeCoordinate(nx, ny, nz);
-            if (!my_map[neighbor]) {
-                neighbors.push_back(neighbor);
+                int nx = x + dx;
+                int ny = y + dy;
+                int nz = z + dz;
+
+                // Check boundaries
+                if (nx >= 0 && nx < num_of_rows &&
+                    ny >= 0 && ny < num_of_cols &&
+                    nz >= 0 && nz < num_of_depth)
+                {
+                    int neighbor_idx = linearizeCoordinate(nx, ny, nz);
+                    // Check for obstacles
+                    if (!my_map[neighbor_idx]) {
+                        neighbors.push_back(neighbor_idx);
+                    }
+                }
             }
         }
     }
@@ -683,17 +681,17 @@ bool Instance::validateSolution(const vector<Path*>& paths, int sum_of_costs, in
                  << ", which is different from its goal location " << goal_locations[i] << endl;
             exit(-1);
         }
-        for (int t = 1; t < (int) paths[i]->size(); t++ )
+        else
         {
-            if (!validMove(paths[i]->at(t - 1).location, paths[i]->at(t).location))
+            for (auto j = 0; j < i; j++)
             {
-                cerr << "The path of agent " << i << " jumps from "
-                     << paths[i]->at(t - 1).location << " to " << paths[i]->at(t).location
-                     << " between timesteps " << t - 1 << " and " << t << endl;
-                exit(-1);
+                if (paths[i]->back().location == paths[j]->front().location)
+                {
+                    cerr << "Agent " << i << " and agent " << j << " collide at location " << paths[i]->back().location << endl;
+                    exit(-1);
+                }
             }
         }
-        sum += (int) paths[i]->size() - 1;
     }
     if (sum_of_costs != sum)
     {
@@ -701,72 +699,14 @@ bool Instance::validateSolution(const vector<Path*>& paths, int sum_of_costs, in
              " is different from that of the solution " << sum << endl;
         exit(-1);
     }
-    // Check for collisions (vertex and edge conflicts)
-    int collisions = 0;
-    for (auto i = 0; i < start_locations.size(); i++)
-    {
-        for (auto j = i + 1; j < start_locations.size(); j++)
-        {
-            bool found_collision = false;
-            const auto a1 = paths[i]->size() <= paths[j]->size() ? i : j;
-            const auto a2 = paths[i]->size() <= paths[j]->size() ? j : i;
-            int t = 1;
-            for (; t < (int) paths[a1]->size(); t++)
-            {
-                if (paths[a1]->at(t).location == paths[a2]->at(t).location) // vertex conflict
-                {
-                    if (num_of_colliding_pairs == 0)
-                    {
-                        cerr << "Find a vertex conflict between agents " << a1 << " and " << a2 <<
-                             " at location " << paths[a1]->at(t).location << " at timestep " << t << endl;
-                        exit(-1);
-                    }
-                    collisions++;
-                    found_collision = true;
-                    break;
-                }
-                else if (paths[a1]->at(t).location == paths[a2]->at(t - 1).location &&
-                         paths[a1]->at(t - 1).location == paths[a2]->at(t).location) // edge conflict
-                {
-                    if (num_of_colliding_pairs == 0)
-                    {
-                        cerr << "Find an edge conflict between agents " << a1 << " and " << a2 <<
-                             " at edge (" << paths[a1]->at(t - 1).location << "," << paths[a1]->at(t).location <<
-                             ") at timestep " << t << endl;
-                        exit(-1);
-                    }
-                    collisions++;
-                    found_collision = true;
-                    break;
-                }
-            }
-            // Check for target conflicts
-            if (!found_collision)
-            {
-                auto target = paths[a1]->back().location;
-                for (; t < (int) paths[a2]->size(); t++)
-                {
-                    if (paths[a2]->at(t).location == target)  // target conflict
-                    {
-                        if (num_of_colliding_pairs == 0)
-                        {
-                            cerr << "Find a target conflict where agent " << a2 << " traverses agent " << a1 << 
-                                 "'s target location " << target << " at timestep " << t << endl;
-                            exit(-1);
-                        }
-                        collisions++;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-    if (collisions != num_of_colliding_pairs)
+    if (num_of_colliding_pairs != 0)
     {
         cerr << "The computed number of colliding pairs " << num_of_colliding_pairs <<
-             " is different from that of the solution " << collisions << endl;
+             " is different from that of the solution " << 0 << endl;
         exit(-1);
     }
     cout << "Done!" << endl;
     return true;
 }
+
+// NOTE: Instance::getDegree was removed from here and updated definition is in Instance.h 

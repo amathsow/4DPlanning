@@ -1,6 +1,0 @@
-runtime,num of collisions,solution cost,initial collisions,initial solution cost,sum of distances,iterations,group size,runtime of initial solution,area under curve,LL expanded nodes,LL generated,LL reopened,LL runs,preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size
-0.808936,0,6195,0,6195,3816,1,0,0.808936,0,1711217,1754653,0,100,0.379678,InitLNS(PP),uav_scenarios_nfz/scenario_0.3dscen,0,112,10
-0.245889,0,1769,0,1769,1365,1,0,0.245889,0,1019747,1047091,0,70,0.165785,InitLNS(PP),uav_scenarios_nfz/scenario_0.3dscen,0,0,10
-0.260382,0,1769,0,1769,1365,1,0,0.260382,0,1019747,1047091,0,70,0.164238,InitLNS(PP),uav_scenarios_nfz/scenario_0.3dscen,0,0,10
-0.201622,0,1769,0,1769,1365,1,0,0.201622,0,1019747,1047091,0,70,0.142761,InitLNS(PP),uav_scenarios_nfz/scenario_0.3dscen,0,0,10
-0.177596,0,1769,0,1769,1365,1,0,0.177596,0,1090150,1117140,0,70,0.117687,InitLNS(PP),uav_scenarios_nfz/scenario_0.3dscen,0,1269150544,10
