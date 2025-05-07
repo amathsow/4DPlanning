@@ -5,23 +5,23 @@
 void SIPP::updatePath(const LLNode* goal, vector<PathEntry> &path)
 {
     num_collisions = goal->num_of_conflicts;
-	path.resize(goal->timestep + 1);
+    path.resize(goal->timestep + 1);
 
-	const auto* curr = goal;
-	while (curr->parent != nullptr) // non-root node
-	{
-		const auto* prev = curr->parent;
-		int t = prev->timestep + 1;
-		while (t < curr->timestep)
-		{
-			path[t].location = prev->location; // wait at prev location
-			t++;
-		}
-		path[curr->timestep].location = curr->location; // move to curr location
-		curr = prev;
-	}
-	assert(curr->timestep == 0);
-	path[0].location = curr->location;
+    const auto* curr = goal;
+    while (curr->parent != nullptr)
+    {
+        const auto* prev = curr->parent;
+        int t = prev->timestep + 1;
+        while (t < curr->timestep)
+        {
+            path[t].location = prev->location;
+            t++;
+        }
+        path[curr->timestep].location = curr->location;
+        curr = prev;
+    }
+    assert(curr->timestep == 0);
+    path[0].location = curr->location;
 }
 
 
@@ -30,7 +30,7 @@ void SIPP::updatePath(const LLNode* goal, vector<PathEntry> &path)
 Path SIPP::findPath(const ConstraintTable& constraint_table)
 {
     reset();
-    // Create reservation table (no longer needs agent_id)
+    // Create reservation table 
     ReservationTable reservation_table(constraint_table, goal_location,
                                      start_time, speed, radius);
     Path path;
@@ -61,7 +61,7 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
         0,                      // g_val (path cost from start, which is 0 for start node)
         h_val,                  // h_val
         nullptr,                // parent
-        0.0,                    // timestep - REVERTED to 0.0
+        0.0,                    // timestep 
         get<1>(first_vertex_interval), // high_generation set to interval end time
         get<1>(first_vertex_interval), // high_expansion set to interval end time
         get<2>(first_vertex_interval), // collision_v
@@ -78,7 +78,7 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
         focal_list.pop();
         curr->in_openlist = false;
         num_expanded++;
-        assert(curr->timestep >= 0);
+        assert(curr->location >= 0);
 
 
         // check if poped node is goal node
@@ -87,8 +87,11 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
             break;
         }
 
-        else if (curr->location == goal_location && !curr->wait_at_goal && curr->timestep >= holding_time) {
+        else if (curr->location == goal_location && // arrive at the goal location
+                 !curr->wait_at_goal && // not wait at the goal location
+                 curr->timestep >= holding_time) { // the agent can hold the goal location afterward
             int future_collisions = constraint_table.getFutureNumOfCollisions(curr->location, curr->timestep);
+            cout << "future_collisions: " << future_collisions << endl;
             if (future_collisions == 0) {
                 updatePath(curr, path);
                 break;

@@ -409,11 +409,11 @@ bool LNS::runPP()
     // **************************************************
     
     // *** ADD NFZ CONSTRAINTS from Instance to ConstraintTable ***
-    //for (const auto& nfz_constraint : instance.getNFZConstraints()) { 
-    //    constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
-    //                               std::get<1>(nfz_constraint), // t_start
-    //                               std::get<2>(nfz_constraint)); // t_end
-    //} 
+    for (const auto& nfz_constraint : instance.getNFZConstraints()) { 
+        constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
+                                   std::get<1>(nfz_constraint), // t_start
+                                   std::get<2>(nfz_constraint)); // t_end
+    } 
     // **********************************************************
     
     while (p != agents_to_plan.end() && ((fsec)(Time::now() - time)).count() < T)

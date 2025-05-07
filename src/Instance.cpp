@@ -283,7 +283,7 @@ bool Instance::loadMap()
                 count_perm++;
             }
         } else {
-            cerr << "Warning: Obstacle coordinate out of bounds on line " << (i+3) << ": (" << x << "," << y << "," << z << "). Skipping." << endl;
+            //cerr << "Warning: Obstacle coordinate out of bounds on line " << (i+3) << ": (" << x << "," << y << "," << z << "). Skipping." << endl;
         }
     }
     cout << "Successfully loaded " << count_perm << " permanent obstacles." << endl;

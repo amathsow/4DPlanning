@@ -373,7 +373,7 @@ if generated_map_path and os.path.exists(generated_map_path):
 
     generate_uav_scenarios(
         map_filename=generated_map_path,
-        num_agents=100,              # Total number of agents per scenario
+        num_agents=500,              # Total number of agents per scenario
         num_simulations=5,           # Generate 5 scenarios
         output_folder=output_directory,
         grouped_start_times_config=group_config # Pass the group config here

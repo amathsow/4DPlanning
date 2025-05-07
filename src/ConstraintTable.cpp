@@ -929,9 +929,7 @@ bool ConstraintTable::hasGeometricCollisionDuringWait(
 
     // No collision detected during the wait
     return false;
-}
-
-// Function moved from ReservationTable.cpp
+}// Function moved from ReservationTable.cpp
 // Gets an agent's move [from, to] locations for the discrete interval [timestep, timestep+1)
 std::pair<size_t, size_t> ConstraintTable::get_agent_move(size_t agent_id, int timestep) const {
     // Ensure path table exists
@@ -975,3 +973,4 @@ std::pair<size_t, size_t> ConstraintTable::get_agent_move(size_t agent_id, int t
 
     return {from_loc, to_loc};
 }
+
