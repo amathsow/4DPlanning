@@ -26,6 +26,9 @@ Instance::Instance(const string& map_fname, const string& agent_fname,
         generateRandomAgents(warehouse_width);
     }
 
+    // Pre-compute neighbors after map is finalized
+    precomputeNeighbors();
+
     //printMap();
 
 }
@@ -187,6 +190,9 @@ bool Instance::addObstacle(int obstacle)
         my_map[obstacle] = false; // Revert obstacle placement
         return false;
     }
+
+    // Invalidate the neighbor cache since the map changed
+    invalidateNeighborCache();
 
     return true; // Obstacle added successfully
 }
@@ -593,39 +599,114 @@ void Instance::saveNathan() const
 
 
 
-list<int> Instance::getNeighbors(int curr) const {
-    list<int> neighbors;
-    int x, y, z;
-    tie(x, y, z) = getCoordinate(curr);
-
-    // Check all 26 possible neighbors in 3D (Moore neighborhood)
-    for (int dz = -1; dz <= 1; ++dz) {
-        for (int dy = -1; dy <= 1; ++dy) {
-            for (int dx = -1; dx <= 1; ++dx) {
-                // Skip the current cell itself (dx=0, dy=0, dz=0)
-                if (dx == 0 && dy == 0 && dz == 0) {
-                    continue;
-                }
-
-                int nx = x + dx;
-                int ny = y + dy;
-                int nz = z + dz;
-
-                // Check boundaries
-                if (nx >= 0 && nx < num_of_rows &&
-                    ny >= 0 && ny < num_of_cols &&
-                    nz >= 0 && nz < num_of_depth)
-                {
-                    int neighbor_idx = linearizeCoordinate(nx, ny, nz);
-                    // Check for obstacles
-                    if (!my_map[neighbor_idx]) {
-                        neighbors.push_back(neighbor_idx);
+void Instance::precomputeNeighbors() const {
+    if (neighbors_cached) return;
+    
+    // Initialize the cache with empty vectors
+    neighbor_cache.clear();
+    neighbor_cache.resize(map_size);
+    
+    // Compute neighbors for each non-obstacle cell
+    for (int loc = 0; loc < map_size; ++loc) {
+        if (my_map[loc]) continue; // Skip obstacles
+        
+        int x, y, z;
+        tie(x, y, z) = getCoordinate(loc);
+        
+        // Check all 26 possible neighbors
+        for (int dz = -1; dz <= 1; ++dz) {
+            for (int dy = -1; dy <= 1; ++dy) {
+                for (int dx = -1; dx <= 1; ++dx) {
+                    // Skip the cell itself
+                    if (dx == 0 && dy == 0 && dz == 0) continue;
+                    
+                    int nx = x + dx;
+                    int ny = y + dy;
+                    int nz = z + dz;
+                    
+                    // Check boundaries
+                    if (nx >= 0 && nx < num_of_rows &&
+                        ny >= 0 && ny < num_of_cols &&
+                        nz >= 0 && nz < num_of_depth)
+                    {
+                        int neighbor_idx = linearizeCoordinate(nx, ny, nz);
+                        
+                        // Check for obstacles
+                        if (!my_map[neighbor_idx]) {
+                            // For diagonal moves, check that we're not cutting corners
+                            if ((dx != 0 && dy != 0) || (dx != 0 && dz != 0) || (dy != 0 && dz != 0)) {
+                                // This is a diagonal move - validate it doesn't cut corners
+                                bool valid = true;
+                                
+                                // Check all intermediate cells to ensure they're not obstacles
+                                if (dx != 0 && dy != 0) {
+                                    // Check x-axis intermediate
+                                    if (my_map[linearizeCoordinate(x + dx, y, z)]) valid = false;
+                                    // Check y-axis intermediate
+                                    if (my_map[linearizeCoordinate(x, y + dy, z)]) valid = false;
+                                }
+                                
+                                if (dx != 0 && dz != 0) {
+                                    // Check x-axis intermediate
+                                    if (my_map[linearizeCoordinate(x + dx, y, z)]) valid = false;
+                                    // Check z-axis intermediate
+                                    if (my_map[linearizeCoordinate(x, y, z + dz)]) valid = false;
+                                }
+                                
+                                if (dy != 0 && dz != 0) {
+                                    // Check y-axis intermediate
+                                    if (my_map[linearizeCoordinate(x, y + dy, z)]) valid = false;
+                                    // Check z-axis intermediate
+                                    if (my_map[linearizeCoordinate(x, y, z + dz)]) valid = false;
+                                }
+                                
+                                // For 3D diagonal (all 3 coordinates change)
+                                if (dx != 0 && dy != 0 && dz != 0) {
+                                    // Check xy-plane intermediate
+                                    if (my_map[linearizeCoordinate(x + dx, y + dy, z)]) valid = false;
+                                    // Check xz-plane intermediate
+                                    if (my_map[linearizeCoordinate(x + dx, y, z + dz)]) valid = false;
+                                    // Check yz-plane intermediate
+                                    if (my_map[linearizeCoordinate(x, y + dy, z + dz)]) valid = false;
+                                }
+                                
+                                if (valid) {
+                                    neighbor_cache[loc].push_back(neighbor_idx);
+                                }
+                            } else {
+                                // This is a cardinal move, always valid
+                                neighbor_cache[loc].push_back(neighbor_idx);
+                            }
+                        }
                     }
                 }
             }
         }
     }
-    return neighbors;
+    
+    neighbors_cached = true;
+}
+
+void Instance::invalidateNeighborCache() const {
+    neighbors_cached = false;
+    neighbor_cache.clear();
+}
+
+// Replace the existing getNeighbors implementation with this one
+list<int> Instance::getNeighbors(int curr) const {
+    // Ensure neighbors are pre-computed
+    if (!neighbors_cached) {
+        precomputeNeighbors();
+    }
+    
+    // Check if the location is valid for the cache
+    if (curr >= 0 && curr < neighbor_cache.size()) {
+        // Return a copy of the cached neighbors
+        return list<int>(neighbor_cache[curr].begin(), neighbor_cache[curr].end());
+    }
+    
+    // Return empty list if location is invalid or has no neighbors
+    return list<int>();
 }
 
 void Instance::savePaths(const string & file_name, const vector<Path*>& paths) const

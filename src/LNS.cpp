@@ -354,7 +354,10 @@ bool LNS::runPP()
 
     // *** Randomize order for agents with the same start time ***
     if (agents_to_plan.size() > 1) {
-        auto rng = std::default_random_engine{}; // Consider seeding if needed
+        // Create a properly seeded random engine
+        std::random_device rd;  // Used to obtain a seed for the random number engine
+        std::mt19937 rng(rd()); // Standard mersenne_twister_engine seeded with rd()
+        
         size_t block_start = 0;
         for (size_t i = 1; i <= agents_to_plan.size(); ++i) {
             // Check if we are at the end or if the next agent has a different start time

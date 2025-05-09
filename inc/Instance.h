@@ -27,8 +27,49 @@ public:
             return false;
         if (my_map[next])
             return false;
-        // Removed Manhattan distance check to allow 26-connectivity
-        return true; 
+        
+        // Check for diagonal moves and prevent corner cutting
+        if (curr != next) {
+            int x1, y1, z1, x2, y2, z2;
+            tie(x1, y1, z1) = getCoordinate(curr);
+            tie(x2, y2, z2) = getCoordinate(next);
+            
+            int dx = x2 - x1;
+            int dy = y2 - y1;
+            int dz = z2 - z1;
+            
+            // If this is a diagonal move, check for corner cutting
+            if ((dx != 0 && dy != 0) || (dx != 0 && dz != 0) || (dy != 0 && dz != 0)) {
+                // Check intermediate cells to ensure they're not obstacles
+                if (dx != 0 && dy != 0) {
+                    if (my_map[linearizeCoordinate(x1 + dx, y1, z1)] || 
+                        my_map[linearizeCoordinate(x1, y1 + dy, z1)])
+                        return false;
+                }
+                
+                if (dx != 0 && dz != 0) {
+                    if (my_map[linearizeCoordinate(x1 + dx, y1, z1)] || 
+                        my_map[linearizeCoordinate(x1, y1, z1 + dz)])
+                        return false;
+                }
+                
+                if (dy != 0 && dz != 0) {
+                    if (my_map[linearizeCoordinate(x1, y1 + dy, z1)] || 
+                        my_map[linearizeCoordinate(x1, y1, z1 + dz)])
+                        return false;
+                }
+                
+                // For 3D diagonal (all 3 coordinates change)
+                if (dx != 0 && dy != 0 && dz != 0) {
+                    if (my_map[linearizeCoordinate(x1 + dx, y1 + dy, z1)] || 
+                        my_map[linearizeCoordinate(x1 + dx, y1, z1 + dz)] || 
+                        my_map[linearizeCoordinate(x1, y1 + dy, z1 + dz)])
+                        return false;
+                }
+            }
+        }
+        
+        return true;
     }
     
     list<int> getNeighbors(int curr) const;
@@ -140,6 +181,9 @@ public:
     double getAgentRadius(int id) const { return agent_info[id].radius; }
     double getAgentSpeed(int id) const { return agent_info[id].speed; }
 
+    // Force recomputation of neighbors (call after map changes)
+    void invalidateNeighborCache() const;
+
 private:
     vector<bool> my_map; // 3D voxel grid represented as a 1D vector
     string map_fname;
@@ -153,6 +197,13 @@ private:
     bool nathan_benchmark = true;
     
     vector<AgentInfo> agent_info; // Store agent parameters
+    
+    // Cache for neighbors
+    mutable std::vector<std::vector<int>> neighbor_cache;
+    mutable bool neighbors_cached = false;
+    
+    // Helper method to pre-compute all neighbors
+    void precomputeNeighbors() const;
     
     bool loadMap();
     void printMap() const;
