@@ -14,3 +14,11 @@ number of agents,runtime,solution cost,initial solution cost,lower bound,sum of 
 5,176.843,856,856,131,131,6,2,85.9825,0,662663,11555717,11690850,0,12,11.3122,LNS(PP;PP),uav_scenarios/LinkopingSmallScenario_1.3dscen,1,0,2
 5,94.1704,856,856,131,131,6,2,40.442,0,695680,8650657,8732996,0,12,14.3026,LNS(PP;PP),uav_scenarios/LinkopingSmallScenario_1.3dscen,1,0,2
 20,8.68813,1034,1034,398,398,6,8,3.27898,0,633915,449389,470756,0,60,0.430392,LNS(PP;PP),uav_scenarios_nfz/scenario_0.3dscen,1,0,8
+60,36.4046,3159,3159,1180,1180,6,8,8.24402,0,1.96269e+06,692603,726219,0,98,1.24768,LNS(PP;PP),uav_scenarios_nfz/scenario_0.3dscen,1,0,8
+20,6.17388,1034,1034,398,398,6,3.2,3.27503,0,633917,282556,295894,0,36,0.414166,LNS(PP;PP),uav_scenarios_nfz/scenario_0.3dscen,1,0,8
+5,94.2914,856,856,131,131,6,2,43.0934,0,693757,8636037,8719867,0,12,11.62,LNS(PP;PP),uav_scenarios/LinkopingSmallScenario_1.3dscen,1,0,2
+5,90.8579,856,856,131,131,6,2,40.1983,0,695856,8630746,8716878,0,12,11.8251,LNS(PP;PP),uav_scenarios/LinkopingSmallScenario_1.3dscen,1,0,2
+20,5.71062,1034,1034,398,398,6,3.2,3.03499,0,634070,264580,277283,0,36,0.369213,LNS(PP;PP),uav_scenarios_nfz/scenario_0.3dscen,1,0,8
+30,14.0125,1509,1509,540,540,6,3.4,7.8473,0,961396,354335,369819,0,47,0.557105,LNS(PP;PP),uav_scenarios_nfz/scenario_0.3dscen,1,0,8
+60,39.5833,3159,3159,1180,1180,6,4.8,25.5312,0,1.92847e+06,534153,560167,0,78,1.48358,LNS(PP;PP),uav_scenarios_nfz/scenario_0.3dscen,1,0,8
+60,32.1869,3159,3159,1180,1180,6,3.6,15.6304,0,1.94807e+06,567100,594043,0,79,1.08683,LNS(PP;PP),uav_scenarios_nfz/scenario_0.3dscen,1,0,8
