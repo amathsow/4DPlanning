@@ -95,8 +95,11 @@ bool LNS::run()
     sum_of_distances = 0;
     for (const auto & agent : agents)
     {   
-        sum_of_distances += agent.path_planner->my_heuristic[agent.path_planner->start_location];
+        double agent_speed = agent.path_planner->speed;
+        double distance = agent.path_planner->my_heuristic[agent.path_planner->start_location];
+        sum_of_distances += static_cast<int>(ceil(distance / agent_speed));
     }
+    //cout << "sum_of_distances = " << sum_of_distances << endl;
 
 
     initial_solution_runtime = 0;
@@ -352,6 +355,7 @@ bool LNS::runPP()
                   return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
               });
 
+    
     // *** Randomize order for agents with the same start time ***
     if (agents_to_plan.size() > 1) {
         // Create a properly seeded random engine
@@ -412,11 +416,11 @@ bool LNS::runPP()
     // **************************************************
     
     // *** ADD NFZ CONSTRAINTS from Instance to ConstraintTable ***
-    for (const auto& nfz_constraint : instance.getNFZConstraints()) { 
-        constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
-                                   std::get<1>(nfz_constraint), // t_start
-                                   std::get<2>(nfz_constraint)); // t_end
-    } 
+    //for (const auto& nfz_constraint : instance.getNFZConstraints()) { 
+    //    constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
+    //                              std::get<1>(nfz_constraint), // t_start
+    //                              std::get<2>(nfz_constraint)); // t_end
+    //} 
     // **********************************************************
     
     while (p != agents_to_plan.end() && ((fsec)(Time::now() - time)).count() < T)

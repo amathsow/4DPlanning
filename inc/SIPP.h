@@ -105,6 +105,9 @@ private:
 	typedef boost::unordered_map<SIPPNode*, list<SIPPNode*>, SIPPNode::NodeHasher, SIPPNode::eqnode> hashtable_t;
     hashtable_t allNodes_table;
     list<SIPPNode*> useless_nodes;
+    
+    // Pointer to the current constraint table being used
+    const ConstraintTable* constraint_table = nullptr;
 
     void updatePath(const LLNode* goal, std::vector<PathEntry> &path);
 

@@ -1,6 +1,126 @@
 #include "SIPP.h"
 #include <limits>
 #include <cmath>
+#include <unordered_map>
+#include <unordered_set>
+
+// Helper struct for direction-based pruning
+struct DirectionSector {
+    int dx;
+    int dy;
+    int dz;
+    
+    bool operator==(const DirectionSector& other) const {
+        return dx == other.dx && dy == other.dy && dz == other.dz;
+    }
+};
+
+namespace std {
+    template<>
+    struct hash<DirectionSector> {
+        size_t operator()(const DirectionSector& s) const {
+            size_t seed = 0;
+            boost::hash_combine(seed, s.dx);
+            boost::hash_combine(seed, s.dy);
+            boost::hash_combine(seed, s.dz);
+            return seed;
+        }
+    };
+}
+
+// Cache for neighbors to avoid repeatedly computing the same set
+std::unordered_map<int, std::vector<int>> neighbor_cache;
+const size_t MAX_CACHE_SIZE = 10000; // Clear cache when it gets too large
+
+// Get the normalized direction sector from current location to goal
+DirectionSector getDirectionSector(const Instance& instance, int from_loc, int to_loc) {
+    auto from_coords = instance.getCoordinate(from_loc);
+    auto to_coords = instance.getCoordinate(to_loc);
+    
+    int dx = std::get<0>(to_coords) - std::get<0>(from_coords);
+    int dy = std::get<1>(to_coords) - std::get<1>(from_coords);
+    int dz = std::get<2>(to_coords) - std::get<2>(from_coords);
+    
+    // Normalize to -1, 0, 1
+    dx = (dx == 0) ? 0 : (dx > 0 ? 1 : -1);
+    dy = (dy == 0) ? 0 : (dy > 0 ? 1 : -1);
+    dz = (dz == 0) ? 0 : (dz > 0 ? 1 : -1);
+    
+    return {dx, dy, dz};
+}
+
+// Check if a neighbor is in a promising direction toward the goal
+bool isPromisingSector(const Instance& instance, int curr_loc, int next_loc, int goal_loc) {
+    // Always consider waiting at current location as promising
+    if (curr_loc == next_loc) return true;
+    
+    // Always consider the goal as promising
+    if (next_loc == goal_loc) return true;
+    
+    // Get direction sectors
+    DirectionSector goal_sector = getDirectionSector(instance, curr_loc, goal_loc);
+    DirectionSector neighbor_sector = getDirectionSector(instance, curr_loc, next_loc);
+    
+    // Diagonal movement in the right direction is promising
+    if (neighbor_sector.dx == goal_sector.dx && neighbor_sector.dy == goal_sector.dy) {
+        return true;
+    }
+    
+    // Orthogonal movement in the right direction is promising
+    if ((neighbor_sector.dx == goal_sector.dx && neighbor_sector.dx != 0 && neighbor_sector.dy == 0) ||
+        (neighbor_sector.dy == goal_sector.dy && neighbor_sector.dy != 0 && neighbor_sector.dx == 0)) {
+        return true;
+    }
+    
+    // In 3D, consider z-axis too
+    if (neighbor_sector.dz == goal_sector.dz && neighbor_sector.dz != 0) {
+        return true;
+    }
+    
+    // Otherwise, not promising
+    return false;
+}
+
+// Get pruned neighbors that are most promising for reaching the goal
+std::vector<int> getPrunedNeighbors(const Instance& instance, int curr_loc, int goal_loc, bool generous = false) {
+    // Check if we've cached this result
+    if (neighbor_cache.find(curr_loc) != neighbor_cache.end()) {
+        return neighbor_cache[curr_loc];
+    }
+    
+    // Get all neighbors
+    std::vector<int> all_neighbors;
+    for (int loc : instance.getNeighbors(curr_loc)) {
+        all_neighbors.push_back(loc);
+    }
+    
+    // If being generous or at goal, return all neighbors
+    if (generous || curr_loc == goal_loc) {
+        neighbor_cache[curr_loc] = all_neighbors;
+        return all_neighbors;
+    }
+    
+    // Filter neighbors based on promising direction
+    std::vector<int> pruned_neighbors;
+    for (int loc : all_neighbors) {
+        if (isPromisingSector(instance, curr_loc, loc, goal_loc)) {
+            pruned_neighbors.push_back(loc);
+        }
+    }
+    
+    // Add the wait action (staying at current location)
+    pruned_neighbors.push_back(curr_loc);
+    
+    // Cache the result
+    neighbor_cache[curr_loc] = pruned_neighbors;
+    
+    // Clear cache if it gets too large
+    if (neighbor_cache.size() > MAX_CACHE_SIZE) {
+        neighbor_cache.clear();
+    }
+    
+    return pruned_neighbors;
+}
 
 void SIPP::updatePath(const LLNode* goal, vector<PathEntry> &path)
 {
@@ -30,6 +150,9 @@ void SIPP::updatePath(const LLNode* goal, vector<PathEntry> &path)
 Path SIPP::findPath(const ConstraintTable& constraint_table)
 {
     reset();
+    // Store constraint table for use in other methods
+    this->constraint_table = &constraint_table;
+    
     // Create reservation table 
     ReservationTable reservation_table(constraint_table, goal_location,
                                      start_time, speed, radius);
@@ -89,7 +212,8 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
 
         else if (curr->location == goal_location && // arrive at the goal location
                  !curr->wait_at_goal && // not wait at the goal location
-                 curr->timestep >= holding_time) { // the agent can hold the goal location afterward
+                 curr->timestep >= holding_time) // the agent can hold the goal location afterward
+            {
             int future_collisions = constraint_table.getFutureNumOfCollisions(curr->location, curr->timestep);
             cout << "future_collisions: " << future_collisions << endl;
             if (future_collisions == 0) {
@@ -109,14 +233,22 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
             
         }
 
+        // Get pruned neighbors using direction-based pruning
+        std::vector<int> neighbor_locs = getPrunedNeighbors(instance, curr->location, goal_location);
+
         // Expansion to neighbors
-        for (int next_location : instance.getNeighbors(curr->location)) // move to neighboring locations
+        for (int next_location : neighbor_locs) // move to promising neighboring locations only
         {
+            // Skip self for movement expansion (handled separately as waiting)
+            if (next_location == curr->location) {
+                continue;
+            }
+            
             // Calculate travel time and earliest possible arrival
             double travel_time = constraint_table.getTravelTime(curr->location, next_location, speed);
             double earliest_arrival_time = curr->timestep + travel_time;
             
-            // Get vertex-safe intervals at the next  location
+            // Get vertex-safe intervals at the next location
             list<Interval> arrival_intervals = reservation_table.get_vertex_safe_intervals(
                 next_location, earliest_arrival_time, constraint_table.length_max + 1.0);
                 
@@ -231,6 +363,9 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
         }
     }
 
+    // Clear the neighbor cache to free memory
+    neighbor_cache.clear();
+    
     releaseNodes();
     return path;
 }
@@ -248,6 +383,8 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
 {
     reset();
 	this->w = w;
+    // Store constraint table for use in other methods
+    this->constraint_table = &initial_constraints;
 
 	// build constraint table
     auto t = clock();
@@ -306,8 +443,16 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
             break;
         }
 
-        for (int next_location : instance.getNeighbors(curr->location)) // move to neighboring locations
+        // Get pruned neighbors for better performance
+        std::vector<int> next_locations = getPrunedNeighbors(instance, curr->location, goal_location);
+
+        for (int next_location : next_locations) // move to neighboring locations
 		{
+            // Skip self since we handle waiting separately
+            if (next_location == curr->location) {
+                continue;
+            }
+            
 			for (auto & i : reservation_table.get_vertex_safe_intervals(
 				next_location, // Only need the target location
 				static_cast<double>(curr->timestep + 1), // Earliest time to consider
@@ -364,7 +509,10 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
 		}
 	}  // end while loop
 	  
-	  // no path found
+    // Clear the neighbor cache to free memory
+    neighbor_cache.clear();
+    
+	// no path found
 	releaseNodes();
 	return {path, min_f_val};
 }
@@ -372,6 +520,9 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
 int SIPP::getTravelTime(int start, int end, const ConstraintTable& constraint_table, int upper_bound)
 {
     reset();
+    // Store constraint table for use in other methods
+    this->constraint_table = &constraint_table;
+    
     min_f_val = -1; // this disables focal list
     int length = MAX_TIMESTEP;
     auto root = new SIPPNode(start, 0, compute_heuristic(start, end), nullptr, 0, 1, 1, 0, 0, 1.0, 1.0);
@@ -385,8 +536,10 @@ int SIPP::getTravelTime(int start, int end, const ConstraintTable& constraint_ta
             length = curr->g_val;
             break;
         }
-        list<int> next_locations = instance.getNeighbors(curr->location);
-        next_locations.emplace_back(curr->location);
+        
+        // Get pruned neighbors but be more generous for travel time calculation
+        std::vector<int> next_locations = getPrunedNeighbors(instance, curr->location, end, true);
+        
         for (int next_location : next_locations)
         {
             int next_timestep = curr->timestep + 1;
@@ -448,10 +601,11 @@ int SIPP::getTravelTime(int start, int end, const ConstraintTable& constraint_ta
             }
         }
     }
+    
+    // Clear the neighbor cache to free memory
+    neighbor_cache.clear();
+    
     releaseNodes();
-    num_expanded = 0;
-    num_generated = 0;
-    num_reopened = 0;
     return length;
 }
 
