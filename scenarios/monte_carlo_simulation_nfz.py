@@ -2,24 +2,54 @@ import numpy as np
 import os
 import random
 
-def get_neighbors(coord, grid_size, include_self=False):
-    """ Helper to get valid 3D neighbors (6-connectivity) """
+def get_neighbors(coord, grid_size, include_self=False, obstacles=None):
+    """ Helper to get valid 3D neighbors (26-connectivity) """
     x, y, z = coord
     width, height, depth = grid_size
     neighbors = []
-    potential_deltas = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
-    if include_self:
-        potential_deltas.append((0,0,0))
-
-    for dx, dy, dz in potential_deltas:
-        nx, ny, nz = x + dx, y + dy, z + dz
-        if 0 <= nx < width and 0 <= ny < height and 0 <= nz < depth:
-            neighbors.append((nx, ny, nz))
+    
+    # Generate all 26 possible neighbors (3x3x3 cube minus center)
+    for dz in [-1, 0, 1]:
+        for dy in [-1, 0, 1]:
+            for dx in [-1, 0, 1]:
+                # Skip the center point (self) unless explicitly included
+                if dx == 0 and dy == 0 and dz == 0 and not include_self:
+                    continue
+                
+                nx, ny, nz = x + dx, y + dy, z + dz
+                if 0 <= nx < width and 0 <= ny < height and 0 <= nz < depth:
+                    # If obstacles are provided, check for corner cutting
+                    if obstacles and (dx != 0 and dy != 0) or (dx != 0 and dz != 0) or (dy != 0 and dz != 0):
+                        # Check intermediate cells for obstacles
+                        valid = True
+                        
+                        # Check for obstacles in the intermediate cells
+                        if dx != 0 and dy != 0:
+                            if (x+dx, y, z) in obstacles or (x, y+dy, z) in obstacles:
+                                valid = False
+                                
+                        if dx != 0 and dz != 0:
+                            if (x+dx, y, z) in obstacles or (x, y, z+dz) in obstacles:
+                                valid = False
+                                
+                        if dy != 0 and dz != 0:
+                            if (x, y+dy, z) in obstacles or (x, y, z+dz) in obstacles:
+                                valid = False
+                        
+                        # For 3D diagonal (all 3 coordinates change)
+                        if dx != 0 and dy != 0 and dz != 0:
+                            if (x+dx, y+dy, z) in obstacles or (x+dx, y, z+dz) in obstacles or (x, y+dy, z+dz) in obstacles:
+                                valid = False
+                        
+                        if not valid:
+                            continue
+                    
+                    neighbors.append((nx, ny, nz))
     return neighbors
 
 def generate_uav_environment_with_nfz(
     grid_size=(100, 100, 4),
-    obstacle_density=0.05,
+    obstacle_density=0.01,
     num_no_fly_zones=2,         # Number of NFZs to generate
     nfz_size_range=(10, 50),    # Min/Max number of voxels per NFZ
     nfz_time_range=(1, 61),     # Min start time, Max end time (exclusive) [t_start, t_end)
@@ -78,7 +108,8 @@ def generate_uav_environment_with_nfz(
         while len(current_nfz_voxels) < target_size and queue and attempts < max_attempts:
             current_voxel = queue.pop(0) # FIFO for BFS-like expansion
             attempts += 1
-            neighbors = get_neighbors(current_voxel, grid_size)
+            # Use the updated get_neighbors function with 26-connectivity
+            neighbors = get_neighbors(current_voxel, grid_size, obstacles=permanent_obstacles)
             random.shuffle(neighbors) # Randomize neighbor exploration order
 
             for neighbor in neighbors:
@@ -353,7 +384,7 @@ if not os.path.exists(generated_map_path):
      print(f"Map file {generated_map_path} not found. Please generate it first.")
      generated_map_path = generate_uav_environment_with_nfz(
          grid_size=(100, 100, 4),
-         obstacle_density=0.05,
+         obstacle_density=0.01,
          num_no_fly_zones=2,
          nfz_size_range=(100, 500),
          nfz_time_range=(60, 600),
