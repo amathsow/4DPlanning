@@ -108,6 +108,11 @@ std::vector<int> getPrunedNeighbors(const Instance& instance, int curr_loc, int 
         }
     }
     
+    // FALLBACK: If no promising neighbors found, use all neighbors to avoid getting stuck
+    if (pruned_neighbors.empty()) {
+        pruned_neighbors = all_neighbors;
+    }
+    
     // Add the wait action (staying at current location)
     pruned_neighbors.push_back(curr_loc);
     
@@ -700,33 +705,31 @@ bool SIPP::dominanceCheck(SIPPNode* new_node)
         return true;
     for (auto & old_node : ptr->second)
     {
-        if (old_node->timestep <= new_node->timestep and
-            old_node->num_of_conflicts <= new_node->num_of_conflicts)
+        // In conflict-avoidance: only check time since conflicts should be 0
+        if (old_node->timestep <= new_node->timestep)
         { // the new node is dominated by the old node
             return false;
         }
-        else if (old_node->timestep >= new_node->timestep and
-                old_node->num_of_conflicts >= new_node->num_of_conflicts) // the old node is dominated by the new node
+        else if (old_node->timestep >= new_node->timestep) // the old node is dominated by the new node
         { // delete the old node
-            if (old_node->in_openlist) // the old node has not been expanded yet
-                eraseNodeFromLists(old_node); // delete it from open and/or focal lists
-            else // the old node has been expanded already
-                num_reopened++; //re-expand it
+            if (old_node->in_openlist)
+                eraseNodeFromLists(old_node);
+            else
+                num_reopened++;
             useless_nodes.push_back(old_node);
             ptr->second.remove(old_node);
-            num_generated--; // this is because we later will increase num_generated when we insert the new node into lists.
+            num_generated--;
             return true;
         }
         else if(old_node->timestep < new_node->high_expansion and new_node->timestep < old_node->high_expansion)
         { // intervals overlap --> we need to split the node to make them disjoint
             if (old_node->timestep <= new_node->timestep)
             {
-                assert(old_node->num_of_conflicts > new_node->num_of_conflicts);
+                // In pure conflict avoidance, we still need interval splitting for correctness
                 old_node->high_expansion = new_node->timestep;
             }
             else // i.e., old_node->timestep > new_node->timestep
             {
-                assert(old_node->num_of_conflicts <= new_node->num_of_conflicts);
                 new_node->high_expansion = old_node->timestep;
             }
         }

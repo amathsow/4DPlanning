@@ -4,3 +4,4 @@ runtime,num of collisions,solution cost,initial collisions,initial solution cost
 0.0166294,0,2813,0,2813,1180,1,0,0.0166294,0,14114,256533,0,304,1.77135,InitLNS(PP),uav_scenarios_nfz/scenario_0.3dscen,0,-475815120,5
 2.34197,0,3159,0,3159,1180,1,0,2.34197,0,815918,854353,0,110,1.748,InitLNS(PP),uav_scenarios_nfz/scenario_0.3dscen,0,0,5
 2.24124,0,3159,0,3159,1180,1,0,2.24124,0,735046,771234,0,107,1.81719,InitLNS(PP),uav_scenarios_nfz/scenario_0.3dscen,0,65,5
+2.23541,0,5690,0,5690,1952,1,0,2.23541,0,3501801,3656829,0,337,1.7343,InitLNS(PP),uav_scenarios_nfz/scenario_0.3dscen,0,-558346816,5
