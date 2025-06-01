@@ -263,27 +263,33 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
                 double arrival_time = std::max(earliest_arrival_time, static_cast<double>(get<0>(arrival_interval)));
                 int arrival_timestep_int = static_cast<int>(arrival_time + 0.5); // Rounded integer time for checks
                 
-                // Check for geometric collisions during the move using ConstraintTable
-                if (get<2>(arrival_interval)) {
-                    continue; // Don't plan into hard-colliding intervals
+                // COMMENT OUT: Traditional discrete constraint checks
+                // if (!constraint_table.constrained(next_location, arrival_timestep_int) &&
+                //     !constraint_table.constrained(curr->location, next_location, arrival_timestep_int))
+                
+                // REPLACE WITH: Only geometric collision check
+                bool has_geometric_collision = false;
+                
+                if (next_location != curr->location) {
+                    // Moving - check geometric collision during move
+                    double move_start_time = static_cast<double>(curr->timestep);
+                    double move_end_time = static_cast<double>(arrival_timestep_int);
+                    
+                    has_geometric_collision = constraint_table.hasGeometricCollisionDuringMove(
+                        this->agent_id, curr->location, next_location, 
+                        move_start_time, move_end_time);
+                } else {
+                    // Waiting - check geometric collision during wait
+                    double wait_start_time = static_cast<double>(curr->timestep);
+                    double wait_end_time = static_cast<double>(arrival_timestep_int);
+                    
+                    has_geometric_collision = constraint_table.hasGeometricCollisionDuringWait(
+                        this->agent_id, curr->location,
+                        wait_start_time, wait_end_time);
                 }
-
-                if (constraint_table.constrained(curr->location, next_location, arrival_timestep_int)) {
-                    continue; // Skip this move due to hard edge constraint
-                }
-
-                const PathTable* pt = constraint_table.path_table_for_CT;
-                if (pt != nullptr && pt->goals[next_location] < MAX_TIMESTEP && 
-                    arrival_time >= pt->goals[next_location]) {
-                    continue; // Skip arriving at/after another agent reaches its goal here
-                }
-
-                bool geom_collision = constraint_table.hasGeometricCollisionDuringMove(
-                        this->agent_id, curr->location, next_location, curr->timestep, arrival_time);
-
-
-                // *** Only generate node if NO geometric collision ***
-                if (!geom_collision) 
+                
+                // Only proceed if no geometric collision
+                if (!has_geometric_collision)
                 {
                     // Since hard vertex/edge/target/geometric conflicts are checked beforehand,
                     // the accumulated conflict count should ideally remain 0.
@@ -321,16 +327,16 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
         if (reservation_table.find_first_vertex_safe_interval(wait_interval, curr->location, next_interval_start)) {
             double wait_start_time = static_cast<double>(get<0>(wait_interval));
             
-            // Check for geometric collisions while waiting using ConstraintTable
-            if (get<2>(wait_interval)) {
-                 continue; // Skip this wait interval
-            }
+            // COMMENT OUT: Traditional discrete constraint checks
+            // if (get<2>(wait_interval)) {
+            //      continue; // Skip this wait interval
+            // }
 
-            const PathTable* pt_wait = constraint_table.path_table_for_CT;
-            if (pt_wait != nullptr && pt_wait->goals[curr->location] < MAX_TIMESTEP && 
-                wait_start_time >= pt_wait->goals[curr->location]) {
-                 continue; // Skip waiting at/after another agent reaches its goal here
-            }
+            // const PathTable* pt_wait = constraint_table.path_table_for_CT;
+            // if (pt_wait != nullptr && pt_wait->goals[curr->location] < MAX_TIMESTEP && 
+            //     wait_start_time >= pt_wait->goals[curr->location]) {
+            //      continue; // Skip waiting at/after another agent reaches its goal here
+            // }
 
             // *** Only generate node if NO geometric collision ***
             bool geom_wait_collision = constraint_table.hasGeometricCollisionDuringWait(

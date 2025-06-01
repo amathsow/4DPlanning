@@ -304,12 +304,30 @@ bool LNS::run()
          << "solution cost = " << sum_of_costs << ", "
          << "initial solution cost = " << initial_sum_of_costs << ", "
          << "failed iterations = " << num_of_failures << endl;
+    
+    // Add NFZ compliance verification
+    verifyNFZCompliance();
+    
     return true;
 }
 
 
 bool LNS::getInitialSolution()
 {
+    // Debug: Print agent start times
+    //cout << "=== AGENT START TIMES ===" << endl;
+    //for (const auto& agent : agents) {
+    //    cout << "Agent " << agent.id << ": start_time = " << agent.path_planner->start_time << endl;
+    //}
+    
+    // Debug: Print NFZ constraints
+    //cout << "=== NFZ CONSTRAINTS ===" << endl;
+    //for (const auto& nfz : instance.getNFZConstraints()) {
+    //    cout << "NFZ: location=" << std::get<0>(nfz) 
+    //         << ", t_start=" << std::get<1>(nfz) 
+    //         << ", t_end=" << std::get<2>(nfz) << endl;
+    //}
+    
     neighbor.agents.resize(agents.size());
     for (int i = 0; i < (int)agents.size(); i++)
         neighbor.agents[i] = i;
@@ -391,6 +409,9 @@ bool LNS::runPP()
     // Create a fresh constraint table 
     ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_depth, &path_table);
     
+    // Add NFZ constraints to constraint table
+    constraint_table.insertNFZConstraints(instance.getNFZConstraints());
+    
     // ***** POPULATE agent_info in the ConstraintTable *****
     for (int i = 0; i < instance.getDefaultNumberOfAgents(); ++i) {
         // Fetch ALL required properties using your Instance methods
@@ -416,11 +437,11 @@ bool LNS::runPP()
     // **************************************************
     
     // *** ADD NFZ CONSTRAINTS from Instance to ConstraintTable ***
-    //for (const auto& nfz_constraint : instance.getNFZConstraints()) { 
-    //    constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
-    //                              std::get<1>(nfz_constraint), // t_start
-    //                              std::get<2>(nfz_constraint)); // t_end
-    //} 
+    for (const auto& nfz_constraint : instance.getNFZConstraints()) { 
+        constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
+                                  std::get<1>(nfz_constraint), // t_start
+                                  std::get<2>(nfz_constraint)); // t_end
+    } 
     // **********************************************************
     
     while (p != agents_to_plan.end() && ((fsec)(Time::now() - time)).count() < T)
@@ -1248,5 +1269,37 @@ void LNS::writePathsToFile(const string & file_name) const
         output << endl;
     }
     output.close();
+}
+
+bool LNS::verifyNFZCompliance() {
+    cout << "=== VERIFYING NFZ COMPLIANCE ===" << endl;
+    bool violations_found = false;
+    
+    for (int i = 0; i < agents.size(); i++) {
+        const auto& path = agents[i].path;
+        for (int t = 0; t < path.size(); t++) {
+            size_t location = path[t].location;
+            int timestep = t + agents[i].path_planner->start_time;
+            
+            // Check against all NFZ constraints
+            for (const auto& nfz : instance.getNFZConstraints()) {
+                if (static_cast<size_t>(std::get<0>(nfz)) == location && 
+                    timestep >= std::get<1>(nfz) && 
+                    timestep < std::get<2>(nfz)) {
+                    cout << "NFZ VIOLATION: Agent " << i 
+                         << " at location " << location 
+                         << " at time " << timestep 
+                         << " (NFZ active " << std::get<1>(nfz) 
+                         << "-" << std::get<2>(nfz) << ")" << endl;
+                    violations_found = true;
+                }
+            }
+        }
+    }
+    
+    if (!violations_found) {
+        cout << "✅ NO NFZ VIOLATIONS FOUND" << endl;
+    }
+    return !violations_found;
 }
 

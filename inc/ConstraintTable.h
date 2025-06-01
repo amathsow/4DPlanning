@@ -149,6 +149,11 @@ public:
     // Helper method to convert location ID to 3D coordinates
     std::tuple<double, double, double> locationToCoords(size_t loc) const;
 
+    // Add NFZ constraint storage
+    void insertNFZConstraints(const std::vector<std::tuple<int, int, int>>& nfz_data) {
+        nfz_constraints = nfz_data;
+    }
+
 protected:
     friend class ReservationTable;
     typedef unordered_map<size_t, list< pair<int, int> > > CT; // constraint table
@@ -163,4 +168,7 @@ protected:
     void insertLandmark(size_t loc, int t); // insert a landmark, i.e., the agent has to be at the given location at the given timestep
 	list<pair<int, int> > decodeBarrier(int B1, int B2, int t) const;
     inline size_t getEdgeIndex(size_t from, size_t to) const { return (1 + from) * map_size + to; }
+
+    // Add NFZ constraint storage
+    std::vector<std::tuple<int, int, int>> nfz_constraints; // <location, t_start, t_end>
 };

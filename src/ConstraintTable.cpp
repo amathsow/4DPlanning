@@ -519,90 +519,35 @@ list<pair<int, int> > ConstraintTable::decodeBarrier(int x, int y, int t) const
 
 bool ConstraintTable::constrained(size_t loc, int t) const
 {
-	assert(loc >= 0);
-	
-	// Check explicit constraints from the constraint table
-	const auto& it = ct.find(loc);
-	if (it != ct.end())
-	{
-		for (const auto& constraint: it->second)
-		{
-			if (constraint.first <= t && t < constraint.second)
-				return true;
-		}
-	}
-	
-	// Check landmarks
-	const auto& landmark_it = landmarks.find(t);
-	if (landmark_it != landmarks.end() && landmark_it->second != loc)
-		return true;  // violate the positive vertex constraint
-		
-	return false;
+    // Check NFZ constraints
+    for (const auto& nfz : nfz_constraints) {
+        if (static_cast<size_t>(std::get<0>(nfz)) == loc && 
+            t >= std::get<1>(nfz) && 
+            t < std::get<2>(nfz)) {
+            // Remove debug output for cleaner logs
+            // std::cout << "NFZ CONSTRAINT TRIGGERED: location=" << loc 
+            //           << ", time=" << t << ", NFZ_range=[" 
+            //           << std::get<1>(nfz) << "," << std::get<2>(nfz) << ")" << std::endl;
+            return true; // Location is in NFZ during this time
+        }
+    }
+    
+    return false; // Only geometric and NFZ constraints active
 }
 
 bool ConstraintTable::constrained(size_t curr_loc, size_t next_loc, int next_t) const
 {
-    // First check explicit edge constraints
-    if (constrained(getEdgeIndex(curr_loc, next_loc), next_t))
-        return true;
+    // COMMENT OUT: All discrete edge constraint checks
+    // size_t edge = getEdgeIndex(curr_loc, next_loc);
+    // auto it = ct.find(edge);
+    // if (it != ct.end()) {
+    //     for (const auto& constraint : it->second) {
+    //         if (constraint.first <= next_t && next_t < constraint.second)
+    //             return true;
+    //     }
+    // }
     
-    // Now check for geometric collisions with all other agents
-    // ACTIVATE geometric collision check
-    size_t agent_id = SIZE_MAX;
-    
-    // Try to identify which agent is moving from curr_loc to next_loc
-    for (const auto& agent : agent_info) {
-        // Check if this is the agent's starting location or along its path
-        if (agent.second.start_location == curr_loc || 
-            (path_table_for_CT != nullptr && !path_table_for_CT->table.empty() && 
-             path_table_for_CT->table[curr_loc].size() > next_t - 1 && 
-             path_table_for_CT->table[curr_loc][next_t - 1] == agent.first)) {
-            agent_id = agent.first;
-            break;
-        }
-    }
-    
-    if (agent_id == SIZE_MAX) return false; // Can't identify the agent, assume no conflict
-    
-    // Check for conflicts with all other agents
-    for (const auto& other_agent : agent_info) {
-        size_t other_id = other_agent.first;
-        if (other_id == agent_id) continue; // Skip self
-        
-        // We need the locations of the other agent at timestep next_t-1 and next_t
-        size_t other_from = SIZE_MAX;
-        size_t other_to = SIZE_MAX;
-        
-        // Try to determine other agent's locations from path table or agent info
-        if (path_table_for_CT != nullptr && !path_table_for_CT->table.empty()) {
-            // Search through all locations for the agent at the given timesteps
-            for (size_t loc = 0; loc < path_table_for_CT->table.size(); loc++) {
-                if (path_table_for_CT->table[loc].size() > next_t-1 && 
-                    path_table_for_CT->table[loc][next_t-1] == other_id) {
-                    other_from = loc;
-                }
-                if (path_table_for_CT->table[loc].size() > next_t && 
-                    path_table_for_CT->table[loc][next_t] == other_id) {
-                    other_to = loc;
-                }
-            }
-        }
-        
-        // If can't determine from path, use start/goal locations as fallback
-        if (other_from == SIZE_MAX) {
-            other_from = other_agent.second.start_location;
-        }
-        if (other_to == SIZE_MAX) {
-            other_to = other_agent.second.goal_location;
-        }
-        
-        // Check for geometric collision
-        if (hasGeometricCollision(agent_id, curr_loc, next_loc, other_id, other_from, other_to, next_t-1, next_t)) {
-            return true; // Conflict detected
-        }
-    }
-    
-    return false; // No conflict found
+    return false; // No discrete edge constraints in pure geometric mode
 }
 
 void ConstraintTable::copy(const ConstraintTable& other)
@@ -624,6 +569,7 @@ void ConstraintTable::copy(const ConstraintTable& other)
     agent_info = other.agent_info;
     global_safety_distance = other.global_safety_distance;
     num_geometric_collisions = other.num_geometric_collisions;
+    nfz_constraints = other.nfz_constraints;
 }
 
 
