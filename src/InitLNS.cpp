@@ -68,6 +68,14 @@ bool InitLNS::run()
         return false;
     }
 
+    // Calculate initial speed-aware cost
+    sum_of_costs = 0;
+    for (const auto& agent : agents) {
+        double agent_speed = agent.path_planner->speed;
+        int path_length = agent.path.size() - 1;
+        sum_of_costs += static_cast<int>(ceil(path_length / agent_speed));
+    }
+
     vector<Path*> paths(agents.size());
     for (auto i = 0; i < agents.size(); i++)
         paths[i] = &agents[i].path;
@@ -123,7 +131,9 @@ bool InitLNS::run()
             if (replan_algo_name == "PP" || neighbor.agents.size() == 1)
                 neighbor.old_paths[i] = agents[a].path;
             path_table.deletePath(neighbor.agents[i]);
-            neighbor.old_sum_of_costs += (int) agents[a].path.size() - 1;
+            double agent_speed = agents[a].path_planner->speed;
+            int path_length = agents[a].path.size() - 1;
+            neighbor.old_sum_of_costs += static_cast<int>(ceil(path_length / agent_speed));
         }
         if (screen >= 2)
         {
@@ -214,16 +224,33 @@ bool InitLNS::runPP()
     double T = min(time_limit - runtime, replan_time_limit);
     auto time = Time::now();
     ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_depth, nullptr, &path_table);
+
+    // Add NFZ constraints to the constraint table
+    for (const auto& nfz_constraint : instance.getNFZConstraints()) { 
+        constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
+                                  std::get<1>(nfz_constraint), // t_start
+                                  std::get<2>(nfz_constraint)); // t_end
+    }
+
     while (p != agents_to_plan.end() && ((fsec)(Time::now() - time)).count() < T)
     {
         int id = *p;
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
         assert(!agents[id].path.empty() && agents[id].path.back().location == agents[id].path_planner->goal_location);
+        
+        // Verify NFZ compliance for this agent's path
+        if (!verifyAgentNFZCompliance(agents[id]))
+        {
+            cout << "WARNING: Agent " << id << " replanned path violates NFZ constraints!" << endl;
+        }
+        
         if (agents[id].path_planner->num_collisions > 0)
             updateCollidingPairs(neighbor.colliding_pairs, agents[id].id, agents[id].path);
         assert(agents[id].path_planner->num_collisions > 0 or
             !updateCollidingPairs(neighbor.colliding_pairs, agents[id].id, agents[id].path));
-        neighbor.sum_of_costs += (int)agents[id].path.size() - 1;
+        double agent_speed = agents[id].path_planner->speed;
+        int path_length = agents[id].path.size() - 1;
+        neighbor.sum_of_costs += static_cast<int>(ceil(path_length / agent_speed));
         remaining_agents--;
         if (screen >= 3)
         {
@@ -287,12 +314,30 @@ bool InitLNS::getInitialSolution()
     }
     int remaining_agents = (int)neighbor.agents.size();
     std::random_shuffle(neighbor.agents.begin(), neighbor.agents.end());
+    
+    // Create constraint table and add NFZ constraints
     ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_depth, nullptr, &path_table);
+    
+    // Add NFZ constraints to the constraint table
+    for (const auto& nfz_constraint : instance.getNFZConstraints()) { 
+        constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
+                                  std::get<1>(nfz_constraint), // t_start
+                                  std::get<2>(nfz_constraint)); // t_end
+    }
+    
     set<pair<int, int>> colliding_pairs;
     for (auto id : neighbor.agents)
     {
+        
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
         assert(!agents[id].path.empty() && agents[id].path.back().location == agents[id].path_planner->goal_location);
+        
+        // Verify NFZ compliance for this agent's path
+        if (!verifyAgentNFZCompliance(agents[id]))
+        {
+            cout << "WARNING: Agent " << id << " path violates NFZ constraints!" << endl;
+        }
+        
         if (agents[id].path_planner->num_collisions > 0)
             updateCollidingPairs(colliding_pairs, agents[id].id, agents[id].path);
         sum_of_costs += (int)agents[id].path.size() - 1;
@@ -318,65 +363,73 @@ bool InitLNS::getInitialSolution()
     }
     if (screen >= 2)
         printCollisionGraph();
+
+    // Build collision graph with speed-aware collision detection
+    collision_graph.clear();
+    collision_graph.resize(agents.size());
+    
+    for (int i = 0; i < agents.size(); i++)
+    {
+        for (int j = i + 1; j < agents.size(); j++)
+        {
+            if (hasCollision(agents[i], agents[j]))
+            {
+                collision_graph[i].insert(j);
+                collision_graph[j].insert(i);
+                num_of_colliding_pairs++;
+            }
+        }
+    }
+
     return remaining_agents == 0;
 }
 
 // return true if the new p[ath has collisions;
 bool InitLNS::updateCollidingPairs(set<pair<int, int>>& colliding_pairs, int agent_id, const Path& path) const
 {
-    bool succ = false;
-    if (path.size() < 2)
-        return succ;
-    for (int t = 1; t < (int)path.size(); t++)
+    bool has_collision = false;
+    
+    for (int i = 0; i < agents.size(); i++)
     {
-        int from = path[t - 1].location;
-        int to = path[t].location;
-        if ((int)path_table.table[to].size() > t) // vertex conflicts
+        if (i == agent_id) continue;
+        
+        const Path& other_path = agents[i].path;
+        double agent_radius = agents[agent_id].path_planner->radius;
+        double other_radius = agents[i].path_planner->radius;
+        double safety_distance = agent_radius + other_radius;
+        
+        // Check for collisions between the two paths
+        int max_time = max(path.size(), other_path.size());
+        
+        for (int t = 0; t < max_time; t++)
         {
-            for (auto id : path_table.table[to][t])
+            // Get positions at time t (stay at goal if path is shorter)
+            size_t agent_loc = (t < path.size()) ? path[t].location : path.back().location;
+            size_t other_loc = (t < other_path.size()) ? other_path[t].location : other_path.back().location;
+            
+            // Calculate 3D distance between locations using coordinates
+            int agent_x = instance.getColCoordinate(agent_loc);
+            int agent_y = instance.getRowCoordinate(agent_loc);
+            int agent_z = instance.getDepthCoordinate(agent_loc);
+            
+            int other_x = instance.getColCoordinate(other_loc);
+            int other_y = instance.getRowCoordinate(other_loc);
+            int other_z = instance.getDepthCoordinate(other_loc);
+            
+            double distance = sqrt(pow(agent_x - other_x, 2) + 
+                                 pow(agent_y - other_y, 2) + 
+                                 pow(agent_z - other_z, 2));
+            
+            if (distance < safety_distance)
             {
-                succ = true;
-                colliding_pairs.emplace(min(agent_id, id), max(agent_id, id));
-            }
-        }
-        if (from != to && path_table.table[to].size() >= t && path_table.table[from].size() > t) // edge conflicts
-        {
-            for (auto a1 : path_table.table[to][t - 1])
-            {
-                for (auto a2: path_table.table[from][t])
-                {
-                    if (a1 == a2)
-                    {
-                        succ = true;
-                        colliding_pairs.emplace(min(agent_id, a1), max(agent_id, a1));
-                        break;
-                    }
-                }
-            }
-        }
-        if (!path_table.goals.empty() && path_table.goals[to] < t) // target conflicts
-        { // this agent traverses the target of another agent
-            for (auto id : path_table.table[to][path_table.goals[to]]) // look at all agents at the goal time
-            {
-                if (agents[id].path.back().location == to) // if agent id's goal is to, then this is the agent we want
-                {
-                    succ = true;
-                    colliding_pairs.emplace(min(agent_id, id), max(agent_id, id));
-                    break;
-                }
+                colliding_pairs.emplace(min(agent_id, i), max(agent_id, i));
+                has_collision = true;
+                break; // Found collision with this agent, move to next
             }
         }
     }
-    int goal = path.back().location; // target conflicts - some other agent traverses the target of this agent
-    for (int t = (int)path.size(); t < path_table.table[goal].size(); t++)
-    {
-        for (auto id : path_table.table[goal][t])
-        {
-            succ = true;
-            colliding_pairs.emplace(min(agent_id, id), max(agent_id, id));
-        }
-    }
-    return succ;
+    
+    return has_collision;
 }
 
 void InitLNS::chooseDestroyHeuristicbyALNS()
@@ -750,4 +803,61 @@ bool InitLNS::validatePathTable() const
     for (auto i = 0; i < agents.size(); i++)
         assert(path_table.getPath(i) == &agents[i].path);
     return true;
+}
+
+// Add helper function to check collision between two agents
+bool InitLNS::hasCollision(const Agent& agent1, const Agent& agent2) const
+{
+    const Path& path1 = agent1.path;
+    const Path& path2 = agent2.path;
+    
+    double radius1 = agent1.path_planner->radius;
+    double radius2 = agent2.path_planner->radius;
+    double safety_distance = radius1 + radius2;
+    
+    int max_time = max(path1.size(), path2.size());
+    
+    for (int t = 0; t < max_time; t++)
+    {
+        // Get positions at time t
+        size_t loc1 = (t < path1.size()) ? path1[t].location : path1.back().location;
+        size_t loc2 = (t < path2.size()) ? path2[t].location : path2.back().location;
+        
+        // Calculate 3D distance using coordinates
+        int x1 = instance.getColCoordinate(loc1);
+        int y1 = instance.getRowCoordinate(loc1);
+        int z1 = instance.getDepthCoordinate(loc1);
+        
+        int x2 = instance.getColCoordinate(loc2);
+        int y2 = instance.getRowCoordinate(loc2);
+        int z2 = instance.getDepthCoordinate(loc2);
+        
+        double distance = sqrt(pow(x1 - x2, 2) + pow(y1 - y2, 2) + pow(z1 - z2, 2));
+        
+        if (distance < safety_distance)
+        {
+            return true;
+        }
+    }
+    
+    return false;
+}
+
+bool InitLNS::verifyAgentNFZCompliance(const Agent& agent) const
+{
+    const auto& path = agent.path;
+    for (int t = 0; t < path.size(); t++) {
+        size_t location = path[t].location;
+        int timestep = t + agent.path_planner->start_time;
+        
+        // Check against all NFZ constraints
+        for (const auto& nfz : instance.getNFZConstraints()) {
+            if (static_cast<size_t>(std::get<0>(nfz)) == location && 
+                timestep >= std::get<1>(nfz) && 
+                timestep < std::get<2>(nfz)) {
+                return false; // NFZ violation found
+            }
+        }
+    }
+    return true; // No violations
 }

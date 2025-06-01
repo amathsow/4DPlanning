@@ -37,42 +37,22 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
 
     
     
-    if (destroy_name == "Adaptive")
-    {
-        ALNS = true;
-        heuristicBanditStats.destroy_weights.assign(DESTROY_COUNT, 1);
-        heuristicBanditStats.destroy_weights_squared.assign(DESTROY_COUNT, 1);
-        heuristicBanditStats.destroy_counts.assign(DESTROY_COUNT, 0);
-
-        heuristicBanditStats.recent_rewards.resize(DESTROY_COUNT);
-        for (int i = 0; i < DESTROY_COUNT; i++)
-        {
-            heuristicBanditStats.recent_rewards[i].resize(decayWindow);
-        }
-        decay_factor = 0;
-        reaction_factor = 0;
-        if(numberOfNeighborhoodSizeCandidates > 0)
-        {
-            for(int index = 0; index < DESTROY_COUNT; index++)
-            {
-                neighborhoodBanditStats.push_back(new BanditStats());
-                neighborhoodBanditStats[index]->destroy_weights.assign(numberOfNeighborhoodSizeCandidates, 1);
-                neighborhoodBanditStats[index]->destroy_weights_squared.assign(numberOfNeighborhoodSizeCandidates, 1);
-                neighborhoodBanditStats[index]->destroy_counts.assign(numberOfNeighborhoodSizeCandidates, 0);
-            }
-        }
-    }
-     else if (destroy_name == "RandomWalk")
+    if (destroy_name == "Random")
+        destroy_strategy = RANDOMAGENTS;
+    else if (destroy_name == "RandomWalk")
         destroy_strategy = RANDOMWALK;
     else if (destroy_name == "Hotspots")
         destroy_strategy = HOTSPOTS;
     else if (destroy_name == "Intersection")
         destroy_strategy = INTERSECTION;
-    else if (destroy_name == "Random")
+    else if (destroy_name == "Adaptive")
+    {
         destroy_strategy = RANDOMAGENTS;
+        ALNS = true;
+    }
     else
     {
-        cerr << "Destroy heuristic " << destroy_name << " does not exists. " << endl;
+        cerr << "Destroy heuristic " << destroy_name << " does not exist!" << endl;
         exit(-1);
     }
     int N = instance.getDefaultNumberOfAgents();
@@ -122,7 +102,8 @@ bool LNS::run()
                     path_table.insertPath(agent.id, agent.path);
                 }
                 init_lns->clear();
-                initial_sum_of_costs = init_lns->sum_of_costs;
+                // Calculate speed-aware initial cost
+                initial_sum_of_costs = calculateSpeedAwareCost();
                 sum_of_costs = initial_sum_of_costs;
             }
             initial_solution_runtime = ((fsec)(Time::now() - start_time)).count();
@@ -136,6 +117,12 @@ bool LNS::run()
                 restart_times++;
             }
         }
+    }
+
+    // Calculate initial cost with speed awareness for all cases
+    if (succ) {
+        initial_sum_of_costs = calculateSpeedAwareCost();
+        sum_of_costs = initial_sum_of_costs;
     }
 
     int searchSuccess = succ? 1 : 0;
@@ -238,7 +225,7 @@ bool LNS::run()
                 } // End scope
                 break;
             default:
-                cerr << "Wrong neighbor generation strategy" << endl;
+                cerr << "Unknown destroy heuristic" << endl;
                 exit(-1);
         }
         searchSuccess = succ? 1 : 0;
@@ -253,7 +240,11 @@ bool LNS::run()
             if (replan_algo_name == "PP")
                 neighbor.old_paths[i] = agents[neighbor.agents[i]].path;
             path_table.deletePath(neighbor.agents[i], agents[neighbor.agents[i]].path);
-            neighbor.old_sum_of_costs += agents[neighbor.agents[i]].path.size() - 1;
+            
+            // Calculate speed-aware old cost
+            double agent_speed = agents[neighbor.agents[i]].path_planner->speed;
+            int path_length = agents[neighbor.agents[i]].path.size() - 1;
+            neighbor.old_sum_of_costs += static_cast<int>(ceil(path_length / agent_speed));
         }
 
         
@@ -289,6 +280,13 @@ bool LNS::run()
                  << "solution cost = " << sum_of_costs << ", "
                  << "remaining time = " << time_limit - runtime << endl;
         iteration_stats.emplace_back(neighbor.agents.size(), sum_of_costs, runtime, replan_algo_name, 0, 0, searchSuccess);
+
+        // Update sum_of_costs after each successful iteration
+        if (neighbor.sum_of_costs < neighbor.old_sum_of_costs) // if improved
+        {
+            // Update the global cost to be speed-aware
+            sum_of_costs = calculateSpeedAwareCost();
+        }
     }
 
 
@@ -305,8 +303,11 @@ bool LNS::run()
          << "initial solution cost = " << initial_sum_of_costs << ", "
          << "failed iterations = " << num_of_failures << endl;
     
-    // Add NFZ compliance verification
+    // Verify final solution
     verifyNFZCompliance();
+    
+    // Final cost calculation
+    sum_of_costs = calculateSpeedAwareCost();
     
     return true;
 }
@@ -581,7 +582,8 @@ MAPF LNS::preparePIBTProblem(vector<int>& shuffled_agents){
 
 }
 
-void LNS::updatePIBTResult(const PIBT_Agents& A, vector<int>& shuffled_agents){
+void LNS::updatePIBTResult(const PIBT_Agents& A, vector<int>& shuffled_agents)
+{
     int soc = 0;
     for (int i=0; i<A.size();i++){
         int a_id = shuffled_agents[i];
@@ -616,7 +618,14 @@ void LNS::updatePIBTResult(const PIBT_Agents& A, vector<int>& shuffled_agents){
         soc += (int)agents[a_id].path.size()-1;
     }
 
-    neighbor.sum_of_costs =soc;
+    // Calculate speed-aware cost for the neighborhood
+    int soc_speed_aware = 0;
+    for (int a_id : neighbor.agents) {
+        double agent_speed = agents[a_id].path_planner->speed;
+        int path_length = agents[a_id].path.size() - 1;
+        soc_speed_aware += static_cast<int>(ceil(path_length / agent_speed));
+    }
+    neighbor.sum_of_costs = soc_speed_aware;
 }
 
 void LNS::chooseDestroyHeuristicbyALNS()
@@ -624,7 +633,7 @@ void LNS::chooseDestroyHeuristicbyALNS()
     sampleDestroyHeuristicAndNeighborhoodSize();
     switch (selected_neighbor)
     {
-        case 0 : destroy_strategy = RANDOMWALK; break;
+        case 0 : destroy_strategy = INTERSECTION; break;
         case 1 : destroy_strategy = HOTSPOTS; break;
         case 2 : destroy_strategy = RANDOMAGENTS; break;
         default : cerr << "ERROR" << endl; exit(-1);
@@ -1189,31 +1198,39 @@ void LNS::writeIterStatsToFile(const string & file_name) const
     output.close();
 }
 
-void LNS::writeResultToFile(const string & file_name) const
+void LNS::writeResultToFile(const string & name) const
 {
     if (init_lns != nullptr)
     {
-        init_lns->writeResultToFile(file_name + "-initLNS.csv", sum_of_distances, preprocessing_time);
+        init_lns->writeResultToFile(name + "-initLNS.csv", sum_of_distances, preprocessing_time);
     }
-    string name = file_name;
+    
+    string name_full = name;
     if (use_init_lns or num_of_iterations > 0)
-        name += "-LNS.csv";
+        name_full += "-LNS.csv";
     else
-        name += "-" + init_algo_name + ".csv";
-    std::ifstream infile(name);
+        name_full += "-" + init_algo_name + ".csv";
+    
+    std::ifstream infile(name_full);
     bool exist = infile.good();
     infile.close();
+    
+    if (screen >= 2) {
+        cout << "Writing to file: " << name_full << " (exists: " << exist << ")" << endl;
+    }
+    
     if (!exist)
     {
-        ofstream addHeads(name);
+        ofstream addHeads(name_full);
         addHeads << "number of agents,runtime,solution cost,initial solution cost,lower bound,sum of distance," <<
-                 "iterations," <<
-                 "group size," <<
-                 "runtime of initial solution,restart times,area under curve," <<
-                 "LL expanded nodes,LL generated,LL reopened,LL runs," <<
-                 "preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size" << endl;
+                  "iterations," <<
+                  "group size," <<
+                  "runtime of initial solution,restart times,area under curve," <<
+                  "LL expanded nodes,LL generated,LL reopened,LL runs," <<
+                  "preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size" << endl;
         addHeads.close();
     }
+    
     uint64_t num_LL_expanded = 0, num_LL_generated = 0, num_LL_reopened = 0, num_LL_runs = 0;
     for (auto & agent : agents)
     {
@@ -1223,6 +1240,8 @@ void LNS::writeResultToFile(const string & file_name) const
         num_LL_reopened += agent.path_planner->accumulated_num_reopened;
         num_LL_runs += agent.path_planner->num_runs;
     }
+    
+    // Calculate AUC using the original method with iteration stats
     double auc = 0;
     if (!iteration_stats.empty())
     {
@@ -1231,13 +1250,16 @@ void LNS::writeResultToFile(const string & file_name) const
         ++curr;
         while (curr != iteration_stats.end() && curr->runtime < time_limit)
         {
+            // Use sum_of_distances (step-based) for AUC calculation
             auc += (prev->sum_of_costs - sum_of_distances) * (curr->runtime - prev->runtime);
             prev = curr;
             ++curr;
         }
         auc += (prev->sum_of_costs - sum_of_distances) * (time_limit - prev->runtime);
     }
-    ofstream stats(name, std::ios::app);
+    
+    // Always append to the file
+    ofstream stats(name_full, std::ios::app);
     stats << agents.size() << "," << runtime << "," << sum_of_costs << "," << initial_sum_of_costs << "," <<
           max(sum_of_distances, sum_of_costs_lowerbound) << "," << sum_of_distances << "," <<
           iteration_stats.size() << "," << average_group_size << "," <<
@@ -1301,5 +1323,35 @@ bool LNS::verifyNFZCompliance() {
         cout << "✅ NO NFZ VIOLATIONS FOUND" << endl;
     }
     return !violations_found;
+}
+
+// Add a new function to calculate speed-aware cost
+int LNS::calculateSpeedAwareCost() const {
+    int total_cost = 0;
+    for (const auto& agent : agents) {
+        double agent_speed = agent.path_planner->speed;
+        int path_length = agent.path.size() - 1; // Number of moves
+        // Cost is time = distance / speed, where distance is proportional to path length
+        total_cost += static_cast<int>(ceil(path_length / agent_speed));
+    }
+    return total_cost;
+}
+
+// Add a helper function to calculate step-based costs
+int LNS::calculateStepBasedCost() const {
+    int total_cost = 0;
+    for (const auto& agent : agents) {
+        total_cost += agent.path.size() - 1; // Just step count
+    }
+    return total_cost;
+}
+
+// Add a helper function to calculate step-based distances
+int LNS::calculateStepBasedDistances() const {
+    int total_distance = 0;
+    for (const auto& agent : agents) {
+        total_distance += agent.path_planner->my_heuristic[agent.path_planner->start_location];
+    }
+    return total_distance;
 }
 

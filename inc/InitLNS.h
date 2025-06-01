@@ -22,6 +22,9 @@ public:
     void printResult();
     void clear(); // delete useless data to save memory
 
+    bool validatePathTable() const;
+    void acceptNeighbor();
+
 private:
     string replan_algo_name;
     init_destroy_heuristic init_destroy_strategy = COLLISION_BASED;
@@ -53,5 +56,7 @@ private:
     static unordered_map<int, set<int>>& findConnectedComponent(const vector<set<int>>& graph, int vertex,
             unordered_map<int, set<int>>& sub_graph);
 
-    bool validatePathTable() const;
+    bool hasCollision(const Agent& agent1, const Agent& agent2) const;
+
+    bool verifyAgentNFZCompliance(const Agent& agent) const;
 };

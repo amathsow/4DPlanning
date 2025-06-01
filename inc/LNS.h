@@ -40,6 +40,7 @@ public:
     void writePathsToFile(const string & file_name) const;
     string getSolverName() const override { return "LNS(" + init_algo_name + ";" + replan_algo_name + ")"; }
     bool verifyNFZCompliance();
+
 private:
     InitLNS* init_lns = nullptr;
     string init_algo_name;
@@ -95,4 +96,7 @@ private:
     
 
     bool runPIBT(double lean, bool winPIBT = false);
+    int calculateSpeedAwareCost() const;
+    int calculateStepBasedCost() const;
+    int calculateStepBasedDistances() const;
 };
