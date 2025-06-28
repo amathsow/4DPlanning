@@ -94,6 +94,16 @@ public:
 	SIPP(const Instance& instance, int agent):
 		SingleAgentSolver(instance, agent) {}
 
+    // Round-trip configuration
+    bool enable_round_trip = false;
+    double delivery_wait_time = 300.0; // Wait time at delivery location in timesteps
+    
+    // Round-trip setter methods
+    void setRoundTripMode(bool enable, double wait_time = 300.0) {
+        enable_round_trip = enable;
+        delivery_wait_time = wait_time;
+    }
+
 private:
 	// define typedefs and handles for heap
 	typedef boost::heap::pairing_heap< SIPPNode*, boost::heap::compare<LLNode::compare_node> > heap_open_t;
@@ -118,4 +128,11 @@ private:
 	void releaseNodes();
     bool dominanceCheck(SIPPNode* new_node);
 	void printSearchTree() const;
+	
+	// Round-trip planning helper functions
+	Path planRoundTripPath(const ConstraintTable& constraint_table);
+	Path planSingleLeg(int start_loc, int goal_loc, double start_time, 
+	                   const ConstraintTable& constraint_table);
+	Path generateWaitingPath(int location, double start_time, double wait_duration);
+	Path combinePathSegments(const Path& outbound, const Path& waiting, const Path& return_path);
 };

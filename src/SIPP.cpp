@@ -154,9 +154,16 @@ void SIPP::updatePath(const LLNode* goal, vector<PathEntry> &path)
 // Returns a path that minimizes the collisions with the paths in the path table, breaking ties by the length
 Path SIPP::findPath(const ConstraintTable& constraint_table)
 {
-    reset();
     // Store constraint table for use in other methods
     this->constraint_table = &constraint_table;
+    
+    // Check if round-trip mode is enabled
+    if (enable_round_trip) {
+        return planRoundTripPath(constraint_table);
+    }
+    
+    // Regular single-trip planning
+    reset();
     
     // Create reservation table 
     ReservationTable reservation_table(constraint_table, goal_location,
@@ -263,11 +270,16 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
                 double arrival_time = std::max(earliest_arrival_time, static_cast<double>(get<0>(arrival_interval)));
                 int arrival_timestep_int = static_cast<int>(arrival_time + 0.5); // Rounded integer time for checks
                 
-                // COMMENT OUT: Traditional discrete constraint checks
-                // if (!constraint_table.constrained(next_location, arrival_timestep_int) &&
-                //     !constraint_table.constrained(curr->location, next_location, arrival_timestep_int))
+                // Check NFZ constraints first (these are hard constraints)
+                // Convert to absolute timestep for NFZ constraint checking
+                int absolute_timestep = arrival_timestep_int + static_cast<int>(start_time);
+                // Allow agents to be at their start or goal locations even if in NFZ
+                bool is_start_or_goal = (next_location == start_location || next_location == goal_location);
+                if (!is_start_or_goal && constraint_table.constrained(next_location, absolute_timestep)) {
+                    continue; // Skip if NFZ constraint violated (unless at start/goal)
+                }
                 
-                // REPLACE WITH: Only geometric collision check
+                // Then check geometric collision
                 bool has_geometric_collision = false;
                 
                 if (next_location != curr->location) {
@@ -327,16 +339,15 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
         if (reservation_table.find_first_vertex_safe_interval(wait_interval, curr->location, next_interval_start)) {
             double wait_start_time = static_cast<double>(get<0>(wait_interval));
             
-            // COMMENT OUT: Traditional discrete constraint checks
-            // if (get<2>(wait_interval)) {
-            //      continue; // Skip this wait interval
-            // }
-
-            // const PathTable* pt_wait = constraint_table.path_table_for_CT;
-            // if (pt_wait != nullptr && pt_wait->goals[curr->location] < MAX_TIMESTEP && 
-            //     wait_start_time >= pt_wait->goals[curr->location]) {
-            //      continue; // Skip waiting at/after another agent reaches its goal here
-            // }
+            // Check NFZ constraints for waiting action
+            int wait_timestep_int = static_cast<int>(wait_start_time + 0.5);
+            // Convert to absolute timestep for NFZ constraint checking
+            int absolute_wait_timestep = wait_timestep_int + static_cast<int>(start_time);
+            // Allow agents to wait at their start or goal locations even if in NFZ
+            bool is_start_or_goal_wait = (curr->location == start_location || curr->location == goal_location);
+            if (!is_start_or_goal_wait && constraint_table.constrained(curr->location, absolute_wait_timestep)) {
+                continue; // Skip if NFZ constraint violated during waiting (unless at start/goal)
+            }
 
             // *** Only generate node if NO geometric collision ***
             bool geom_wait_collision = constraint_table.hasGeometricCollisionDuringWait(
@@ -741,4 +752,315 @@ bool SIPP::dominanceCheck(SIPPNode* new_node)
         }
     }
     return true;
+}
+
+// Round-trip planning implementation
+Path SIPP::planRoundTripPath(const ConstraintTable& constraint_table) {
+    int original_start = start_location;
+    int delivery_goal = goal_location;
+    
+    // Step 1: Plan outbound leg (start -> delivery goal)
+    Path outbound_path = planSingleLeg(original_start, delivery_goal, start_time, constraint_table);
+    if (outbound_path.empty()) {
+        return Path(); // Return empty path if outbound fails
+    }
+    
+    // Calculate arrival time at delivery location
+    double arrival_time = start_time + (outbound_path.size() - 1);
+    double delivery_start_time = arrival_time;
+    double delivery_end_time = delivery_start_time + delivery_wait_time;
+    
+    // Step 2: Generate waiting path at delivery location
+    Path waiting_path = generateWaitingPath(delivery_goal, delivery_start_time, delivery_wait_time);
+    
+    // Step 3: Plan return leg (delivery goal -> original start)
+    Path return_path = planSingleLeg(delivery_goal, original_start, delivery_end_time, constraint_table);
+    if (return_path.empty()) {
+        return Path(); // Return empty path if return fails
+    }
+    
+    // Step 4: Combine all three segments
+    Path complete_path = combinePathSegments(outbound_path, waiting_path, return_path);
+    
+    return complete_path;
+}
+
+Path SIPP::planSingleLeg(int start_loc, int goal_loc, double start_time_leg, 
+                        const ConstraintTable& constraint_table) {
+    // Store original values
+    int original_start = start_location;
+    int original_goal = goal_location;
+    double original_start_time = start_time;
+    
+    // Set new values for this leg
+    start_location = start_loc;
+    goal_location = goal_loc;
+    start_time = start_time_leg;
+    
+    reset();
+    
+    // Create reservation table 
+    ReservationTable reservation_table(constraint_table, goal_location,
+                                     start_time, speed, radius);
+    Path path;
+    // Find the first interval where the start location vertex is free from hard constraints
+    Interval first_vertex_interval;
+    if (!reservation_table.find_first_vertex_safe_interval(first_vertex_interval, start_location, start_time)) {
+        // Restore original values
+        start_location = original_start;
+        goal_location = original_goal;
+        start_time = original_start_time;
+        return path; // No safe start interval
+    }
+
+    if (get<0>(first_vertex_interval) > start_time) {
+        // Restore original values
+        start_location = original_start;
+        goal_location = original_goal;
+        start_time = original_start_time;
+        return path;
+    }
+    
+    // Calculate initial heuristic and node creation
+    double earliest_start_time = std::max(start_time, static_cast<double>(get<0>(first_vertex_interval)));
+
+    // Calculate heuristic components
+    auto holding_time = constraint_table.getHoldingTime(goal_location, constraint_table.length_min);
+    auto h_dist = constraint_table.getTravelTime(start_location, goal_location, speed);
+    auto h_val = std::max(h_dist, static_cast<double>(holding_time));
+
+    // Create start node
+    auto start_node = new SIPPNode(
+        start_location,         // loc
+        0,                      // g_val (path cost from start, which is 0 for start node)
+        h_val,                  // h_val
+        nullptr,                // parent
+        0.0,                    // timestep 
+        get<1>(first_vertex_interval), // high_generation set to interval end time
+        get<1>(first_vertex_interval), // high_expansion set to interval end time
+        get<2>(first_vertex_interval), // collision_v
+        get<2>(first_vertex_interval), // num_of_conflicts 
+        radius,                 // agent radius
+        speed                   // agent speed
+    );
+    
+    pushNodeToFocal(start_node);
+
+    while (!focal_list.empty())
+    {
+        auto* curr = focal_list.top();
+        focal_list.pop();
+        curr->in_openlist = false;
+        num_expanded++;
+        assert(curr->location >= 0);
+
+        // check if poped node is goal node
+        if (curr->location == goal_location) {
+            updatePath(curr, path);
+            break;
+        }
+        else if (curr->location == goal_location && // arrive at the goal location
+                 !curr->wait_at_goal && // not wait at the goal location
+                 curr->timestep >= holding_time) // the agent can hold the goal location afterward
+            {
+            int future_collisions = constraint_table.getFutureNumOfCollisions(curr->location, curr->timestep);
+            if (future_collisions == 0) {
+                updatePath(curr, path);
+                break;
+            }
+            // generate goal node, adding future penalties/collisions
+            auto goal = new SIPPNode(*curr);
+            goal->is_goal = true;
+            goal->h_val = 0; // h=0 at goal
+            goal->num_of_conflicts += future_collisions; // Add soft conflicts count
+            if (dominanceCheck(goal)) {
+                pushNodeToFocal(goal);
+            } else {
+                delete goal;
+            }
+        }
+
+        // Get pruned neighbors using direction-based pruning
+        std::vector<int> neighbor_locs = getPrunedNeighbors(instance, curr->location, goal_location);
+
+        // Expansion to neighbors
+        for (int next_location : neighbor_locs) // move to promising neighboring locations only
+        {
+            // Skip self for movement expansion (handled separately as waiting)
+            if (next_location == curr->location) {
+                continue;
+            }
+            
+            // Calculate travel time and earliest possible arrival
+            double travel_time = constraint_table.getTravelTime(curr->location, next_location, speed);
+            double earliest_arrival_time = curr->timestep + travel_time;
+            
+            // Get vertex-safe intervals at the next location
+            list<Interval> arrival_intervals = reservation_table.get_vertex_safe_intervals(
+                next_location, earliest_arrival_time, constraint_table.length_max + 1.0);
+
+            for (const auto& arrival_interval : arrival_intervals) {
+                // Determine actual arrival time
+                double arrival_time = std::max(earliest_arrival_time, static_cast<double>(get<0>(arrival_interval)));
+                int arrival_timestep_int = static_cast<int>(arrival_time + 0.5); // Rounded integer time for checks
+                
+                // Check NFZ constraints first (these are hard constraints)
+                // Convert to absolute timestep for NFZ constraint checking
+                int absolute_timestep = arrival_timestep_int + static_cast<int>(start_time);
+                // Allow agents to be at their start or goal locations even if in NFZ
+                // Note: In round-trip mode, we need to check against original start/goal, not current leg's start/goal
+                bool is_start_or_goal = (next_location == original_start || next_location == original_goal);
+                if (!is_start_or_goal && constraint_table.constrained(next_location, absolute_timestep)) {
+                    continue; // Skip if NFZ constraint violated (unless at start/goal)
+                }
+                
+                // Then check geometric collision
+                bool has_geometric_collision = false;
+                
+                if (next_location != curr->location) {
+                    // Moving - check geometric collision during move
+                    double move_start_time = static_cast<double>(curr->timestep);
+                    double move_end_time = static_cast<double>(arrival_timestep_int);
+                    
+                    has_geometric_collision = constraint_table.hasGeometricCollisionDuringMove(
+                        this->agent_id, curr->location, next_location, 
+                        move_start_time, move_end_time);
+                } else {
+                    // Waiting - check geometric collision during wait
+                    double wait_start_time = static_cast<double>(curr->timestep);
+                    double wait_end_time = static_cast<double>(arrival_timestep_int);
+                    
+                    has_geometric_collision = constraint_table.hasGeometricCollisionDuringWait(
+                        this->agent_id, curr->location,
+                        wait_start_time, wait_end_time);
+                }
+                
+                // Only proceed if no geometric collision
+                if (!has_geometric_collision)
+                {
+                    int next_conflicts = curr->num_of_conflicts; // Inherit parent count
+
+                    double next_h_val = std::max(0.0,
+                        constraint_table.getTravelTime(next_location, goal_location, speed));
+
+                    auto next = new SIPPNode(next_location,            // loc
+                                           arrival_time,             // g_val
+                                           next_h_val,               // h_val
+                                           curr,                     // parent
+                                           arrival_time,             // timestep
+                                           get<1>(arrival_interval), // high_gen (using end time)
+                                           get<1>(arrival_interval), // high_exp (using end time)
+                                           false,                  // collision_v (hard vertex conflict already checked)
+                                           next_conflicts,           // num_of_conflicts (should be 0)
+                                           curr->radius,
+                                           curr->speed);
+
+                    // Check dominance and add to open/focal list
+                    if (dominanceCheck(next)) {
+                        pushNodeToFocal(next);
+                    } else {
+                        delete next;
+                    }
+                }
+            }
+        }
+
+        // Try waiting at current location (to next available interval)
+        Interval wait_interval;
+        double next_interval_start = curr->timestep + 1e-6; // Start search just after current time
+        
+        if (reservation_table.find_first_vertex_safe_interval(wait_interval, curr->location, next_interval_start)) {
+            double wait_start_time = static_cast<double>(get<0>(wait_interval));
+            
+            // Check NFZ constraints for waiting action
+            int wait_timestep_int = static_cast<int>(wait_start_time + 0.5);
+            // Convert to absolute timestep for NFZ constraint checking
+            int absolute_wait_timestep = wait_timestep_int + static_cast<int>(start_time);
+            // Allow agents to wait at their start or goal locations even if in NFZ
+            // Note: In round-trip mode, we need to check against original start/goal, not current leg's start/goal
+            bool is_start_or_goal_wait = (curr->location == original_start || curr->location == original_goal);
+            if (!is_start_or_goal_wait && constraint_table.constrained(curr->location, absolute_wait_timestep)) {
+                continue; // Skip if NFZ constraint violated during waiting (unless at start/goal)
+            }
+            
+            // Only generate node if NO geometric collision
+            bool geom_wait_collision = constraint_table.hasGeometricCollisionDuringWait(
+                   this->agent_id, curr->location, curr->timestep, wait_start_time);
+
+            if (!geom_wait_collision)
+            {
+                // Calculate next conflict count for waiting (should remain 0)
+                int next_wait_conflicts = curr->num_of_conflicts;
+
+                // Generate node 
+                double next_h_val = std::max(0.0,
+                    constraint_table.getTravelTime(curr->location, goal_location, speed));
+
+                auto next = new SIPPNode(curr->location,           // loc
+                                      wait_start_time,        // g_val
+                                      next_h_val,             // h_val
+                                      curr,                   // parent
+                                      wait_start_time,        // timestep
+                                      get<1>(wait_interval),  // high_gen (using end time)
+                                      get<1>(wait_interval),  // high_exp (using end time)
+                                      false,                  // collision_v (hard vertex conflict already checked)
+                                      next_wait_conflicts,    // num_of_conflicts (should be 0)
+                                      curr->radius,
+                                      curr->speed);
+
+                next->wait_at_goal = (curr->location == goal_location);
+
+                if (dominanceCheck(next)) {
+                    pushNodeToFocal(next);
+                } else {
+                    delete next;
+                }
+            }
+        }
+    }
+
+    // Clear the neighbor cache to free memory
+    neighbor_cache.clear();
+    
+    releaseNodes();
+    
+    // Restore original values
+    start_location = original_start;
+    goal_location = original_goal;
+    start_time = original_start_time;
+    
+    return path;
+}
+
+Path SIPP::generateWaitingPath(int location, double start_time_wait, double wait_duration) {
+    Path waiting_path;
+    
+    // Generate path entries for the waiting period
+    int wait_timesteps = static_cast<int>(ceil(wait_duration));
+    for (int i = 0; i < wait_timesteps; ++i) {
+        waiting_path.push_back(PathEntry(location));
+    }
+    
+    return waiting_path;
+}
+
+Path SIPP::combinePathSegments(const Path& outbound, const Path& waiting, const Path& return_path) {
+    Path combined_path;
+    
+    // Add outbound path (excluding the last timestep to avoid duplication)
+    for (size_t i = 0; i < outbound.size() - 1; ++i) {
+        combined_path.push_back(outbound[i]);
+    }
+    
+    // Add waiting path (this includes the delivery location for the wait duration)
+    for (const auto& entry : waiting) {
+        combined_path.push_back(entry);
+    }
+    
+    // Add return path (excluding the first timestep to avoid duplication)
+    for (size_t i = 1; i < return_path.size(); ++i) {
+        combined_path.push_back(return_path[i]);
+    }
+    
+    return combined_path;
 }

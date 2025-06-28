@@ -24,21 +24,25 @@ public:
     int sum_of_distances = -1;
     int restart_times = 0;
 
+    // Round-trip configuration
+    bool enable_round_trip = false;          // Enable round-trip planning
+    double delivery_wait_time = 300.0;       // Delivery wait time in timesteps (5 minutes = 300 seconds)
+
     LNS(const Instance& instance, double time_limit,
         const string & init_algo_name, const string & replan_algo_name, const string & destroy_name,
         int neighbor_size, int num_of_iterations, bool init_lns, const string & init_destroy_name, bool use_sipp,
-        int screen, PIBTPPS_option pipp_option, const string & bandit_algorithm_name, int neighborhoodSizes,double alphaUCB, double initialEpsilon, double lambdaDecay, double decayWindow);
-    ~LNS()
-    {
-        delete init_lns;
-    }
+        int screen, PIBTPPS_option pipp_option, const string & bandit_algorithm_name, int neighborhoodSizes,double alphaUCB, double initialEpsilon, double lambdaDecay, double decayWindow,
+        bool enable_round_trip = false, double delivery_wait_time = 300.0);
+    ~LNS();
     bool getInitialSolution();
     bool run();
     void validateSolution() const;
     void writeIterStatsToFile(const string & file_name) const;
     void writeResultToFile(const string & file_name) const;
     void writePathsToFile(const string & file_name) const;
-    string getSolverName() const override { return "LNS(" + init_algo_name + ";" + replan_algo_name + ")"; }
+    void writeOutboundPathsToFile(const string & base_file_name) const;
+    void writeReturnPathsToFile(const string & base_file_name) const;
+    string getSolverName() const override;
     bool verifyNFZCompliance();
 
 private:
@@ -99,4 +103,6 @@ private:
     int calculateSpeedAwareCost() const;
     int calculateStepBasedCost() const;
     int calculateStepBasedDistances() const;
+    std::tuple<int, int, int> calculateRoundTripCosts() const;  // Returns (outbound_cost, return_cost, total_cost)
+    std::pair<Path, Path> splitRoundTripPath(const Path& full_path) const;  // Returns (outbound_path, return_path)
 };

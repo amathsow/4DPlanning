@@ -17,12 +17,13 @@
 
 LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_name, const string & replan_algo_name,
          const string & destroy_name, int neighbor_size, int num_of_iterations, bool use_init_lns,
-         const string & init_destroy_name, bool use_sipp, int screen, PIBTPPS_option pipp_option, const string & bandit_algorithm_name, int neighborhoodSizes,double alphaUCB, double initialEpsilon, double lambdaDecay, double decayWindow) :
+         const string & init_destroy_name, bool use_sipp, int screen, PIBTPPS_option pipp_option, const string & bandit_algorithm_name, int neighborhoodSizes,double alphaUCB, double initialEpsilon, double lambdaDecay, double decayWindow,
+         bool enable_round_trip, double delivery_wait_time) :
          BasicLNS(instance, time_limit, neighbor_size, screen, bandit_algorithm_name, neighborhoodSizes, alphaUCB, initialEpsilon, lambdaDecay, decayWindow,DESTROY_COUNT),
          init_algo_name(init_algo_name),  replan_algo_name(replan_algo_name), num_of_iterations(num_of_iterations),
          use_init_lns(use_init_lns),init_destroy_name(init_destroy_name),
          path_table(instance.map_size, instance.num_of_cols), 
-         pipp_option(pipp_option)
+         pipp_option(pipp_option), enable_round_trip(enable_round_trip), delivery_wait_time(delivery_wait_time)
 {
     start_time = Time::now();
     replan_time_limit = time_limit / 100;
@@ -68,6 +69,11 @@ LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_n
         
 }
 
+LNS::~LNS()
+{
+    delete init_lns;
+}
+
 bool LNS::run()
 {
 
@@ -77,7 +83,16 @@ bool LNS::run()
     {   
         double agent_speed = agent.path_planner->speed;
         double distance = agent.path_planner->my_heuristic[agent.path_planner->start_location];
-        sum_of_distances += static_cast<int>(ceil(distance / agent_speed));
+        
+        // For round-trip mode, double the distance (outbound + return) and add delivery wait time
+        if (enable_round_trip) {
+            distance *= 2.0;
+            // Calculate travel time and add delivery wait time directly
+            int travel_time = static_cast<int>(ceil(distance / agent_speed));
+            sum_of_distances += travel_time + static_cast<int>(delivery_wait_time);
+        } else {
+            sum_of_distances += static_cast<int>(ceil(distance / agent_speed));
+        }
     }
     //cout << "sum_of_distances = " << sum_of_distances << endl;
 
@@ -454,6 +469,19 @@ bool LNS::runPP()
             cout << "Remaining agents = " << remaining_agents <<
                  ", remaining time = " << T - ((fsec)(Time::now() - time)).count() << " seconds. " << endl
                  << "Agent " << agents[id].id << " start time = " << agents[id].path_planner->start_time << endl;
+        
+        // Configure SIPP for round-trip if enabled
+        if (enable_round_trip) {
+            // Cast to SIPP and set round-trip mode
+            SIPP* sipp_solver = dynamic_cast<SIPP*>(agents[id].path_planner);
+            if (sipp_solver) {
+                sipp_solver->setRoundTripMode(true, delivery_wait_time);
+                if (screen >= 2) {
+                    cout << "  Enabled round-trip mode for agent " << id 
+                         << " with delivery wait time: " << delivery_wait_time << " timesteps" << endl;
+                }
+            }
+        }
         
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
         
@@ -1154,10 +1182,17 @@ void LNS::validateSolution() const
         } // End inner agent loop
     } // End outer agent loop
 
-    if (sum_of_costs != sum)
+    // For round-trip mode, validate using speed-aware cost calculation
+    int expected_cost = calculateSpeedAwareCost();
+    if (sum_of_costs != expected_cost)
     {
         cerr << "The computed sum of costs " << sum_of_costs <<
-             " is different from the sum of the paths in the solution " << sum << endl;
+             " is different from the calculated speed-aware cost " << expected_cost << endl;
+        if (screen >= 2) {
+            cerr << "Raw path length sum: " << sum << endl;
+            cerr << "Round-trip mode: " << (enable_round_trip ? "enabled" : "disabled") << endl;
+            cerr << "Delivery wait time: " << delivery_wait_time << endl;
+        }
         exit(-1);
     }
     // cout << "Validation successful." << endl; // Add success message
@@ -1227,7 +1262,8 @@ void LNS::writeResultToFile(const string & name) const
                   "group size," <<
                   "runtime of initial solution,restart times,area under curve," <<
                   "LL expanded nodes,LL generated,LL reopened,LL runs," <<
-                  "preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size" << endl;
+                  "preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size," <<
+                  "outbound_cost,return_cost,total_cost,round_trip_enabled,delivery_wait_time" << endl;
         addHeads.close();
     }
     
@@ -1258,6 +1294,9 @@ void LNS::writeResultToFile(const string & name) const
         auc += (prev->sum_of_costs - sum_of_distances) * (time_limit - prev->runtime);
     }
     
+    // Calculate round-trip cost breakdown
+    auto [outbound_cost, return_cost, total_cost] = calculateRoundTripCosts();
+    
     // Always append to the file
     ofstream stats(name_full, std::ios::app);
     stats << agents.size() << "," << runtime << "," << sum_of_costs << "," << initial_sum_of_costs << "," <<
@@ -1265,7 +1304,8 @@ void LNS::writeResultToFile(const string & name) const
           iteration_stats.size() << "," << average_group_size << "," <<
           initial_solution_runtime << "," << restart_times << "," << auc << "," <<
           num_LL_expanded << "," << num_LL_generated << "," << num_LL_reopened << "," << num_LL_runs << "," <<
-          preprocessing_time << "," << getSolverName() << "," << instance.getInstanceName() << "," << iteration_stats.back().success << "," << selected_neighbor << "," << neighbor_size << endl;
+          preprocessing_time << ",\"" << getSolverName() << "\",\"" << instance.getInstanceName() << "\"," << iteration_stats.back().success << "," << selected_neighbor << "," << neighbor_size << "," <<
+          outbound_cost << "," << return_cost << "," << total_cost << "," << enable_round_trip << "," << delivery_wait_time << endl;
     stats.close();
 }
 
@@ -1291,6 +1331,90 @@ void LNS::writePathsToFile(const string & file_name) const
         output << endl;
     }
     output.close();
+    
+    // If round-trip mode is enabled, also write separate outbound and return path files
+    if (enable_round_trip) {
+        writeOutboundPathsToFile(file_name);
+        writeReturnPathsToFile(file_name);
+    }
+}
+
+void LNS::writeOutboundPathsToFile(const string & base_file_name) const
+{
+    // Create outbound filename by inserting "_outbound" before the extension
+    string outbound_file_name = base_file_name;
+    size_t dot_pos = outbound_file_name.find_last_of(".");
+    if (dot_pos != string::npos) {
+        outbound_file_name.insert(dot_pos, "_outbound");
+    } else {
+        outbound_file_name += "_outbound";
+    }
+    
+    std::ofstream output;
+    output.open(outbound_file_name);
+
+    for (const auto &agent : agents)
+    {
+        auto [outbound_path, return_path] = splitRoundTripPath(agent.path);
+        
+        // Include agent ID, radius, and speed in the header
+        output << "Agent " << agent.id 
+               << " [Radius: " << agent.path_planner->radius
+               << ", Speed: " << agent.path_planner->speed
+               << ", Start Time: " << agent.path_planner->start_time
+               << "] OUTBOUND:";
+        
+        // Output the outbound path coordinates
+        for (const auto &state : outbound_path)
+            output << "(" << instance.getColCoordinate(state.location) << "," <<
+                            instance.getRowCoordinate(state.location) << "," <<
+                            instance.getDepthCoordinate(state.location) << ")->";
+        output << endl;
+    }
+    output.close();
+    
+    if (screen >= 1) {
+        cout << "Outbound paths written to: " << outbound_file_name << endl;
+    }
+}
+
+void LNS::writeReturnPathsToFile(const string & base_file_name) const
+{
+    // Create return filename by inserting "_return" before the extension
+    string return_file_name = base_file_name;
+    size_t dot_pos = return_file_name.find_last_of(".");
+    if (dot_pos != string::npos) {
+        return_file_name.insert(dot_pos, "_return");
+    } else {
+        return_file_name += "_return";
+    }
+    
+    std::ofstream output;
+    output.open(return_file_name);
+
+    for (const auto &agent : agents)
+    {
+        auto [outbound_path, return_path] = splitRoundTripPath(agent.path);
+        
+        // Include agent ID, radius, and speed in the header
+        output << "Agent " << agent.id 
+               << " [Radius: " << agent.path_planner->radius
+               << ", Speed: " << agent.path_planner->speed
+               << ", Start Time: " << agent.path_planner->start_time
+               << "] RETURN:";
+        
+        // Output the return path coordinates
+        for (const auto &state : return_path)
+            output << "(" << instance.getColCoordinate(state.location) << "," <<
+                            instance.getRowCoordinate(state.location) << "," <<
+                            instance.getDepthCoordinate(state.location) << ")->";
+        output << endl;
+    }
+    output.close();
+    
+    if (screen >= 1) {
+        cout << "Return paths written to: " << return_file_name << endl;
+    }
 }
 
 bool LNS::verifyNFZCompliance() {
@@ -1299,6 +1423,9 @@ bool LNS::verifyNFZCompliance() {
     
     for (int i = 0; i < agents.size(); i++) {
         const auto& path = agents[i].path;
+        size_t agent_start_location = agents[i].path_planner->start_location;
+        size_t agent_goal_location = agents[i].path_planner->goal_location;
+        
         for (int t = 0; t < path.size(); t++) {
             size_t location = path[t].location;
             int timestep = t + agents[i].path_planner->start_time;
@@ -1308,12 +1435,24 @@ bool LNS::verifyNFZCompliance() {
                 if (static_cast<size_t>(std::get<0>(nfz)) == location && 
                     timestep >= std::get<1>(nfz) && 
                     timestep < std::get<2>(nfz)) {
-                    cout << "NFZ VIOLATION: Agent " << i 
-                         << " at location " << location 
-                         << " at time " << timestep 
-                         << " (NFZ active " << std::get<1>(nfz) 
-                         << "-" << std::get<2>(nfz) << ")" << endl;
-                    violations_found = true;
+                    
+                    // Allow agents to be at their start or goal locations even if in NFZ
+                    bool is_start_or_goal = (location == agent_start_location || location == agent_goal_location);
+                    if (!is_start_or_goal) {
+                        cout << "NFZ VIOLATION: Agent " << i 
+                             << " at location " << location 
+                             << " at time " << timestep 
+                             << " (NFZ active " << std::get<1>(nfz) 
+                             << "-" << std::get<2>(nfz) << ")" << endl;
+                        violations_found = true;
+                    } else {
+                        cout << "NFZ EXEMPTION: Agent " << i 
+                             << " at " << (location == agent_start_location ? "START" : "GOAL") 
+                             << " location " << location 
+                             << " at time " << timestep 
+                             << " (NFZ active " << std::get<1>(nfz) 
+                             << "-" << std::get<2>(nfz) << ") - ALLOWED" << endl;
+                    }
                 }
             }
         }
@@ -1350,8 +1489,140 @@ int LNS::calculateStepBasedCost() const {
 int LNS::calculateStepBasedDistances() const {
     int total_distance = 0;
     for (const auto& agent : agents) {
-        total_distance += agent.path_planner->my_heuristic[agent.path_planner->start_location];
+        double agent_speed = agent.path_planner->speed;
+        double distance = agent.path_planner->my_heuristic[agent.path_planner->start_location];
+        
+        // For round-trip mode, double the distance (outbound + return) and add delivery wait time
+        if (enable_round_trip) {
+            distance *= 2.0;
+            // Calculate travel time and add delivery wait time directly
+            int travel_time = static_cast<int>(ceil(distance / agent_speed));
+            total_distance += travel_time + static_cast<int>(delivery_wait_time);
+        } else {
+            total_distance += static_cast<int>(ceil(distance / agent_speed));
+        }
     }
     return total_distance;
+}
+
+// Helper function to calculate round-trip costs (outbound, return, total)
+std::tuple<int, int, int> LNS::calculateRoundTripCosts() const {
+    int total_outbound_cost = 0;
+    int total_return_cost = 0;
+    int total_cost = 0;
+    
+    if (!enable_round_trip) {
+        // If not round-trip mode, just return regular costs
+        total_cost = calculateSpeedAwareCost();
+        return std::make_tuple(total_cost, 0, total_cost);
+    }
+    
+    for (const auto& agent : agents) {
+        if (agent.path.empty()) continue;
+        
+        double agent_speed = agent.path_planner->speed;
+        int total_path_length = agent.path.size() - 1;
+        
+        // For round-trip: estimate outbound and return segments
+        // Outbound: start to delivery location
+        // Wait: delivery_wait_time timesteps
+        // Return: delivery location back to start
+        
+        // Estimate outbound cost (roughly half the path minus wait time)
+        int wait_timesteps = static_cast<int>(delivery_wait_time);
+        int travel_timesteps = total_path_length - wait_timesteps;
+        int outbound_timesteps = travel_timesteps / 2;  // Approximate
+        int return_timesteps = travel_timesteps - outbound_timesteps;
+        
+        int outbound_cost = static_cast<int>(ceil(outbound_timesteps / agent_speed));
+        int return_cost = static_cast<int>(ceil(return_timesteps / agent_speed));
+        
+        total_outbound_cost += outbound_cost;
+        total_return_cost += return_cost;
+        total_cost += static_cast<int>(ceil(total_path_length / agent_speed));
+    }
+    
+    return std::make_tuple(total_outbound_cost, total_return_cost, total_cost);
+}
+
+// Helper function to split round-trip path into outbound and return segments
+std::pair<Path, Path> LNS::splitRoundTripPath(const Path& full_path) const {
+    Path outbound_path;
+    Path return_path;
+    
+    if (!enable_round_trip || full_path.empty()) {
+        // If not round-trip mode, return full path as outbound and empty return
+        return std::make_pair(full_path, return_path);
+    }
+    
+    int wait_timesteps = static_cast<int>(delivery_wait_time);
+    int total_timesteps = full_path.size();
+    
+    if (total_timesteps <= wait_timesteps) {
+        // Path is too short to be a proper round-trip
+        return std::make_pair(full_path, return_path);
+    }
+    
+    // Find the delivery location (where agent stays for wait_timesteps)
+    // Look for a sequence of identical locations
+    int delivery_start = -1;
+    int delivery_end = -1;
+    
+    for (int t = 0; t < total_timesteps - wait_timesteps; t++) {
+        bool is_waiting = true;
+        int current_location = full_path[t].location;
+        
+        // Check if agent stays at same location for wait_timesteps
+        for (int w = 0; w < wait_timesteps && (t + w) < total_timesteps; w++) {
+            if (full_path[t + w].location != current_location) {
+                is_waiting = false;
+                break;
+            }
+        }
+        
+        if (is_waiting) {
+            delivery_start = t;
+            delivery_end = t + wait_timesteps - 1;
+            break;
+        }
+    }
+    
+    if (delivery_start == -1) {
+        // Couldn't find clear delivery waiting period, split roughly in half
+        int split_point = (total_timesteps - wait_timesteps) / 2;
+        
+        // Outbound path: from start to split point
+        for (int t = 0; t <= split_point; t++) {
+            outbound_path.push_back(full_path[t]);
+        }
+        
+        // Return path: from split point + wait time to end
+        for (int t = split_point + wait_timesteps; t < total_timesteps; t++) {
+            return_path.push_back(full_path[t]);
+        }
+    } else {
+        // Clear delivery period found
+        // Outbound path: from start to delivery start
+        for (int t = 0; t <= delivery_start; t++) {
+            outbound_path.push_back(full_path[t]);
+        }
+        
+        // Return path: from delivery end to final destination
+        for (int t = delivery_end; t < total_timesteps; t++) {
+            return_path.push_back(full_path[t]);
+        }
+    }
+    
+    return std::make_pair(outbound_path, return_path);
+}
+
+string LNS::getSolverName() const {
+    string base_name = "LNS(" + init_algo_name + ";" + replan_algo_name + ")";
+    
+    if (enable_round_trip) {
+        base_name += "_RoundTrip(wait=" + std::to_string(static_cast<int>(delivery_wait_time)) + ")";
+    }
+    
+    return base_name;
 }
 

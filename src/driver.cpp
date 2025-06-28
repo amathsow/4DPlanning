@@ -28,12 +28,16 @@ int main(int argc, char** argv)
 		("sipp", po::value<bool>()->default_value(true), "Use SIPP as the single-agent solver")
 		("seed", po::value<int>()->default_value(0), "Random seed")
 
+        // Round-trip delivery parameters
+        ("roundTrip", po::value<bool>()->default_value(true), "Enable round-trip delivery planning")
+        ("deliveryWaitTime", po::value<double>()->default_value(300.0), "Delivery wait time in timesteps (default: 300 = 5 minutes)")
+
         // params for LNS
         ("initLNS", po::value<bool>()->default_value(true),
              "use LNS to find initial solutions if the initial solver fails")
         ("neighborSize", po::value<int>()->default_value(8), "Size of the neighborhood")
         ("neighborCandidateSizes", po::value<int>()->default_value(1), "Number of possible neighborhood sizes (bandit adaptation)")
-        ("maxIterations", po::value<int>()->default_value(10), "maximum number of iterations")
+        ("maxIterations", po::value<int>()->default_value(0), "maximum number of iterations")
         ("alphaUCB", po::value<double>()->default_value(10000), "parameter alpha of UCB")
         ("initialEpsilon", po::value<double>()->default_value(0.5), "Initial epsilon greedy")
         ("lambdaDecay", po::value<double>()->default_value(5), "lambda decay for epsilon greedy")
@@ -100,7 +104,9 @@ int main(int argc, char** argv)
 	            vm["alphaUCB"].as<double>(),  
 	            vm["initialEpsilon"].as<double>(),
 	            vm["lambdaDecay"].as<double>(),
-	            vm["decayWindow"].as<double>());
+	            vm["decayWindow"].as<double>(),
+	            vm["roundTrip"].as<bool>(),
+	            vm["deliveryWaitTime"].as<double>());
 	    bool succ = lns.run();
 	    if (succ)
 	    {
