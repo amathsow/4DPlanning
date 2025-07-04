@@ -18,12 +18,12 @@
 LNS::LNS(const Instance& instance, double time_limit, const string & init_algo_name, const string & replan_algo_name,
          const string & destroy_name, int neighbor_size, int num_of_iterations, bool use_init_lns,
          const string & init_destroy_name, bool use_sipp, int screen, PIBTPPS_option pipp_option, const string & bandit_algorithm_name, int neighborhoodSizes,double alphaUCB, double initialEpsilon, double lambdaDecay, double decayWindow,
-         bool enable_round_trip, double delivery_wait_time) :
+         bool enable_round_trip, double delivery_wait_time, bool enable_pruning) :
          BasicLNS(instance, time_limit, neighbor_size, screen, bandit_algorithm_name, neighborhoodSizes, alphaUCB, initialEpsilon, lambdaDecay, decayWindow,DESTROY_COUNT),
          init_algo_name(init_algo_name),  replan_algo_name(replan_algo_name), num_of_iterations(num_of_iterations),
          use_init_lns(use_init_lns),init_destroy_name(init_destroy_name),
          path_table(instance.map_size, instance.num_of_cols), 
-         pipp_option(pipp_option), enable_round_trip(enable_round_trip), delivery_wait_time(delivery_wait_time)
+         pipp_option(pipp_option), enable_round_trip(enable_round_trip), delivery_wait_time(delivery_wait_time), enable_pruning(enable_pruning)
 {
     start_time = Time::now();
     replan_time_limit = time_limit / 100;
@@ -116,7 +116,7 @@ bool LNS::run()
         {
             init_lns = new InitLNS(instance, agents, time_limit - initial_solution_runtime,
                     replan_algo_name,init_destroy_name, neighbor_size, screen, bandit_algorithm_name, numberOfNeighborhoodSizeCandidates,
-                    enable_round_trip, delivery_wait_time);
+                    enable_round_trip, delivery_wait_time, enable_pruning);
             succ = init_lns->run();
             if (succ) // accept new paths
             {
@@ -147,20 +147,23 @@ bool LNS::run()
     if (succ) {
         initial_sum_of_costs = calculateSpeedAwareCost();
         sum_of_costs = initial_sum_of_costs;
+        // neighbor.success_rate should already be set by runPP() if it was used
     }
 
     int searchSuccess = succ? 1 : 0;
     iteration_stats.emplace_back(neighbor.agents.size(),
-                                 initial_sum_of_costs, initial_solution_runtime, init_algo_name, 0, 0, searchSuccess);
+                                 initial_sum_of_costs, initial_solution_runtime, init_algo_name, 0, 0, neighbor.success_rate);
     runtime = initial_solution_runtime;
     if (succ)
     {
         if (screen >= 1)
             cout << "Initial solution cost = " << initial_sum_of_costs << ", "
                  << "runtime = " << initial_solution_runtime << endl;
+        return true;
     }
     else
     {
+        neighbor.success_rate = 0.0; // Failed to find initial solution
         cout << "Failed to find an initial solution in "
              << runtime << " seconds after  " << restart_times << " restarts" << endl;
         return false; // terminate because no initial solution is found
@@ -303,7 +306,7 @@ bool LNS::run()
                  << "group size = " << neighbor.agents.size() << ", "
                  << "solution cost = " << sum_of_costs << ", "
                  << "remaining time = " << time_limit - runtime << endl;
-        iteration_stats.emplace_back(neighbor.agents.size(), sum_of_costs, runtime, replan_algo_name, 0, 0, searchSuccess);
+        iteration_stats.emplace_back(neighbor.agents.size(), sum_of_costs, runtime, replan_algo_name, 0, 0, neighbor.success_rate);
 
         // Update sum_of_costs after each successful iteration
         if (neighbor.sum_of_costs < neighbor.old_sum_of_costs) // if improved
@@ -365,10 +368,12 @@ bool LNS::getInitialSolution()
     {
         initial_sum_of_costs = neighbor.sum_of_costs;
         sum_of_costs = neighbor.sum_of_costs;
+        // neighbor.success_rate should already be set by runPP() if it was used
         return true;
     }
     else
     {
+        neighbor.success_rate = 0.0; // Failed to find initial solution
         return false;
     }
 
@@ -411,6 +416,7 @@ bool LNS::runPP()
     // *************************************************
     
     int remaining_agents = (int)agents_to_plan.size();
+    int total_agents_to_plan = remaining_agents; // Store original count for success rate calculation
     auto p = agents_to_plan.begin();
     neighbor.sum_of_costs = 0;
     runtime = ((fsec)(Time::now() - start_time)).count();
@@ -457,6 +463,9 @@ bool LNS::runPP()
     } 
     // **********************************************************
     
+    // Track successfully planned agents
+    int successfully_planned_count = 0;
+    
     while (p != agents_to_plan.end() && ((fsec)(Time::now() - time)).count() < T)
     {
         int id = *p;
@@ -480,6 +489,16 @@ bool LNS::runPP()
             }
         }
         
+        // Configure SIPP pruning mode
+        SIPP* sipp_solver = dynamic_cast<SIPP*>(agents[id].path_planner);
+        if (sipp_solver) {
+            sipp_solver->setPruningMode(enable_pruning);
+            if (screen >= 3) {
+                cout << "  Set pruning mode for agent " << id << ": " 
+                     << (enable_pruning ? "enabled" : "disabled") << endl;
+            }
+        }
+        
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
         
 
@@ -487,7 +506,12 @@ bool LNS::runPP()
 
         
         // If no path found, break out
-        if (agents[id].path.empty()) break;
+        if (agents[id].path.empty()) {
+            if (screen >= 2) {
+                cout << "  Failed to find path for agent " << id << endl;
+            }
+            break;
+        }
         
         neighbor.sum_of_costs += (int)agents[id].path.size() - 1;
         
@@ -496,13 +520,28 @@ bool LNS::runPP()
             break;
         
         remaining_agents--;
+        successfully_planned_count++;
         path_table.insertPath(agents[id].id, agents[id].path);
         ++p;
         
+        if (screen >= 2) {
+            cout << "  Successfully planned agent " << id << " (path length: " << agents[id].path.size() << ")" << endl;
+        }
     }
     
-    // If we've successfully planned for all agents and have a better solution, accept it
-    if (remaining_agents == 0 && neighbor.sum_of_costs <= neighbor.old_sum_of_costs)
+    // Calculate success rate for display and statistics
+    double success_rate = (total_agents_to_plan > 0) ? (double)successfully_planned_count / total_agents_to_plan : 0.0;
+    
+    if (screen >= 1) {
+        cout << "Planning result: " << successfully_planned_count << "/" << total_agents_to_plan 
+             << " agents planned successfully (success rate: " << (success_rate * 100.0) << "%)" << endl;
+    }
+    
+    // Store success rate for statistics (will be used in iteration_stats)
+    neighbor.success_rate = success_rate;
+    
+    // Always accept partial solutions if at least one agent was planned
+    if (successfully_planned_count > 0)
     {
         return true;
     }
@@ -544,8 +583,12 @@ bool LNS::runPPS(){
     PPS solver(&P,MT_S);
     solver.setTimeLimit(time_limit);
     bool result = solver.solve();
-    if (result)
+    if (result) {
         updatePIBTResult(P.getA(),shuffled_agents);
+        neighbor.success_rate = 1.0; // All agents planned successfully
+    } else {
+        neighbor.success_rate = 0.0; // No agents planned
+    }
     return result;
 }
 bool LNS::runPIBT(){
@@ -559,8 +602,12 @@ bool LNS::runPIBT(){
     PIBT solver(&P,MT_S);
     solver.setTimeLimit(time_limit);
     bool result = solver.solve();
-    if (result)
+    if (result) {
         updatePIBTResult(P.getA(),shuffled_agents);
+        neighbor.success_rate = 1.0; // All agents planned successfully
+    } else {
+        neighbor.success_rate = 0.0; // No agents planned
+    }
     return result;
 }
 bool LNS::runWinPIBT(){
@@ -571,12 +618,16 @@ bool LNS::runWinPIBT(){
     P.setTimestepLimit(pipp_option.timestepLimit);
 
     // seed for solver
-    auto MT_S = new std::mt19937(0);
+    auto* MT_S = new std::mt19937(0);
     winPIBT solver(&P,pipp_option.windowSize,pipp_option.winPIBTSoft,MT_S);
     solver.setTimeLimit(time_limit);
     bool result = solver.solve();
-    if (result)
+    if (result) {
         updatePIBTResult(P.getA(),shuffled_agents);
+        neighbor.success_rate = 1.0; // All agents planned successfully
+    } else {
+        neighbor.success_rate = 0.0; // No agents planned
+    }
     return result;
 }
 
@@ -1064,6 +1115,7 @@ void LNS::randomWalkWithEntropy(int agent_id, int start_location, int start_time
             break;
     }
 }
+
 
 
 int LNS::findMostDelayedAgent()

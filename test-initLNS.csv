@@ -1,6 +1,2 @@
 runtime,num of collisions,solution cost,initial collisions,initial solution cost,sum of distances,iterations,group size,runtime of initial solution,area under curve,LL expanded nodes,LL generated,LL reopened,LL runs,preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size
-2047.4,0,6351,99,43835,4812,16,4,1116.66,37212.4,276488704,279183221,0,280,186.249,InitLNS(PP)_RoundTrip(wait=10),uav_scenarios_nfz/LinkopingSmallScenariov2_1.3dscen,0,193,5
-2840.8,0,8010,165,55483,6036,21,4.15,1515.41,86273.5,374601989,378176948,0,366,263.002,InitLNS(PP)_RoundTrip(wait=10),uav_scenarios_nfz/LinkopingSmallScenariov2_1.3dscen,0,48,5
-0.939369,0,218,1,752,168,2,2,0.566875,0.372495,154161,167213,0,14,0.09467,InitLNS(PP)_RoundTrip(wait=10),uav_scenarios_nfz/scenario_0.3dscen,0,48,5
-0.928397,0,218,1,752,168,2,2,0.562325,0.366072,154161,167213,0,14,0.0934046,InitLNS(PP)_RoundTrip(wait=10),uav_scenarios_nfz/scenario_0.3dscen,0,48,8
-1.47568,0,514,3,1540,378,2,4,1.00985,1.3975,238479,259246,0,28,0.197852,InitLNS(PP)_RoundTrip(wait=10),uav_scenarios_nfz/scenario_0.3dscen,0,863996864,8
+12.994,0,4021,95,8834,2489,7,7.5,7.01001,249.267,1555953,1685239,0,190,1.0898,InitLNS(PP)_RoundTrip(wait=10),uav_scenarios_nfz/scenario_0.3dscen,1,48,8

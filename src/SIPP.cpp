@@ -127,6 +127,17 @@ std::vector<int> getPrunedNeighbors(const Instance& instance, int curr_loc, int 
     return pruned_neighbors;
 }
 
+// Get all neighbors without pruning
+std::vector<int> getAllNeighbors(const Instance& instance, int curr_loc) {
+    std::vector<int> all_neighbors;
+    for (int loc : instance.getNeighbors(curr_loc)) {
+        all_neighbors.push_back(loc);
+    }
+    // Add the wait action (staying at current location)
+    all_neighbors.push_back(curr_loc);
+    return all_neighbors;
+}
+
 void SIPP::updatePath(const LLNode* goal, vector<PathEntry> &path)
 {
     num_collisions = goal->num_of_conflicts;
@@ -245,11 +256,16 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
             
         }
 
-        // Get pruned neighbors using direction-based pruning
-        std::vector<int> neighbor_locs = getPrunedNeighbors(instance, curr->location, goal_location);
+        // Get neighbors based on pruning setting
+        std::vector<int> neighbor_locs;
+        if (enable_pruning) {
+            neighbor_locs = getPrunedNeighbors(instance, curr->location, goal_location);
+        } else {
+            neighbor_locs = getAllNeighbors(instance, curr->location);
+        }
 
         // Expansion to neighbors
-        for (int next_location : neighbor_locs) // move to promising neighboring locations only
+        for (int next_location : neighbor_locs) // move to neighboring locations
         {
             // Skip self for movement expansion (handled separately as waiting)
             if (next_location == curr->location) {
@@ -465,8 +481,13 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
             break;
         }
 
-        // Get pruned neighbors for better performance
-        std::vector<int> next_locations = getPrunedNeighbors(instance, curr->location, goal_location);
+        // Get neighbors based on pruning setting
+        std::vector<int> next_locations;
+        if (enable_pruning) {
+            next_locations = getPrunedNeighbors(instance, curr->location, goal_location);
+        } else {
+            next_locations = getAllNeighbors(instance, curr->location);
+        }
 
         for (int next_location : next_locations) // move to neighboring locations
 		{
@@ -559,8 +580,13 @@ int SIPP::getTravelTime(int start, int end, const ConstraintTable& constraint_ta
             break;
         }
         
-        // Get pruned neighbors but be more generous for travel time calculation
-        std::vector<int> next_locations = getPrunedNeighbors(instance, curr->location, end, true);
+        // Get neighbors based on pruning setting, but be more generous for travel time calculation
+        std::vector<int> next_locations;
+        if (enable_pruning) {
+            next_locations = getPrunedNeighbors(instance, curr->location, end, true);
+        } else {
+            next_locations = getAllNeighbors(instance, curr->location);
+        }
         
         for (int next_location : next_locations)
         {
@@ -880,8 +906,13 @@ Path SIPP::planSingleLeg(int start_loc, int goal_loc, double start_time_leg,
             }
         }
 
-        // Get pruned neighbors using direction-based pruning
-        std::vector<int> neighbor_locs = getPrunedNeighbors(instance, curr->location, goal_location);
+        // Get neighbors based on pruning setting
+        std::vector<int> neighbor_locs;
+        if (enable_pruning) {
+            neighbor_locs = getPrunedNeighbors(instance, curr->location, goal_location);
+        } else {
+            neighbor_locs = getAllNeighbors(instance, curr->location);
+        }
 
         // Expansion to neighbors
         for (int next_location : neighbor_locs) // move to promising neighboring locations only

@@ -42,6 +42,7 @@ struct Neighbor
     set<pair<int, int>> colliding_pairs;  // id1 < id2
     set<pair<int, int>> old_colliding_pairs;  // id1 < id2
     vector<Path> old_paths;
+    double success_rate = 1.0; // Success rate: planned agents / total agents to plan
 };
 
 

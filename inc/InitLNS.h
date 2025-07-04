@@ -11,7 +11,7 @@ public:
 
     InitLNS(const Instance& instance, vector<Agent>& agents, double time_limit,
             const string & replan_algo_name, const string & init_destroy_name, int neighbor_size, int screen, const string & bandit_algorithm_name, int neighborhoodSizes,
-            bool enable_round_trip = false, double delivery_wait_time = 300.0);
+            bool enable_round_trip = false, double delivery_wait_time = 300.0, bool enable_pruning = true);
 
     bool getInitialSolution();
     bool run();
@@ -39,6 +39,9 @@ private:
     // Round-trip configuration
     bool enable_round_trip = false;
     double delivery_wait_time = 300.0;
+    
+    // Direction-based pruning configuration
+    bool enable_pruning = true;
 
     PathTableWC path_table; // 1. stores the paths of all agents in a time-space table;
     // 2. avoid making copies of this variable as much as possible.

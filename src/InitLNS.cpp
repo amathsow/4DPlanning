@@ -6,9 +6,9 @@
 
 InitLNS::InitLNS(const Instance& instance, vector<Agent>& agents, double time_limit,
          const string & replan_algo_name, const string & init_destroy_name, int neighbor_size, int screen, const string & bandit_algorithm_name, int neighborhoodSizes,
-         bool enable_round_trip, double delivery_wait_time) :
+         bool enable_round_trip, double delivery_wait_time, bool enable_pruning) :
          BasicLNS(instance, time_limit, neighbor_size, screen, bandit_algorithm_name, neighborhoodSizes, alphaUCB, initialEpsilon, lambdaDecay, decayWindow, INIT_COUNT), 
-         agents(agents), replan_algo_name(replan_algo_name), enable_round_trip(enable_round_trip), delivery_wait_time(delivery_wait_time),
+         agents(agents), replan_algo_name(replan_algo_name), enable_round_trip(enable_round_trip), delivery_wait_time(delivery_wait_time), enable_pruning(enable_pruning),
          path_table(instance.map_size, agents.size()), collision_graph(agents.size()), goal_table(instance.map_size, -1)
  {
      replan_time_limit = time_limit;
@@ -271,6 +271,12 @@ bool InitLNS::runPP()
             }
         }
         
+        // Configure SIPP pruning mode
+        SIPP* sipp_solver = dynamic_cast<SIPP*>(agents[id].path_planner);
+        if (sipp_solver) {
+            sipp_solver->setPruningMode(enable_pruning);
+        }
+        
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
         assert(!agents[id].path.empty() && agents[id].path.back().location == agents[id].path_planner->goal_location);
         
@@ -401,6 +407,12 @@ bool InitLNS::getInitialSolution()
                          << " with delivery wait time: " << delivery_wait_time << " timesteps" << endl;
                 }
             }
+        }
+        
+        // Configure SIPP pruning mode
+        SIPP* sipp_solver = dynamic_cast<SIPP*>(agents[id].path_planner);
+        if (sipp_solver) {
+            sipp_solver->setPruningMode(enable_pruning);
         }
         
         agents[id].path = agents[id].path_planner->findPath(constraint_table);

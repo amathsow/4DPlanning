@@ -27,12 +27,15 @@ public:
     // Round-trip configuration
     bool enable_round_trip = false;          // Enable round-trip planning
     double delivery_wait_time = 300.0;       // Delivery wait time in timesteps (5 minutes = 300 seconds)
+    
+    // Direction-based pruning configuration
+    bool enable_pruning = true;              // Enable direction-based neighbor pruning in SIPP
 
     LNS(const Instance& instance, double time_limit,
         const string & init_algo_name, const string & replan_algo_name, const string & destroy_name,
         int neighbor_size, int num_of_iterations, bool init_lns, const string & init_destroy_name, bool use_sipp,
         int screen, PIBTPPS_option pipp_option, const string & bandit_algorithm_name, int neighborhoodSizes,double alphaUCB, double initialEpsilon, double lambdaDecay, double decayWindow,
-        bool enable_round_trip = false, double delivery_wait_time = 300.0);
+        bool enable_round_trip = false, double delivery_wait_time = 300.0, bool enable_pruning = true);
     ~LNS();
     bool getInitialSolution();
     bool run();

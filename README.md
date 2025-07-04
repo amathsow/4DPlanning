@@ -87,16 +87,17 @@ make
 
 | Parameter                  | Description                                                                    | Default |
 | :---                       | :---:                                                                          | :---:   |
-| m                          | the map file from the MAPF benchmark                                          | -       |
+| m                          | the map file from the MAPF benchmark                                           | -       |
 | a                          | the scenario file                                                              | -       |
 | o                          | the output file name                                                           | -       |
 | k                          | the number of agents                                                           | 0       |
 | outputPaths                | the output file that contains the paths                                        | -       |
 | t                          | cutoff time in seconds                                                         | 7200    |
 | seed                       | the random seed                                                                | 0       |
-| **initLNS**                | **Planning algorithm: true=DTAPP-IICR, false=DTAPP-Inc**                     | **true** |
-| **roundTrip**              | **Enable round-trip delivery planning (True/False)**                         | **true** |
-| **deliveryWaitTime**       | **Delivery wait time in timesteps (e.g., 300 = 5 minutes)**                 | **300** |
+| initLNS                    | Planning algorithm: true=DTAPP-IICR, false=DTAPP-Inc                           | true    |
+| roundTrip                  | Enable round-trip delivery planning (True/False)                               | true    |
+| deliveryWaitTime           | Delivery wait time in timesteps (e.g., 300 = 5 minutes)                        | 300     |
+|enablePruning               | Enable direction-based neighbor pruning in SIPP (True/False)                   | true    |
 
 ## Algorithm Selection Guide
 

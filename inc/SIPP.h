@@ -98,10 +98,18 @@ public:
     bool enable_round_trip = false;
     double delivery_wait_time = 300.0; // Wait time at delivery location in timesteps
     
+    // Direction-based pruning configuration
+    bool enable_pruning = true; // Enable direction-based neighbor pruning
+    
     // Round-trip setter methods
     void setRoundTripMode(bool enable, double wait_time = 300.0) {
         enable_round_trip = enable;
         delivery_wait_time = wait_time;
+    }
+    
+    // Pruning setter method
+    void setPruningMode(bool enable) {
+        enable_pruning = enable;
     }
 
 private:

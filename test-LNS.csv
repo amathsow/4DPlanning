@@ -1,6 +1,2 @@
 number of agents,runtime,solution cost,initial solution cost,lower bound,sum of distance,iterations,group size,runtime of initial solution,restart times,area under curve,LL expanded nodes,LL generated,LL reopened,LL runs,preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size,outbound_cost,return_cost,total_cost,round_trip_enabled,delivery_wait_time
-80,2047.48,6351,6351,4812,4812,1,0,2047.48,0,2.38932e+06,276488704,279183221,0,280,186.249,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/LinkopingSmallScenariov2_1.3dscen",1,1869311593,5,3135,3142,6351,1,10
-100,2840.89,8010,8010,6036,6036,1,0,2840.89,0,1.49848e+06,374601989,378176948,0,366,263.002,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/LinkopingSmallScenariov2_1.3dscen",1,0,5,3956,3964,8010,1,10
-5,0.940193,218,218,168,168,1,0,0.940193,0,49953,154161,167213,0,14,0.09467,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/scenario_0.3dscen",1,0,5,104,105,218,1,10
-5,0.929213,218,218,168,168,1,0,0.929213,0,49953.5,154161,167213,0,14,0.0934046,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/scenario_0.3dscen",1,0,8,104,105,218,1,10
-10,1.47666,514,514,378,378,1,0,1.47666,0,407799,238479,259246,0,28,0.197852,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/scenario_0.3dscen",1,0,8,244,245,514,1,10
+50,12.9971,4021,4021,2489,2489,1,-1,12.9971,0,41368.5,1555953,1685239,0,190,1.0898,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/scenario_0.3dscen",1,0,8,1909,1922,4021,1,10
