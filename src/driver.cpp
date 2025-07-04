@@ -54,7 +54,7 @@ int main(int argc, char** argv)
              "winPIBT soft mode")
 
          // params for initLNS
-         ("initDestroyStrategy", po::value<std::string>()->default_value("Random"),
+         ("initDestroyStrategy", po::value<std::string>()->default_value("Collision"),
           "Heuristics for finding subgroups (Target, Collision, Random, Adaptive)")
 		;
 

@@ -1,6 +1,6 @@
 number of agents,runtime,solution cost,initial solution cost,lower bound,sum of distance,iterations,group size,runtime of initial solution,restart times,area under curve,LL expanded nodes,LL generated,LL reopened,LL runs,preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size,outbound_cost,return_cost,total_cost,round_trip_enabled,delivery_wait_time
-10,7.14847,514,514,378,378,1,0,7.14847,0,135028,162583,177043,0,20,0.176954,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/scenario_0.3dscen",1,0,5,244,245,514,1,10
-10,7.40164,514,514,378,378,1,0,7.40164,0,134993,162583,177043,0,20,0.227287,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/scenario_0.3dscen",1,1852138355,5,244,245,514,1,10
-10,7.32824,514,514,378,378,1,0,7.32824,0,135003,162583,177043,0,20,0.182632,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/scenario_0.3dscen",1,755002977,5,244,245,514,1,10
-5,2.79532,218,218,168,168,1,0,2.79532,0,4860.23,93422,101894,0,10,0.109419,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/scenario_0.3dscen",1,0,5,104,105,218,1,10
-20,24.977,1367,1367,908,908,1,0,24.977,0,447536,273794,300215,0,40,0.333843,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/scenario_0.3dscen",1,0,5,645,650,1367,1,10
+80,2047.48,6351,6351,4812,4812,1,0,2047.48,0,2.38932e+06,276488704,279183221,0,280,186.249,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/LinkopingSmallScenariov2_1.3dscen",1,1869311593,5,3135,3142,6351,1,10
+100,2840.89,8010,8010,6036,6036,1,0,2840.89,0,1.49848e+06,374601989,378176948,0,366,263.002,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/LinkopingSmallScenariov2_1.3dscen",1,0,5,3956,3964,8010,1,10
+5,0.940193,218,218,168,168,1,0,0.940193,0,49953,154161,167213,0,14,0.09467,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/scenario_0.3dscen",1,0,5,104,105,218,1,10
+5,0.929213,218,218,168,168,1,0,0.929213,0,49953.5,154161,167213,0,14,0.0934046,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/scenario_0.3dscen",1,0,8,104,105,218,1,10
+10,1.47666,514,514,378,378,1,0,1.47666,0,407799,238479,259246,0,28,0.197852,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/scenario_0.3dscen",1,0,8,244,245,514,1,10

@@ -101,8 +101,6 @@ private:
 
     bool runPIBT(double lean, bool winPIBT = false);
     int calculateSpeedAwareCost() const;
-    int calculateStepBasedCost() const;
-    int calculateStepBasedDistances() const;
     std::tuple<int, int, int> calculateRoundTripCosts() const;  // Returns (outbound_cost, return_cost, total_cost)
     std::pair<Path, Path> splitRoundTripPath(const Path& full_path) const;  // Returns (outbound_path, return_path)
 };

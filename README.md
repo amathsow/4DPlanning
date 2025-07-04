@@ -22,6 +22,24 @@ This implementation now supports **round-trip delivery missions** where UAVs:
 - ✅ **Enhanced Statistics**: Detailed cost breakdown for outbound/return segments
 - ✅ **Geometric Collision Avoidance**: Advanced 3D collision detection during planning
 
+## 🎯 Planning Algorithms: DTAPP-Inc vs DTAPP-IICR
+
+The system implements two distinct planning strategies:
+
+### **DTAPP-Inc (Incremental Constraint-Based Planning)**
+- **Strategy**: Plans UAVs sequentially by priority (delivery urgency)
+- **Constraint Handling**: Each UAV avoids all previously planned paths
+- **Advantages**: Guaranteed conflict-free solutions, deterministic
+- **Best For**: Low-to-medium density scenarios where prioritized planning succeeds
+- **Usage**: `--initLNS=false`
+
+### **DTAPP-IICR (Initial Planning with Iterative Conflict Resolution)**
+- **Strategy**: Plans all UAVs independently first, then iteratively resolves conflicts
+- **Conflict Handling**: Uses geometric collision-based heuristics for conflict resolution
+- **Advantages**: Robust to planning failures, handles high-density scenarios
+- **Best For**: High-density scenarios where strict prioritization may fail
+- **Usage**: `--initLNS=true` (default)
+
 Note: The code is based on Balance-MAPF implementation(https://github.com/thomyphan/anytime-mapf).
 
 The code requires `Python 3.10` and external C++ libraries [`BOOST 1.81.0`](https://www.boost.org/) and [`Eigen 3.3`](https://eigen.tuxfamily.org/), and [`CMake`](https://cmake.org)
@@ -45,14 +63,24 @@ make
 
 ## Usage Examples
 
-### Basic Round-Trip Delivery
+### DTAPP-IICR: High-Density Round-Trip Delivery (Recommended)
 ```bash
-./preflight_plan -m uav_scenarios_nfz/environment_nfz.3dmap -a uav_scenarios_nfz/scenario_0.3dscen -o test -k 10 -t 1000 --outputPaths=paths.txt --banditAlgo=EpsilonGreedy --neighborCandidateSizes=5 --neighborSize=5 --seed=0 --alphaUCB=10000 --decayWindow=100 --lambdaDecay=0.01 --initialEpsilon=1 --destroyStrategy=Random --deliveryWaitTime=10 --roundTrip=True
+./preflight_plan -m uav_scenarios_nfz/environment_nfz.3dmap -a uav_scenarios_nfz/scenario_0.3dscen -o test -k 10 -t 3000 --outputPaths=paths.txt --seed=0 --deliveryWaitTime=10 --roundTrip=True --initLNS=true
+```
+
+### DTAPP-Inc: Sequential Priority-Based Planning
+```bash
+./preflight_plan -m uav_scenarios_nfz/environment_nfz.3dmap -a uav_scenarios_nfz/scenario_0.3dscen -o test -k 10 -t 3000 --outputPaths=paths.txt --seed=0 --deliveryWaitTime=10 --roundTrip=True --initLNS=false
+```
+
+### Advanced Configuration with Bandit Algorithms
+```bash
+./preflight_plan -m uav_scenarios_nfz/environment_nfz.3dmap -a uav_scenarios_nfz/scenario_0.3dscen -o test -k 10 -t 1000 --outputPaths=paths.txt --banditAlgo=EpsilonGreedy --neighborCandidateSizes=5 --neighborSize=5 --seed=0 --alphaUCB=10000 --decayWindow=100 --lambdaDecay=0.01 --initialEpsilon=1 --destroyStrategy=Random --deliveryWaitTime=10 --roundTrip=True --initLNS=true
 ```
 
 ### Standard Multi-Agent Planning (No Round-Trip)
 ```bash
-./preflight_plan -m Berlin_1_256.map -a Berlin_1_256-random-1.scen -o test -k 500 -t 120 --outputPaths=paths.txt --banditAlgo=AlphaUCB --neighborCandidateSizes=5 --seed=0 --alphaUCB=10000 --decayWindow=100 --lambdaDecay=10 --initialEpsilon=0.5 --roundTrip=False
+./preflight_plan -m Berlin_1_256.map -a Berlin_1_256-random-1.scen -o test -k 500 -t 120 --outputPaths=paths.txt --banditAlgo=AlphaUCB --neighborCandidateSizes=5 --seed=0 --alphaUCB=10000 --decayWindow=100 --lambdaDecay=10 --initialEpsilon=0.5 --roundTrip=False --initLNS=false
 ```
 
 ## Command Line Parameters
@@ -64,15 +92,25 @@ make
 | o                          | the output file name                                                           | -       |
 | k                          | the number of agents                                                           | 0       |
 | outputPaths                | the output file that contains the paths                                        | -       |
-| banditAlgo                 | the MAB algorithm used (AlphaUCB, EpsilonGreedy)                             | AlphaUCB |
-| neighborCandidateSizes     | the number of neighborhood size (fixed to 5)                                  | 1       |
+| t                          | cutoff time in seconds                                                         | 7200    |
 | seed                       | the random seed                                                                | 0       |
-| alphaUCB                   | exploration parameter for preflight_plan(α-UCB) policy                       | 10000   |
-| decayWindow                | Capacity of the sliding window                                                 | 100     |
-| lambdaDecay                | Decay rate                                                                     | 5       |
-| initialEpsilon             | Initial exploration rate for the preflight_plan(ε-Greedy) policy             | 0.5     |
-| **roundTrip**              | **Enable round-trip delivery planning (True/False)**                         | **True** |
+| **initLNS**                | **Planning algorithm: true=DTAPP-IICR, false=DTAPP-Inc**                     | **true** |
+| **roundTrip**              | **Enable round-trip delivery planning (True/False)**                         | **true** |
 | **deliveryWaitTime**       | **Delivery wait time in timesteps (e.g., 300 = 5 minutes)**                 | **300** |
+
+## Algorithm Selection Guide
+
+### When to use **DTAPP-Inc** (`--initLNS=false`):
+- ✅ Low to medium agent density (< 50 agents)
+- ✅ Need deterministic, conflict-free solutions
+- ✅ Sufficient time for sequential planning
+- ✅ Well-structured environments with clear priority orders
+
+### When to use **DTAPP-IICR** (`--initLNS=true`):
+- ✅ High agent density (50+ agents)
+- ✅ Complex environments with many constraints
+- ✅ Need robust solutions when prioritized planning fails
+- ✅ Time-critical scenarios requiring fast initial solutions
 
 ## Round-Trip Output Files
 

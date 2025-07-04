@@ -99,15 +99,24 @@ bool LNS::run()
 
     initial_solution_runtime = 0;
     start_time = Time::now();
-    bool succ = getInitialSolution();
+    bool succ = false;
+    
+    if (use_init_lns) {
+        // Go directly to InitLNS - skip regular getInitialSolution()
+        succ = false; // Force InitLNS path
+    } else {
+        // Use regular prioritized planning first
+        succ = getInitialSolution();
+    }
+    
     initial_solution_runtime = ((fsec)(Time::now() - start_time)).count();
-
     if (!succ && initial_solution_runtime < time_limit)
     {
         if (use_init_lns)
         {
             init_lns = new InitLNS(instance, agents, time_limit - initial_solution_runtime,
-                    replan_algo_name,init_destroy_name, neighbor_size, screen, bandit_algorithm_name, numberOfNeighborhoodSizeCandidates);
+                    replan_algo_name,init_destroy_name, neighbor_size, screen, bandit_algorithm_name, numberOfNeighborhoodSizeCandidates,
+                    enable_round_trip, delivery_wait_time);
             succ = init_lns->run();
             if (succ) // accept new paths
             {
@@ -330,19 +339,7 @@ bool LNS::run()
 
 bool LNS::getInitialSolution()
 {
-    // Debug: Print agent start times
-    //cout << "=== AGENT START TIMES ===" << endl;
-    //for (const auto& agent : agents) {
-    //    cout << "Agent " << agent.id << ": start_time = " << agent.path_planner->start_time << endl;
-    //}
-    
-    // Debug: Print NFZ constraints
-    //cout << "=== NFZ CONSTRAINTS ===" << endl;
-    //for (const auto& nfz : instance.getNFZConstraints()) {
-    //    cout << "NFZ: location=" << std::get<0>(nfz) 
-    //         << ", t_start=" << std::get<1>(nfz) 
-    //         << ", t_end=" << std::get<2>(nfz) << endl;
-    //}
+
     
     neighbor.agents.resize(agents.size());
     for (int i = 0; i < (int)agents.size(); i++)
@@ -393,8 +390,8 @@ bool LNS::runPP()
     // *** Randomize order for agents with the same start time ***
     if (agents_to_plan.size() > 1) {
         // Create a properly seeded random engine
-        std::random_device rd;  // Used to obtain a seed for the random number engine
-        std::mt19937 rng(rd()); // Standard mersenne_twister_engine seeded with rd()
+        std::random_device rd;  
+        std::mt19937 rng(rd()); 
         
         size_t block_start = 0;
         for (size_t i = 1; i <= agents_to_plan.size(); ++i) {
@@ -422,7 +419,7 @@ bool LNS::runPP()
         T = min(T, replan_time_limit);
     auto time = Time::now();
     
-    // Create a fresh constraint table 
+    // Create a constraint table 
     ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_depth, &path_table);
     
     // Add NFZ constraints to constraint table
@@ -1446,12 +1443,12 @@ bool LNS::verifyNFZCompliance() {
                              << "-" << std::get<2>(nfz) << ")" << endl;
                         violations_found = true;
                     } else {
-                        cout << "NFZ EXEMPTION: Agent " << i 
-                             << " at " << (location == agent_start_location ? "START" : "GOAL") 
-                             << " location " << location 
-                             << " at time " << timestep 
-                             << " (NFZ active " << std::get<1>(nfz) 
-                             << "-" << std::get<2>(nfz) << ") - ALLOWED" << endl;
+                        //cout << "NFZ EXEMPTION: Agent " << i 
+                        //     << " at " << (location == agent_start_location ? "START" : "GOAL") 
+                        //     << " location " << location 
+                        //     << " at time " << timestep 
+                        //     << " (NFZ active " << std::get<1>(nfz) 
+                         //    << "-" << std::get<2>(nfz) << ") - ALLOWED" << endl;
                     }
                 }
             }
@@ -1476,34 +1473,9 @@ int LNS::calculateSpeedAwareCost() const {
     return total_cost;
 }
 
-// Add a helper function to calculate step-based costs
-int LNS::calculateStepBasedCost() const {
-    int total_cost = 0;
-    for (const auto& agent : agents) {
-        total_cost += agent.path.size() - 1; // Just step count
-    }
-    return total_cost;
-}
 
-// Add a helper function to calculate step-based distances
-int LNS::calculateStepBasedDistances() const {
-    int total_distance = 0;
-    for (const auto& agent : agents) {
-        double agent_speed = agent.path_planner->speed;
-        double distance = agent.path_planner->my_heuristic[agent.path_planner->start_location];
-        
-        // For round-trip mode, double the distance (outbound + return) and add delivery wait time
-        if (enable_round_trip) {
-            distance *= 2.0;
-            // Calculate travel time and add delivery wait time directly
-            int travel_time = static_cast<int>(ceil(distance / agent_speed));
-            total_distance += travel_time + static_cast<int>(delivery_wait_time);
-        } else {
-            total_distance += static_cast<int>(ceil(distance / agent_speed));
-        }
-    }
-    return total_distance;
-}
+
+
 
 // Helper function to calculate round-trip costs (outbound, return, total)
 std::tuple<int, int, int> LNS::calculateRoundTripCosts() const {

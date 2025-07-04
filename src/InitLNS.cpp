@@ -5,8 +5,10 @@
 //#include "PBS.h"
 
 InitLNS::InitLNS(const Instance& instance, vector<Agent>& agents, double time_limit,
-         const string & replan_algo_name, const string & init_destroy_name, int neighbor_size, int screen, const string & bandit_algorithm_name, int neighborhoodSizes) :
-         BasicLNS(instance, time_limit, neighbor_size, screen, bandit_algorithm_name, neighborhoodSizes, alphaUCB, initialEpsilon, lambdaDecay, decayWindow, INIT_COUNT), agents(agents), replan_algo_name(replan_algo_name),
+         const string & replan_algo_name, const string & init_destroy_name, int neighbor_size, int screen, const string & bandit_algorithm_name, int neighborhoodSizes,
+         bool enable_round_trip, double delivery_wait_time) :
+         BasicLNS(instance, time_limit, neighbor_size, screen, bandit_algorithm_name, neighborhoodSizes, alphaUCB, initialEpsilon, lambdaDecay, decayWindow, INIT_COUNT), 
+         agents(agents), replan_algo_name(replan_algo_name), enable_round_trip(enable_round_trip), delivery_wait_time(delivery_wait_time),
          path_table(instance.map_size, agents.size()), collision_graph(agents.size()), goal_table(instance.map_size, -1)
  {
      replan_time_limit = time_limit;
@@ -69,12 +71,7 @@ bool InitLNS::run()
     }
 
     // Calculate initial speed-aware cost
-    sum_of_costs = 0;
-    for (const auto& agent : agents) {
-        double agent_speed = agent.path_planner->speed;
-        int path_length = agent.path.size() - 1;
-        sum_of_costs += static_cast<int>(ceil(path_length / agent_speed));
-    }
+    sum_of_costs = calculateSpeedAwareCost();
 
     vector<Path*> paths(agents.size());
     for (auto i = 0; i < agents.size(); i++)
@@ -225,7 +222,32 @@ bool InitLNS::runPP()
     auto time = Time::now();
     ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_depth, nullptr, &path_table);
 
-    // Add NFZ constraints to the constraint table
+    // Add NFZ constraints to constraint table
+    constraint_table.insertNFZConstraints(instance.getNFZConstraints());
+    
+    // ***** POPULATE agent_info in the ConstraintTable *****
+    for (int i = 0; i < instance.getDefaultNumberOfAgents(); ++i) {
+        // Fetch ALL required properties using your Instance methods
+        double agent_start_time = instance.getAgentStartTime(i);
+        double agent_speed = instance.getAgentSpeed(i);
+        double agent_radius = instance.getAgentRadius(i);
+        double agent_safety_dist = ConstraintTable::global_safety_distance; // Use static global value
+        size_t agent_start_loc = instance.getStarts()[i];                  // Use getStarts()
+        size_t agent_goal_loc = instance.getGoals()[i];                    // Use getGoals()
+
+        // Call the method ON the specific ConstraintTable object
+        constraint_table.setAgentInfo(
+            i,                   // Agent ID
+            agent_start_time,
+            agent_speed,
+            agent_radius,
+            agent_safety_dist,   // Pass safety distance
+            agent_start_loc,     // Pass start location
+            agent_goal_loc       // Pass goal location
+        );
+    }
+    
+    // *** ADD NFZ CONSTRAINTS from Instance to ConstraintTable ***
     for (const auto& nfz_constraint : instance.getNFZConstraints()) { 
         constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
                                   std::get<1>(nfz_constraint), // t_start
@@ -235,6 +257,20 @@ bool InitLNS::runPP()
     while (p != agents_to_plan.end() && ((fsec)(Time::now() - time)).count() < T)
     {
         int id = *p;
+        
+        // Configure SIPP for round-trip if enabled
+        if (enable_round_trip) {
+            // Cast to SIPP and set round-trip mode
+            SIPP* sipp_solver = dynamic_cast<SIPP*>(agents[id].path_planner);
+            if (sipp_solver) {
+                sipp_solver->setRoundTripMode(true, delivery_wait_time);
+                if (screen >= 2) {
+                    cout << "  Enabled round-trip mode for agent " << id 
+                         << " with delivery wait time: " << delivery_wait_time << " timesteps" << endl;
+                }
+            }
+        }
+        
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
         assert(!agents[id].path.empty() && agents[id].path.back().location == agents[id].path_planner->goal_location);
         
@@ -248,6 +284,7 @@ bool InitLNS::runPP()
             updateCollidingPairs(neighbor.colliding_pairs, agents[id].id, agents[id].path);
         assert(agents[id].path_planner->num_collisions > 0 or
             !updateCollidingPairs(neighbor.colliding_pairs, agents[id].id, agents[id].path));
+        // Calculate speed-aware cost for this agent
         double agent_speed = agents[id].path_planner->speed;
         int path_length = agents[id].path.size() - 1;
         neighbor.sum_of_costs += static_cast<int>(ceil(path_length / agent_speed));
@@ -318,7 +355,32 @@ bool InitLNS::getInitialSolution()
     // Create constraint table and add NFZ constraints
     ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_depth, nullptr, &path_table);
     
-    // Add NFZ constraints to the constraint table
+    // Add NFZ constraints to constraint table
+    constraint_table.insertNFZConstraints(instance.getNFZConstraints());
+    
+    // ***** POPULATE agent_info in the ConstraintTable *****
+    for (int i = 0; i < instance.getDefaultNumberOfAgents(); ++i) {
+        // Fetch ALL required properties using your Instance methods
+        double agent_start_time = instance.getAgentStartTime(i);
+        double agent_speed = instance.getAgentSpeed(i);
+        double agent_radius = instance.getAgentRadius(i);
+        double agent_safety_dist = ConstraintTable::global_safety_distance; // Use static global value
+        size_t agent_start_loc = instance.getStarts()[i];                  // Use getStarts()
+        size_t agent_goal_loc = instance.getGoals()[i];                    // Use getGoals()
+
+        // Call the method ON the specific ConstraintTable object
+        constraint_table.setAgentInfo(
+            i,                   // Agent ID
+            agent_start_time,
+            agent_speed,
+            agent_radius,
+            agent_safety_dist,   // Pass safety distance
+            agent_start_loc,     // Pass start location
+            agent_goal_loc       // Pass goal location
+        );
+    }
+    
+    // *** ADD NFZ CONSTRAINTS from Instance to ConstraintTable ***
     for (const auto& nfz_constraint : instance.getNFZConstraints()) { 
         constraint_table.insert2CT(std::get<0>(nfz_constraint), // location
                                   std::get<1>(nfz_constraint), // t_start
@@ -328,6 +390,18 @@ bool InitLNS::getInitialSolution()
     set<pair<int, int>> colliding_pairs;
     for (auto id : neighbor.agents)
     {
+        // Configure SIPP for round-trip if enabled
+        if (enable_round_trip) {
+            // Cast to SIPP and set round-trip mode
+            SIPP* sipp_solver = dynamic_cast<SIPP*>(agents[id].path_planner);
+            if (sipp_solver) {
+                sipp_solver->setRoundTripMode(true, delivery_wait_time);
+                if (screen >= 2) {
+                    cout << "  Enabled round-trip mode for agent " << id 
+                         << " with delivery wait time: " << delivery_wait_time << " timesteps" << endl;
+                }
+            }
+        }
         
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
         assert(!agents[id].path.empty() && agents[id].path.back().location == agents[id].path_planner->goal_location);
@@ -846,6 +920,9 @@ bool InitLNS::hasCollision(const Agent& agent1, const Agent& agent2) const
 bool InitLNS::verifyAgentNFZCompliance(const Agent& agent) const
 {
     const auto& path = agent.path;
+    size_t agent_start_location = agent.path_planner->start_location;
+    size_t agent_goal_location = agent.path_planner->goal_location;
+    
     for (int t = 0; t < path.size(); t++) {
         size_t location = path[t].location;
         int timestep = t + agent.path_planner->start_time;
@@ -855,9 +932,46 @@ bool InitLNS::verifyAgentNFZCompliance(const Agent& agent) const
             if (static_cast<size_t>(std::get<0>(nfz)) == location && 
                 timestep >= std::get<1>(nfz) && 
                 timestep < std::get<2>(nfz)) {
-                return false; // NFZ violation found
+                
+                // Allow agents to be at their start or goal locations even if in NFZ
+                bool is_start_or_goal = (location == agent_start_location || location == agent_goal_location);
+                if (!is_start_or_goal) {
+                    return false; // NFZ violation found
+                }
             }
         }
     }
     return true; // No violations
+}
+
+// Calculate speed-aware cost for all agents
+int InitLNS::calculateSpeedAwareCost() const {
+    int total_cost = 0;
+    for (const auto& agent : agents) {
+        double agent_speed = agent.path_planner->speed;
+        int path_length = agent.path.size() - 1; // Number of moves
+        // Cost is time = distance / speed, where distance is proportional to path length
+        total_cost += static_cast<int>(ceil(path_length / agent_speed));
+    }
+    return total_cost;
+}
+
+// Calculate step-based distances for round-trip mode
+int InitLNS::calculateStepBasedDistances() const {
+    int total_distance = 0;
+    for (const auto& agent : agents) {
+        double agent_speed = agent.path_planner->speed;
+        double distance = agent.path_planner->my_heuristic[agent.path_planner->start_location];
+        
+        // For round-trip mode, double the distance (outbound + return) and add delivery wait time
+        if (enable_round_trip) {
+            distance *= 2.0;
+            // Calculate travel time and add delivery wait time directly
+            int travel_time = static_cast<int>(ceil(distance / agent_speed));
+            total_distance += travel_time + static_cast<int>(delivery_wait_time);
+        } else {
+            total_distance += static_cast<int>(ceil(distance / agent_speed));
+        }
+    }
+    return total_distance;
 }
