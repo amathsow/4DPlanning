@@ -1,2 +1,0 @@
-number of agents,runtime,solution cost,initial solution cost,lower bound,sum of distance,iterations,group size,runtime of initial solution,restart times,area under curve,LL expanded nodes,LL generated,LL reopened,LL runs,preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size,outbound_cost,return_cost,total_cost,round_trip_enabled,delivery_wait_time
-50,12.9971,4021,4021,2489,2489,1,-1,12.9971,0,41368.5,1555953,1685239,0,190,1.0898,"LNS(PP;PP)_RoundTrip(wait=10)","uav_scenarios_nfz/scenario_0.3dscen",1,0,8,1909,1922,4021,1,10

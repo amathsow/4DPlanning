@@ -73,14 +73,16 @@ make
 ./preflight_plan -m uav_scenarios_nfz/environment_nfz.3dmap -a uav_scenarios_nfz/scenario_0.3dscen -o test -k 10 -t 3000 --outputPaths=paths.txt --seed=0 --deliveryWaitTime=10 --roundTrip=True --initLNS=false
 ```
 
-### Advanced Configuration with Bandit Algorithms
-```bash
-./preflight_plan -m uav_scenarios_nfz/environment_nfz.3dmap -a uav_scenarios_nfz/scenario_0.3dscen -o test -k 10 -t 1000 --outputPaths=paths.txt --banditAlgo=EpsilonGreedy --neighborCandidateSizes=5 --neighborSize=5 --seed=0 --alphaUCB=10000 --decayWindow=100 --lambdaDecay=0.01 --initialEpsilon=1 --destroyStrategy=Random --deliveryWaitTime=10 --roundTrip=True --initLNS=true
-```
+
 
 ### Standard Multi-Agent Planning (No Round-Trip)
 ```bash
 ./preflight_plan -m Berlin_1_256.map -a Berlin_1_256-random-1.scen -o test -k 500 -t 120 --outputPaths=paths.txt --banditAlgo=AlphaUCB --neighborCandidateSizes=5 --seed=0 --alphaUCB=10000 --decayWindow=100 --lambdaDecay=10 --initialEpsilon=0.5 --roundTrip=False --initLNS=false
+```
+
+### Advanced Configuration with Bandit Algorithms(Not integrated yet, left as future work)
+```bash
+./preflight_plan -m uav_scenarios_nfz/environment_nfz.3dmap -a uav_scenarios_nfz/scenario_0.3dscen -o test -k 10 -t 1000 --outputPaths=paths.txt --banditAlgo=EpsilonGreedy --neighborCandidateSizes=5 --neighborSize=5 --seed=0 --alphaUCB=10000 --decayWindow=100 --lambdaDecay=0.01 --initialEpsilon=1 --destroyStrategy=Random --deliveryWaitTime=10 --roundTrip=True --initLNS=true
 ```
 
 ## Command Line Parameters
@@ -102,16 +104,10 @@ make
 ## Algorithm Selection Guide
 
 ### When to use **DTAPP-Inc** (`--initLNS=false`):
-- ✅ Low to medium agent density (< 50 agents)
-- ✅ Need deterministic, conflict-free solutions
-- ✅ Sufficient time for sequential planning
-- ✅ Well-structured environments with clear priority orders
+
 
 ### When to use **DTAPP-IICR** (`--initLNS=true`):
-- ✅ High agent density (50+ agents)
-- ✅ Complex environments with many constraints
-- ✅ Need robust solutions when prioritized planning fails
-- ✅ Time-critical scenarios requiring fast initial solutions
+
 
 ## Round-Trip Output Files
 

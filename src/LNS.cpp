@@ -505,18 +505,20 @@ bool LNS::runPP()
         int path_collisions = agents[id].path_planner->num_collisions; 
 
         
-        // If no path found, break out
+        // If no path found, skip this agent and continue with others
         if (agents[id].path.empty()) {
             if (screen >= 2) {
                 cout << "  Failed to find path for agent " << id << endl;
             }
-            break;
+            remaining_agents--;
+            ++p;
+            continue;
         }
         
         neighbor.sum_of_costs += (int)agents[id].path.size() - 1;
         
-        // Add this check to maintain solution quality
-        if (neighbor.sum_of_costs >= neighbor.old_sum_of_costs)
+        // Only check cost improvement during LNS iterations, not initial solution
+        if (!neighbor.old_paths.empty() && neighbor.sum_of_costs >= neighbor.old_sum_of_costs)
             break;
         
         remaining_agents--;
