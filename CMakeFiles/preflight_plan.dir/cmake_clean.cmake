@@ -27,6 +27,8 @@ file(REMOVE_RECURSE
   "CMakeFiles/preflight_plan.dir/src/PIBT/problem.cpp.o.d"
   "CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.o"
   "CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.o.d"
+  "CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid3d.cpp.o"
+  "CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid3d.cpp.o.d"
   "CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o"
   "CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o.d"
   "CMakeFiles/preflight_plan.dir/src/PIBT/task.cpp.o"

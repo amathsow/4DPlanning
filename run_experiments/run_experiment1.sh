@@ -9,8 +9,9 @@ echo "Timestamp: $(date)"
 echo ""
 
 # Configuration
-OBSTACLE_DENSITIES=("0pct" "5pct" "10pct" "25pct" "50pct")
-AGENT_COUNTS=(100 200 300 400 500 600 700 800 900 1000)
+OBSTACLE_DENSITIES=("5pct" "10pct" "25pct" "50pct")
+#AGENT_COUNTS=(100 200 300 400 500 600 700 800 900 1000)
+AGENT_COUNTS=(10 30 50  70 80)
 SCENARIOS=(0 1 2 3 4 5 6 7 8 9)
 TIME_LIMIT=300  # 5 minutes per run
 OUTPUT_DIR="run_experiments/results"
@@ -27,16 +28,48 @@ echo "Results will be saved to: ${RESULTS_FILE}"
 echo "Summary will be saved to: ${SUMMARY_FILE}"
 echo ""
 
-# Function to extract metrics from output
-extract_metrics() {
-    local output="$1"
-    local success_rate=$(echo "$output" | grep -o "success rate: [0-9.]*%" | grep -o "[0-9.]*")
-    local successful_agents=$(echo "$output" | grep -o "Planning result: [0-9]*/[0-9]*" | cut -d':' -f2 | cut -d'/' -f1 | tr -d ' ')
-    local total_agents=$(echo "$output" | grep -o "Planning result: [0-9]*/[0-9]*" | cut -d'/' -f2 | cut -d' ' -f1)
-    local runtime=$(echo "$output" | grep -o "runtime = [0-9.]*" | grep -o "[0-9.]*")
-    local initial_cost=$(echo "$output" | grep -o "Initial solution cost = [0-9]*" | grep -o "[0-9]*")
+# Function to extract metrics from CSV files
+extract_metrics_from_csv() {
+    local output_prefix="$1"
+    local agents_param="$2"
+    local init_lns_flag="$3"
     
-    echo "${success_rate:-0},${successful_agents:-0},${total_agents:-0},${runtime:-0},${initial_cost:-0}"
+    # Determine which CSV file to read based on initLNS setting
+    local csv_file=""
+    if [[ "$init_lns_flag" == "true" ]]; then
+        csv_file="${output_prefix}-LNS.csv"
+    else
+        csv_file="${output_prefix}-PP.csv"
+    fi
+    
+    # Check if CSV file exists
+    if [[ ! -f "$csv_file" ]]; then
+        echo "0,0,$agents_param,0,0"
+        return
+    fi
+    
+    # Read the CSV file (skip header, get the data line)
+    local csv_line=$(tail -n 1 "$csv_file")
+    
+    # Parse CSV fields (comma-separated)
+    IFS=',' read -ra FIELDS <<< "$csv_line"
+    
+    # Extract relevant fields based on CSV structure
+    local num_agents="${FIELDS[0]}"
+    local runtime="${FIELDS[1]}"
+    local solution_cost="${FIELDS[2]}"
+    local initial_cost="${FIELDS[3]}"
+    local success="${FIELDS[18]}"  # success column is at index 18
+    
+    # Calculate success rate and successful agents
+    local success_rate="0"
+    local successful_agents="0"
+    if [[ "$success" == "1" ]]; then
+        success_rate="100"
+        successful_agents="$agents_param"
+    fi
+    
+    echo "${success_rate},${successful_agents},${agents_param},${runtime},${initial_cost}"
 }
 
 # Main experiment loop
@@ -94,11 +127,11 @@ for density in "${OBSTACLE_DENSITIES[@]}"; do
                 --deliveryWaitTime=10 \
                 --roundTrip=True \
                 --initLNS=false \
-                --screen=0 2>&1)
+                --screen=1 2>&1)
             end_time=$(date +%s.%N)
             
-            # Extract metrics
-            metrics=$(extract_metrics "$output")
+            # Extract metrics from CSV file
+            metrics=$(extract_metrics_from_csv "$output_prefix" "$agents" "false")
             timestamp=$(date)
             
             # Save results

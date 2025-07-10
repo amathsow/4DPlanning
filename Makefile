@@ -478,6 +478,30 @@ src/PIBT/simplegrid.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid.cpp.s
 .PHONY : src/PIBT/simplegrid.cpp.s
 
+src/PIBT/simplegrid3d.o: src/PIBT/simplegrid3d.cpp.o
+.PHONY : src/PIBT/simplegrid3d.o
+
+# target to build an object file
+src/PIBT/simplegrid3d.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid3d.cpp.o
+.PHONY : src/PIBT/simplegrid3d.cpp.o
+
+src/PIBT/simplegrid3d.i: src/PIBT/simplegrid3d.cpp.i
+.PHONY : src/PIBT/simplegrid3d.i
+
+# target to preprocess a source file
+src/PIBT/simplegrid3d.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid3d.cpp.i
+.PHONY : src/PIBT/simplegrid3d.cpp.i
+
+src/PIBT/simplegrid3d.s: src/PIBT/simplegrid3d.cpp.s
+.PHONY : src/PIBT/simplegrid3d.s
+
+# target to generate assembly for a file
+src/PIBT/simplegrid3d.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid3d.cpp.s
+.PHONY : src/PIBT/simplegrid3d.cpp.s
+
 src/PIBT/solver.o: src/PIBT/solver.cpp.o
 .PHONY : src/PIBT/solver.o
 
@@ -794,6 +818,9 @@ help:
 	@echo "... src/PIBT/simplegrid.o"
 	@echo "... src/PIBT/simplegrid.i"
 	@echo "... src/PIBT/simplegrid.s"
+	@echo "... src/PIBT/simplegrid3d.o"
+	@echo "... src/PIBT/simplegrid3d.i"
+	@echo "... src/PIBT/simplegrid3d.s"
 	@echo "... src/PIBT/solver.o"
 	@echo "... src/PIBT/solver.i"
 	@echo "... src/PIBT/solver.s"

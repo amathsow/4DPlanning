@@ -229,7 +229,7 @@ def main():
     
     # Configuration for scalability testing
     output_directory = "experiment1"
-    obstacle_densities = [0.0, 0.05, 0.10, 0.25, 0.50]  # 0%, 5%, 10%, 25%, 50%
+    obstacle_densities = [0.05, 0.10, 0.25, 0.50]  # 0%, 5%, 10%, 25%, 50%
     num_scenarios_per_density = 10
     agents_per_scenario = 1000  # Each scenario contains 1000 agents
     

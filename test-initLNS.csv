@@ -1,0 +1,4 @@
+runtime,num of collisions,solution cost,initial collisions,initial solution cost,sum of distances,iterations,group size,runtime of initial solution,area under curve,LL expanded nodes,LL generated,LL reopened,LL runs,preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size
+8.46213,0,10195,550,10195,4740,14,7.69231,4.30151,851.534,747935,1067741,0,400,74.2487,InitLNS(PP)_RoundTrip(wait=10),warehouse_1000_agents/scenarios/Simple.3dscen,1,48,8
+72.7095,0,81440,37038,81440,38150,101,8,34.8689,455654,5580087,8029660,0,3200,635.403,InitLNS(PP)_RoundTrip(wait=10),warehouse_1000_agents/scenarios/Simple.3dscen,1,529,8
+9.61003,0,10195,550,10195,4740,14,7.69231,4.2559,1097.12,747935,1067741,0,400,76.2812,InitLNS(PP)_RoundTrip(wait=10),warehouse_1000_agents/scenarios/Simple.3dscen,1,49,8

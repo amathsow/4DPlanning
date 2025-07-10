@@ -4,6 +4,7 @@
 
 //pibt related
 #include "simplegrid.h"
+#include "simplegrid3d.h"
 #include "pibt_agent.h"
 #include "problem.h"
 #include "mapf.h"
