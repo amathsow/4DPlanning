@@ -694,6 +694,30 @@ src/SpaceTimeAStar.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.s
 .PHONY : src/SpaceTimeAStar.cpp.s
 
+src/UAV_CBS.o: src/UAV_CBS.cpp.o
+.PHONY : src/UAV_CBS.o
+
+# target to build an object file
+src/UAV_CBS.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o
+.PHONY : src/UAV_CBS.cpp.o
+
+src/UAV_CBS.i: src/UAV_CBS.cpp.i
+.PHONY : src/UAV_CBS.i
+
+# target to preprocess a source file
+src/UAV_CBS.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.i
+.PHONY : src/UAV_CBS.cpp.i
+
+src/UAV_CBS.s: src/UAV_CBS.cpp.s
+.PHONY : src/UAV_CBS.s
+
+# target to generate assembly for a file
+src/UAV_CBS.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/preflight_plan.dir/build.make CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.s
+.PHONY : src/UAV_CBS.cpp.s
+
 src/common.o: src/common.cpp.o
 .PHONY : src/common.o
 
@@ -845,6 +869,9 @@ help:
 	@echo "... src/SpaceTimeAStar.o"
 	@echo "... src/SpaceTimeAStar.i"
 	@echo "... src/SpaceTimeAStar.s"
+	@echo "... src/UAV_CBS.o"
+	@echo "... src/UAV_CBS.i"
+	@echo "... src/UAV_CBS.s"
 	@echo "... src/common.o"
 	@echo "... src/common.i"
 	@echo "... src/common.s"

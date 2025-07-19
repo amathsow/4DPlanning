@@ -45,6 +45,8 @@ file(REMOVE_RECURSE
   "CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o.d"
   "CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o"
   "CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o.d"
+  "CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o"
+  "CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o.d"
   "CMakeFiles/preflight_plan.dir/src/common.cpp.o"
   "CMakeFiles/preflight_plan.dir/src/common.cpp.o.d"
   "CMakeFiles/preflight_plan.dir/src/driver.cpp.o"

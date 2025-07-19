@@ -71,6 +71,11 @@
 },
 {
   "directory": "/home/amath/Documents/4DPlanning/build",
+  "command": "/usr/bin/g++ -DBOOST_ALL_NO_LIB -DBOOST_FILESYSTEM_DYN_LINK -DBOOST_PROGRAM_OPTIONS_DYN_LINK -DBOOST_SYSTEM_DYN_LINK -I/home/amath/Documents/4DPlanning/inc -I/home/amath/Documents/4DPlanning/inc/PIBT -isystem /usr/include/eigen3 -g -std=gnu++17 -o CMakeFiles/preflight_plan.dir/src/PIBT/simplegrid3d.cpp.o -c /home/amath/Documents/4DPlanning/src/PIBT/simplegrid3d.cpp",
+  "file": "/home/amath/Documents/4DPlanning/src/PIBT/simplegrid3d.cpp"
+},
+{
+  "directory": "/home/amath/Documents/4DPlanning/build",
   "command": "/usr/bin/g++ -DBOOST_ALL_NO_LIB -DBOOST_FILESYSTEM_DYN_LINK -DBOOST_PROGRAM_OPTIONS_DYN_LINK -DBOOST_SYSTEM_DYN_LINK -I/home/amath/Documents/4DPlanning/inc -I/home/amath/Documents/4DPlanning/inc/PIBT -isystem /usr/include/eigen3 -g -std=gnu++17 -o CMakeFiles/preflight_plan.dir/src/PIBT/solver.cpp.o -c /home/amath/Documents/4DPlanning/src/PIBT/solver.cpp",
   "file": "/home/amath/Documents/4DPlanning/src/PIBT/solver.cpp"
 },

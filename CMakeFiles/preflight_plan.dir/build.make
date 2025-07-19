@@ -391,10 +391,24 @@ CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/amath/Documents/4DPlanning/src/SpaceTimeAStar.cpp -o CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.s
 
+CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
+CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o: src/UAV_CBS.cpp
+CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/amath/Documents/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_24) "Building CXX object CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o -MF CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o -c /home/amath/Documents/4DPlanning/src/UAV_CBS.cpp
+
+CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/amath/Documents/4DPlanning/src/UAV_CBS.cpp > CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.i
+
+CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/amath/Documents/4DPlanning/src/UAV_CBS.cpp -o CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.s
+
 CMakeFiles/preflight_plan.dir/src/common.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/common.cpp.o: src/common.cpp
 CMakeFiles/preflight_plan.dir/src/common.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/amath/Documents/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_24) "Building CXX object CMakeFiles/preflight_plan.dir/src/common.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/amath/Documents/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_25) "Building CXX object CMakeFiles/preflight_plan.dir/src/common.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/common.cpp.o -MF CMakeFiles/preflight_plan.dir/src/common.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/common.cpp.o -c /home/amath/Documents/4DPlanning/src/common.cpp
 
 CMakeFiles/preflight_plan.dir/src/common.cpp.i: cmake_force
@@ -408,7 +422,7 @@ CMakeFiles/preflight_plan.dir/src/common.cpp.s: cmake_force
 CMakeFiles/preflight_plan.dir/src/driver.cpp.o: CMakeFiles/preflight_plan.dir/flags.make
 CMakeFiles/preflight_plan.dir/src/driver.cpp.o: src/driver.cpp
 CMakeFiles/preflight_plan.dir/src/driver.cpp.o: CMakeFiles/preflight_plan.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/amath/Documents/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_25) "Building CXX object CMakeFiles/preflight_plan.dir/src/driver.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/amath/Documents/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_26) "Building CXX object CMakeFiles/preflight_plan.dir/src/driver.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/preflight_plan.dir/src/driver.cpp.o -MF CMakeFiles/preflight_plan.dir/src/driver.cpp.o.d -o CMakeFiles/preflight_plan.dir/src/driver.cpp.o -c /home/amath/Documents/4DPlanning/src/driver.cpp
 
 CMakeFiles/preflight_plan.dir/src/driver.cpp.i: cmake_force
@@ -444,6 +458,7 @@ preflight_plan_OBJECTS = \
 "CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o" \
 "CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o" \
 "CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o" \
+"CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o" \
 "CMakeFiles/preflight_plan.dir/src/common.cpp.o" \
 "CMakeFiles/preflight_plan.dir/src/driver.cpp.o"
 
@@ -473,6 +488,7 @@ preflight_plan: CMakeFiles/preflight_plan.dir/src/ReservationTable.cpp.o
 preflight_plan: CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o
 preflight_plan: CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o
 preflight_plan: CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o
+preflight_plan: CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o
 preflight_plan: CMakeFiles/preflight_plan.dir/src/common.cpp.o
 preflight_plan: CMakeFiles/preflight_plan.dir/src/driver.cpp.o
 preflight_plan: CMakeFiles/preflight_plan.dir/build.make
@@ -480,7 +496,7 @@ preflight_plan: /usr/lib/x86_64-linux-gnu/libboost_program_options.so.1.74.0
 preflight_plan: /usr/lib/x86_64-linux-gnu/libboost_system.so.1.74.0
 preflight_plan: /usr/lib/x86_64-linux-gnu/libboost_filesystem.so.1.74.0
 preflight_plan: CMakeFiles/preflight_plan.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/amath/Documents/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_26) "Linking CXX executable preflight_plan"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/amath/Documents/4DPlanning/CMakeFiles --progress-num=$(CMAKE_PROGRESS_27) "Linking CXX executable preflight_plan"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/preflight_plan.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.

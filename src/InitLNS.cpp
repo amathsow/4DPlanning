@@ -55,7 +55,10 @@ bool InitLNS::run()
     start_time = Time::now();
     bool succ = getInitialSolution();
     runtime = ((fsec)(Time::now() - start_time)).count();
-    iteration_stats.emplace_back(neighbor.agents.size(), sum_of_costs, runtime, "PP", 0, num_of_colliding_pairs);
+    // Calculate actual success rate: if we timed out, the success rate should be 0
+    // if we succeeded, the success rate should be 1 (since InitLNS only succeeds if all collisions are resolved)
+    double actual_success_rate = succ ? 1.0 : 0.0;
+    iteration_stats.emplace_back(neighbor.agents.size(), sum_of_costs, runtime, "PP", 0, num_of_colliding_pairs, actual_success_rate);
     if (screen >= 3)
         printPath();
     if (screen >= 1)

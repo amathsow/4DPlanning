@@ -31,6 +31,7 @@ set(CMAKE_DEPENDS_DEPENDENCY_FILES
   "/home/amath/Documents/4DPlanning/src/SIPP.cpp" "CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o" "gcc" "CMakeFiles/preflight_plan.dir/src/SIPP.cpp.o.d"
   "/home/amath/Documents/4DPlanning/src/SingleAgentSolver.cpp" "CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o" "gcc" "CMakeFiles/preflight_plan.dir/src/SingleAgentSolver.cpp.o.d"
   "/home/amath/Documents/4DPlanning/src/SpaceTimeAStar.cpp" "CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o" "gcc" "CMakeFiles/preflight_plan.dir/src/SpaceTimeAStar.cpp.o.d"
+  "/home/amath/Documents/4DPlanning/src/UAV_CBS.cpp" "CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o" "gcc" "CMakeFiles/preflight_plan.dir/src/UAV_CBS.cpp.o.d"
   "/home/amath/Documents/4DPlanning/src/common.cpp" "CMakeFiles/preflight_plan.dir/src/common.cpp.o" "gcc" "CMakeFiles/preflight_plan.dir/src/common.cpp.o.d"
   "/home/amath/Documents/4DPlanning/src/driver.cpp" "CMakeFiles/preflight_plan.dir/src/driver.cpp.o" "gcc" "CMakeFiles/preflight_plan.dir/src/driver.cpp.o.d"
   )

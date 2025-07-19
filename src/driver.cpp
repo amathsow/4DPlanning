@@ -1,6 +1,7 @@
 ﻿#include <boost/program_options.hpp>
 #include <boost/tokenizer.hpp>
 #include "LNS.h"
+#include "UAV_CBS.h"
 #include "PIBT/pibt.h"
 #include <unordered_set>
 
@@ -24,7 +25,7 @@ int main(int argc, char** argv)
         ("banditAlgo", po::value<std::string>()->default_value("AlphaUCB"), "Bandit algorithm for Adaptive LNS (Random, Roulette, UCB1, AlphaUCB, EpsilonGreedy,Thompson)")
 
 		// solver
-		("solver", po::value<std::string>()->default_value("LNS"), "solver (LNS, A-BCBS, A-EECBS)")
+		("solver", po::value<std::string>()->default_value("LNS"), "solver (LNS, A-BCBS, A-EECBS, UAV-CBS, UAV-ECBS)")
 		("sipp", po::value<bool>()->default_value(true), "Use SIPP as the single-agent solver")
 		("seed", po::value<int>()->default_value(0), "Random seed")
 
@@ -59,6 +60,10 @@ int main(int argc, char** argv)
          // params for initLNS
          ("initDestroyStrategy", po::value<std::string>()->default_value("Collision"),
           "Heuristics for finding subgroups (Target, Collision, Random, Adaptive)")
+         
+         // params for UAV-ECBS
+         ("suboptimalityBound", po::value<double>()->default_value(1.0), "ECBS suboptimality bound (w)")
+         ("focalSearch", po::value<bool>()->default_value(false), "Enable focal search in ECBS")
 		;
 
 	po::variables_map vm;
@@ -122,6 +127,43 @@ int main(int argc, char** argv)
 	        lns.writeResultToFile(vm["output"].as<std::string>());
 	    if (vm.count("stats"))
 	        lns.writeIterStatsToFile(vm["stats"].as<std::string>());
+	}
+	else if (vm["solver"].as<std::string>() == "UAV-CBS" || vm["solver"].as<std::string>() == "UAV-ECBS")
+	{
+	    // Create UAV agents from instance
+	    vector<UAVAgent> uav_agents;
+	    for (int i = 0; i < instance.getDefaultNumberOfAgents(); i++) {
+	        double radius = instance.getAgentRadius(i);
+	        double speed = instance.getAgentSpeed(i);
+	        double start_time = instance.getAgentStartTime(i);
+	        int start_loc = instance.getStarts()[i];
+	        int goal_loc = instance.getGoals()[i];
+	        bool round_trip = vm["roundTrip"].as<bool>();
+	        double wait_time = vm["deliveryWaitTime"].as<double>();
+	        
+	        uav_agents.emplace_back(i, radius, speed, start_time, start_loc, goal_loc, 
+	                               instance, round_trip, wait_time);
+	    }
+	    
+	    // Configure CBS or ECBS mode
+	    bool use_ecbs = (vm["solver"].as<std::string>() == "UAV-ECBS");
+	    double w = vm["suboptimalityBound"].as<double>();
+	    bool focal_search = vm["focalSearch"].as<bool>();
+	    
+	    UAV_CBS uav_cbs(instance, uav_agents, time_limit, screen, use_ecbs, w, focal_search);
+	    bool succ = uav_cbs.solve();
+	    
+	    std::string solver_name = use_ecbs ? "UAV-ECBS" : "UAV-CBS";
+	    
+	    if (succ) {
+	        cout << solver_name << " found solution!" << endl;
+	        uav_cbs.printSolution();
+	        if (vm.count("output")) {
+	            uav_cbs.writeSolutionToFile(vm["output"].as<std::string>() + "-" + solver_name + ".csv");
+	        }
+	    } else {
+	        cout << solver_name << " failed to find solution" << endl;
+	    }
 	}
 	else
 	{
