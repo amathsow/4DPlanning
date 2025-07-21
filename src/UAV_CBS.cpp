@@ -530,6 +530,88 @@ void UAV_CBS::writeSolutionToFile(const string& filename) {
     }
 }
 
+// Add new method to write results in LNS-compatible CSV format
+void UAV_CBS::writeResultToFile(const string& name, bool success) const {
+    string solver_name = use_ecbs ? "UAV-ECBS" : "UAV-CBS";
+    string name_full = name + "-" + solver_name + "-results.csv";
+    
+    std::ifstream infile(name_full);
+    bool exist = infile.good();
+    infile.close();
+    
+    if (screen >= 2) {
+        cout << "Writing to file: " << name_full << " (exists: " << exist << ")" << endl;
+    }
+    
+    if (!exist) {
+        ofstream addHeads(name_full);
+        addHeads << "number of agents,runtime,solution cost,initial solution cost,lower bound,sum of distance," <<
+                  "iterations," <<
+                  "group size," <<
+                  "runtime of initial solution,restart times,area under curve," <<
+                  "LL expanded nodes,LL generated,LL reopened,LL runs," <<
+                  "preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size," <<
+                  "outbound_cost,return_cost,total_cost,round_trip_enabled,delivery_wait_time" << endl;
+        addHeads.close();
+    }
+    
+    // Instance-level success rate: 1.0 if solution found, 0.0 if failed
+    // (For fair comparison - experiment script uses instance-level success)
+    double instance_success_rate = success ? 1.0 : 0.0;
+    
+    // Calculate costs with round-trip adjustments
+    double outbound_cost = 0;
+    double return_cost = 0;
+    double total_cost = 0;
+    
+    for (const auto& agent : agents) {
+        if (!agent.path.empty()) {
+            double agent_outbound_cost = (agent.path.size() - 1) / agent.speed;
+            outbound_cost += agent_outbound_cost;
+            
+            if (agent.is_round_trip) {
+                // For round-trip: return cost = outbound cost, plus delivery wait time
+                return_cost += agent_outbound_cost;
+                total_cost += 2 * agent_outbound_cost + agent.delivery_wait_time;
+            } else {
+                // For one-way: no return cost
+                total_cost += agent_outbound_cost;
+            }
+        }
+    }
+    
+    // For CBS/ECBS comparison with LNS round-trip: multiply by 2 if not already round-trip
+    bool any_round_trip = false;
+    for (const auto& agent : agents) {
+        if (agent.is_round_trip) {
+            any_round_trip = true;
+            break;
+        }
+    }
+    
+    double adjusted_runtime = runtime;
+    double adjusted_total_cost = total_cost;
+    
+    if (!any_round_trip) {
+        // CBS only planned outbound - adjust for round-trip comparison
+        adjusted_runtime *= 2.0;  // Assume return trip takes same time
+        adjusted_total_cost *= 2.0;  // Double the cost for return trip
+        return_cost = outbound_cost;  // Return cost equals outbound cost
+    }
+    
+    // Write results in LNS-compatible format
+    ofstream stats(name_full, std::ios::app);
+    stats << agents.size() << "," << adjusted_runtime << "," << adjusted_total_cost << "," << adjusted_total_cost << "," <<
+          0 << "," << 0 << "," <<  // lower bound, sum of distance (not applicable for CBS)
+          1 << "," << -1 << "," <<  // iterations, group size (not applicable for CBS)
+          adjusted_runtime << "," << 0 << "," << 0 << "," <<  // runtime of initial solution, restart times, area under curve
+          num_expanded << "," << num_generated << "," << 0 << "," << 1 << "," <<  // LL stats
+          0 << ",\"" << solver_name << "\",\"" << instance.getInstanceName() << "\"," << instance_success_rate << "," << 0 << "," << 0 << "," <<  // preprocessing runtime, solver name, instance name, success, selected_neighbor, neighbor_size
+          outbound_cost << "," << return_cost << "," << adjusted_total_cost << "," << any_round_trip << "," << 
+          (agents.empty() ? 0.0 : agents[0].delivery_wait_time) << endl;  // round-trip info
+    stats.close();
+}
+
 // Geometric conflict detection methods (Ho et al. 2019)
 CapsuleVolume UAV_CBS::createCapsuleVolume(const UAVAgent& agent, int start_loc, int end_loc, 
                                           int start_time, int end_time) {

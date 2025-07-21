@@ -26,6 +26,12 @@ public:
             double f2 = n2->g_val + n2->h_val;
             if (std::abs(f1 - f2) < 1e-9) // Compare doubles with tolerance
             {
+                // First tie-breaker: prefer fewer conflicts
+                if (n1->num_of_conflicts != n2->num_of_conflicts) {
+                    return n1->num_of_conflicts >= n2->num_of_conflicts; // Prefer fewer conflicts
+                }
+                
+                // Second tie-breaker: prefer smaller h-values (closer to goal)
                 if (std::abs(n1->h_val - n2->h_val) < 1e-9)
                 {
                     return rand() % 2 == 0;   // break ties randomly

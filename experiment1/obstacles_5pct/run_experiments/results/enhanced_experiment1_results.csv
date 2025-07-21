@@ -1,0 +1,9 @@
+Obstacle_Density,Agent_Count,Scenario,Algorithm,Success,Runtime,Cost,Nodes_Expanded,Solution_Quality,Instance_Success_Rate,Timestamp
+5pct,10,0,LNS_WithPruning,false,0,0,0,file_missing,0.0,Mon Jul 21 11:43:39 AM CEST 2025
+5pct,10,0,UAV_CBS,false,0,0,0,file_missing,0.0,Mon Jul 21 11:43:39 AM CEST 2025
+5pct,10,0,UAV_ECBS,false,0,0,0,file_missing,0.0,Mon Jul 21 11:43:39 AM CEST 2025
+5pct,10,0,PP_WithPruning,false,0,0,0,file_missing,0.0,Mon Jul 21 11:43:39 AM CEST 2025
+5pct,10,1,LNS_WithPruning,false,0,0,0,file_missing,0.0,Mon Jul 21 11:43:39 AM CEST 2025
+5pct,10,1,UAV_CBS,false,0,0,0,file_missing,0.0,Mon Jul 21 11:43:39 AM CEST 2025
+5pct,10,1,UAV_ECBS,false,0,0,0,file_missing,0.0,Mon Jul 21 11:43:39 AM CEST 2025
+5pct,10,1,PP_WithPruning,false,0,0,0,file_missing,0.0,Mon Jul 21 11:43:39 AM CEST 2025

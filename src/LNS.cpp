@@ -489,10 +489,11 @@ bool LNS::runPP()
             }
         }
         
-        // Configure SIPP pruning mode
+        // Configure SIPP pruning mode and collision handling
         SIPP* sipp_solver = dynamic_cast<SIPP*>(agents[id].path_planner);
         if (sipp_solver) {
             sipp_solver->setPruningMode(enable_pruning);
+            sipp_solver->soft_collision = false; // Use hard collision avoidance for PP mode
             if (screen >= 3) {
                 cout << "  Set pruning mode for agent " << id << ": " 
                      << (enable_pruning ? "enabled" : "disabled") << endl;

@@ -98,6 +98,9 @@ public:
     bool enable_round_trip = false;
     double delivery_wait_time = 300.0; // Wait time at delivery location in timesteps
     
+    // Collision handling mode
+    bool soft_collision = true; // If true, count collisions; if false, avoid them completely
+    
     // Direction-based pruning configuration
     bool enable_pruning = true; // Enable direction-based neighbor pruning
     

@@ -126,7 +126,7 @@ private:
     int screen;
     
     // Algorithm parameters
-    double min_separation_distance = 5.0;  // Minimum separation in meters
+    double min_separation_distance = 1.0;  // NOT USED - kept for compatibility (uses agent radii only for LNS consistency)
     bool use_batching = true;              // Batch vs incremental processing
     bool use_spatio_temporal_pruning = true;
     
@@ -238,6 +238,7 @@ public:
     // Utilities
     void printSolution();
     void writeSolutionToFile(const std::string& filename);
+    void writeResultToFile(const std::string& name, bool success = true) const;  // LNS-compatible CSV format
     double getSolutionCost();
     bool validateSolution();
     

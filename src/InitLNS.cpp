@@ -274,10 +274,11 @@ bool InitLNS::runPP()
             }
         }
         
-        // Configure SIPP pruning mode
+        // Configure SIPP pruning mode and collision handling
         SIPP* sipp_solver = dynamic_cast<SIPP*>(agents[id].path_planner);
         if (sipp_solver) {
             sipp_solver->setPruningMode(enable_pruning);
+            sipp_solver->soft_collision = true; // Use soft collision counting for InitLNS
         }
         
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
@@ -412,10 +413,11 @@ bool InitLNS::getInitialSolution()
             }
         }
         
-        // Configure SIPP pruning mode
+        // Configure SIPP pruning mode and collision handling
         SIPP* sipp_solver = dynamic_cast<SIPP*>(agents[id].path_planner);
         if (sipp_solver) {
             sipp_solver->setPruningMode(enable_pruning);
+            sipp_solver->soft_collision = true; // Use soft collision counting for InitLNS
         }
         
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
@@ -902,7 +904,7 @@ bool InitLNS::hasCollision(const Agent& agent1, const Agent& agent2) const
     
     double radius1 = agent1.path_planner->radius;
     double radius2 = agent2.path_planner->radius;
-    double safety_distance = radius1 + radius2;
+    double safety_distance = radius1 + radius2 + 1.0; // Add 1-meter safety gap
     
     int max_time = max(path1.size(), path2.size());
     

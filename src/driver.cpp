@@ -39,7 +39,7 @@ int main(int argc, char** argv)
         // params for LNS
         ("initLNS", po::value<bool>()->default_value(true),
              "use LNS to find initial solutions if the initial solver fails")
-        ("neighborSize", po::value<int>()->default_value(8), "Size of the neighborhood")
+        ("neighborSize", po::value<int>()->default_value(10), "Size of the neighborhood")
         ("neighborCandidateSizes", po::value<int>()->default_value(1), "Number of possible neighborhood sizes (bandit adaptation)")
         ("maxIterations", po::value<int>()->default_value(0), "maximum number of iterations")
         ("alphaUCB", po::value<double>()->default_value(10000), "parameter alpha of UCB")
@@ -155,15 +155,19 @@ int main(int argc, char** argv)
 	    
 	    std::string solver_name = use_ecbs ? "UAV-ECBS" : "UAV-CBS";
 	    
-	    if (succ) {
-	        cout << solver_name << " found solution!" << endl;
-	        uav_cbs.printSolution();
-	        if (vm.count("output")) {
-	            uav_cbs.writeSolutionToFile(vm["output"].as<std::string>() + "-" + solver_name + ".csv");
-	        }
-	    } else {
-	        cout << solver_name << " failed to find solution" << endl;
-	    }
+	        if (succ) {
+        cout << solver_name << " found solution!" << endl;
+        uav_cbs.printSolution();
+        if (vm.count("output")) {
+            uav_cbs.writeSolutionToFile(vm["output"].as<std::string>() + "-" + solver_name + ".csv");
+            uav_cbs.writeResultToFile(vm["output"].as<std::string>(), true);  // Success
+        }
+    } else {
+        cout << solver_name << " failed to find solution" << endl;
+        if (vm.count("output")) {
+            uav_cbs.writeResultToFile(vm["output"].as<std::string>(), false);  // Failure
+        }
+    }
 	}
 	else
 	{
