@@ -50,8 +50,11 @@ public:
     // Make this static so it's shared across all instances
     static double global_safety_distance;
     
-    // Counter for geometric collisions
-    mutable int num_geometric_collisions = 0;
+    // Agent position cache for efficient collision checking
+    mutable unordered_map<size_t, std::vector<size_t>> agent_position_cache;
+    
+    void buildAgentPositionCache() const;
+    void clearAgentPositionCache() const { agent_position_cache.clear(); }
 
     // Helper function to get an agent's move at a specific timestep
     // Moved here as it's used by geometric collision checks

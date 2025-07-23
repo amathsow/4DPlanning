@@ -141,12 +141,12 @@ for map_name in "${MAPS[@]}"; do
     fi
     
     for config_name in "${!CONFIGS[@]}"; do
-        ((completed_runs++))
-        
-        # Progress indicator
-        progress=$((completed_runs * 100 / total_runs))
+            ((completed_runs++))
+            
+            # Progress indicator
+            progress=$((completed_runs * 100 / total_runs))
         echo -n "  Config ${config_name} [${completed_runs}/${total_runs}, ${progress}%]... "
-        
+            
         # Parse configuration parameters
         config_params="${CONFIGS[$config_name]}"
         init_lns=$(echo "$config_params" | grep -o 'initLNS=[^ ]*' | cut -d'=' -f2)
@@ -154,7 +154,7 @@ for map_name in "${MAPS[@]}"; do
         
         # Set up output prefix
         output_prefix="${OUTPUT_DIR}/temp_${map_name}_${config_name}"
-        
+            
         # Build command based on configuration
         cmd="./preflight_plan"
         cmd+=" -m \"$map_file\""
@@ -172,29 +172,29 @@ for map_name in "${MAPS[@]}"; do
         # Add enablePruning only if it's true (assuming false is default)
         if [[ "$enable_pruning" == "true" ]]; then
             cmd+=" --enablePruning=true"
-        fi
-        
-        # Run the planner
-        start_time=$(date +%s.%N)
+            fi
+            
+            # Run the planner
+            start_time=$(date +%s.%N)
         output=$(eval "$cmd" 2>&1)
-        end_time=$(date +%s.%N)
+            end_time=$(date +%s.%N)
         
         # Calculate actual runtime
         actual_runtime=$(echo "$end_time - $start_time" | bc)
-        
-        # Extract metrics from CSV file
+            
+            # Extract metrics from CSV file
         metrics=$(extract_metrics_from_csv "$output_prefix" "$AGENT_COUNT" "$init_lns")
-        timestamp=$(date)
-        
-        # Save results
+            timestamp=$(date)
+            
+            # Save results
         echo "${map_name},${MAP_SIZES[$map_name]},${config_name},${init_lns},${enable_pruning},${metrics},${timestamp}" >> "${RESULTS_FILE}"
+            
+            # Clean up temporary files
+            rm -f "${output_prefix}"* 2>/dev/null
+            
+            echo "DONE"
+        done
         
-        # Clean up temporary files
-        rm -f "${output_prefix}"* 2>/dev/null
-        
-        echo "DONE"
-    done
-    
     echo "  Completed all configurations for ${map_name}"
     echo ""
 done
@@ -213,34 +213,34 @@ for config_name in "${!CONFIGS[@]}"; do
     success_rates=$(grep ",${config_name}," "${RESULTS_FILE}" | cut -d',' -f6 | grep -v "Success_Rate")
     runtimes=$(grep ",${config_name}," "${RESULTS_FILE}" | cut -d',' -f9 | grep -v "Runtime")
     preprocessing_times=$(grep ",${config_name}," "${RESULTS_FILE}" | cut -d',' -f12 | grep -v "Preprocessing_Time")
-    
-    if [[ -n "$success_rates" ]]; then
-        # Calculate statistics using awk
-        stats=$(echo "$success_rates" | awk '
-        {
-            sum += $1
-            sumsq += $1*$1
-            if (NR == 1) {min = max = $1}
-            if ($1 < min) min = $1
-            if ($1 > max) max = $1
-            if ($1 > 0) successful++
-        }
-        END {
-            if (NR > 0) {
-                mean = sum/NR
-                if (NR > 1) {
-                    variance = (sumsq - sum*sum/NR)/(NR-1)
-                    std = sqrt(variance)
-                } else {
-                    std = 0
-                }
-                printf "%.2f,%.2f,%.2f,%.2f,%d", mean, std, min, max, successful
-            } else {
-                print "0,0,0,0,0"
-            }
-        }')
         
-        runtime_stats=$(echo "$runtimes" | awk '
+        if [[ -n "$success_rates" ]]; then
+            # Calculate statistics using awk
+            stats=$(echo "$success_rates" | awk '
+            {
+                sum += $1
+                sumsq += $1*$1
+                if (NR == 1) {min = max = $1}
+                if ($1 < min) min = $1
+                if ($1 > max) max = $1
+            if ($1 > 0) successful++
+            }
+            END {
+                if (NR > 0) {
+                    mean = sum/NR
+                    if (NR > 1) {
+                        variance = (sumsq - sum*sum/NR)/(NR-1)
+                        std = sqrt(variance)
+                    } else {
+                        std = 0
+                    }
+                printf "%.2f,%.2f,%.2f,%.2f,%d", mean, std, min, max, successful
+                } else {
+                print "0,0,0,0,0"
+                }
+            }')
+            
+            runtime_stats=$(echo "$runtimes" | awk '
         {
             sum += $1
             sumsq += $1*$1
@@ -261,28 +261,28 @@ for config_name in "${!CONFIGS[@]}"; do
         }')
         
         preprocessing_stats=$(echo "$preprocessing_times" | awk '
-        {
-            sum += $1
-            sumsq += $1*$1
-        }
-        END {
-            if (NR > 0) {
-                mean = sum/NR
-                if (NR > 1) {
-                    variance = (sumsq - sum*sum/NR)/(NR-1)
-                    std = sqrt(variance)
-                } else {
-                    std = 0
-                }
-                printf "%.2f,%.2f", mean, std
-            } else {
-                print "0,0"
+            {
+                sum += $1
+                sumsq += $1*$1
             }
-        }')
-        
-        sample_size=$(echo "$success_rates" | wc -l)
+            END {
+                if (NR > 0) {
+                    mean = sum/NR
+                    if (NR > 1) {
+                        variance = (sumsq - sum*sum/NR)/(NR-1)
+                        std = sqrt(variance)
+                    } else {
+                        std = 0
+                    }
+                    printf "%.2f,%.2f", mean, std
+                } else {
+                    print "0,0"
+                }
+            }')
+            
+            sample_size=$(echo "$success_rates" | wc -l)
         echo "${config_name},${init_lns},${enable_pruning},${stats},${runtime_stats},${preprocessing_stats},${sample_size}" >> "${SUMMARY_FILE}"
-    fi
+        fi
 done
 
 echo "=== Warframe Experiments Complete ==="

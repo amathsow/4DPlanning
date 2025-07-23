@@ -64,8 +64,39 @@ std::pair<bool, std::pair<double, double>> ConstraintTable::calculateTimeToColli
     if (it1 != agent_info.end()) r1 = it1->second.radius;
     if (it2 != agent_info.end()) r2 = it2->second.radius;
     
-    // Required separation (center-to-center distance must be > sum of radii + safety distance)
-    double min_dist = r1 + r2 + global_safety_distance;
+    // Calculate velocity directions to determine conflict type
+    double v1_mag = std::sqrt(std::get<0>(v1)*std::get<0>(v1) + std::get<1>(v1)*std::get<1>(v1) + std::get<2>(v1)*std::get<2>(v1));
+    double v2_mag = std::sqrt(std::get<0>(v2)*std::get<0>(v2) + std::get<1>(v2)*std::get<1>(v2) + std::get<2>(v2)*std::get<2>(v2));
+    
+    // Determine conflict type based on velocity directions
+    ConflictType conflict_type = NONE;
+    if (v1_mag > 1e-9 && v2_mag > 1e-9) { // Both agents moving
+        // Normalize velocity vectors
+        auto v1_norm = std::make_tuple(std::get<0>(v1)/v1_mag, std::get<1>(v1)/v1_mag, std::get<2>(v1)/v1_mag);
+        auto v2_norm = std::make_tuple(std::get<0>(v2)/v2_mag, std::get<1>(v2)/v2_mag, std::get<2>(v2)/v2_mag);
+        
+        // Calculate dot product of normalized velocity vectors
+        double dot_product = std::get<0>(v1_norm)*std::get<0>(v2_norm) + 
+                            std::get<1>(v1_norm)*std::get<1>(v2_norm) + 
+                            std::get<2>(v1_norm)*std::get<2>(v2_norm);
+        
+        if (dot_product > 0.7) {        // cos(45°) ≈ 0.7 - similar directions
+            conflict_type = PURSUIT;
+        } else if (dot_product < -0.7) { // cos(135°) ≈ -0.7 - opposite directions  
+            conflict_type = HEAD_ON;
+        } else {                        // perpendicular directions
+            conflict_type = INTERSECTION;
+        }
+    }
+    
+    // Get conflict-type-aware required separation
+    double min_dist;
+    if (conflict_type != NONE) {
+        min_dist = getRequiredSeparation(agent1_id, agent2_id, conflict_type);
+    } else {
+        // Fallback to basic separation for stationary agents
+        min_dist = r1 + r2 + global_safety_distance;
+    }
     
     // Relative position and velocity
     double x0 = std::get<0>(p1_start) - std::get<0>(p2_start);
@@ -197,8 +228,8 @@ double ConstraintTable::getRequiredSeparation(size_t agent1_id, size_t agent2_id
     const auto& info1 = agent_info.at(agent1_id);
     const auto& info2 = agent_info.at(agent2_id);
     
-    // Base separation is sum of radii plus safety distances
-    double base_separation = info1.radius + info2.radius + info1.safety_distance + info2.safety_distance;
+    // Base separation is sum of radii plus one global safety distance
+    double base_separation = info1.radius + info2.radius + global_safety_distance;
     
     // Adjust based on conflict type
     switch (conflict_type) {
@@ -567,7 +598,7 @@ void ConstraintTable::copy(const ConstraintTable& other)
     num_depth = other.num_depth;
     agent_info = other.agent_info;
     global_safety_distance = other.global_safety_distance;
-    num_geometric_collisions = other.num_geometric_collisions;
+    agent_position_cache = other.agent_position_cache;
     nfz_constraints = other.nfz_constraints;
 }
 
@@ -716,9 +747,10 @@ bool ConstraintTable::hasGeometricCollisionDuringMove(
         double s2 = agent2_info_it->second.speed;
         
         // --- Pruning Pre-calculations --- 
-        double min_sep = r1 + r2 + global_safety_distance; // Use sum of radii + safety distance
+        // Use maximum possible separation for pruning (worst-case scenario)
+        double max_possible_sep = r1 + r2 + global_safety_distance * 2.0; // Conservative estimate
         double max_approach_step = (s1 + s2) * 1.0; // Max distance covered towards each other in 1 timestep
-        double cutoff_dist_sq = pow(min_sep + max_approach_step, 2);
+        double cutoff_dist_sq = pow(max_possible_sep + max_approach_step, 2);
         // --- End Pruning Pre-calculations ---
         
         int start_timestep_floor = static_cast<int>(std::floor(move_start_time));
@@ -817,9 +849,10 @@ bool ConstraintTable::hasGeometricCollisionDuringWait(
         double s2 = agent2_info_it->second.speed;
         
         // --- Pruning Pre-calculations --- 
-        double min_sep = r1 + r2 + global_safety_distance; // Use sum of radii + safety distance
+        // Use maximum possible separation for pruning (worst-case scenario)
+        double max_possible_sep = r1 + r2 + global_safety_distance * 2.0; // Conservative estimate
         double max_approach_step = (0.0 + s2) * 1.0; // Agent 1 is stationary
-        double cutoff_dist_sq = pow(min_sep + max_approach_step, 2);
+        double cutoff_dist_sq = pow(max_possible_sep + max_approach_step, 2);
         // --- End Pruning Pre-calculations ---
         
         
@@ -882,40 +915,92 @@ std::pair<size_t, size_t> ConstraintTable::get_agent_move(size_t agent_id, int t
         return {std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max()};
     }
 
-    const auto& path_table = *this->path_table_for_CT;
-
-    // Check if agent_id is valid index for the path table's structure
-    if (agent_id >= path_table.table.size()) {
+    // Build agent position cache if not already built
+    if (agent_position_cache.empty()) {
+        buildAgentPositionCache();
+    }
+    
+    // Check if agent exists in cache
+    if (agent_position_cache.find(agent_id) == agent_position_cache.end()) {
+        // Agent not found, try to get from agent_info
+        auto agent_it = this->agent_info.find(agent_id);
+        if (agent_it != this->agent_info.end()) {
+            if (timestep < 0) {
+                return {agent_it->second.start_location, agent_it->second.start_location};
+            } else {
+                // Agent might have finished its path, use goal location
+                return {agent_it->second.goal_location, agent_it->second.goal_location};
+            }
+        }
         return {std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max()};
     }
-
-    const auto& path = path_table.table[agent_id]; // Get the path for the agent
-
-    // If path is empty, agent doesn't move
-    if (path.empty()) {
-         auto agent_it = this->agent_info.find(agent_id);
-         if (agent_it != this->agent_info.end()) {
-             size_t loc = (timestep <= 0) ? agent_it->second.start_location : agent_it->second.goal_location;
-             return {loc, loc}; // Agent stays put at start/goal
-         }
+    
+    const auto& agent_path = agent_position_cache.at(agent_id);
+    
+    // Handle edge cases
+    if (agent_path.empty()) {
+        auto agent_it = this->agent_info.find(agent_id);
+        if (agent_it != this->agent_info.end()) {
+            size_t loc = (timestep <= 0) ? agent_it->second.start_location : agent_it->second.goal_location;
+            return {loc, loc};
+        }
         return {std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max()};
     }
-
-    // Determine 'from' and 'to' locations based on timestep
+    
+    // Get from and to positions
     size_t from_loc, to_loc;
-    int path_size = static_cast<int>(path.size());
-
+    int path_size = static_cast<int>(agent_path.size());
+    
     if (timestep < 0) {
-        from_loc = path[0];
-        to_loc = path[0];
+        from_loc = agent_path[0];
+        to_loc = agent_path[0];
     } else if (timestep >= path_size - 1) {
-        from_loc = path.back();
-        to_loc = path.back();
+        from_loc = agent_path.back();
+        to_loc = agent_path.back();
     } else {
-        from_loc = path[timestep];
-        to_loc = path[timestep + 1];
+        from_loc = agent_path[timestep];
+        to_loc = agent_path[timestep + 1];
     }
-
+    
     return {from_loc, to_loc};
+}
+
+// Build efficient cache of agent positions over time
+void ConstraintTable::buildAgentPositionCache() const {
+    if (this->path_table_for_CT == nullptr) return;
+    
+    const auto& path_table = *this->path_table_for_CT;
+    agent_position_cache.clear();
+    
+    // Find the maximum timestep to limit our search
+    int max_timestep = 0;
+    for (size_t location = 0; location < path_table.table.size(); ++location) {
+        max_timestep = std::max(max_timestep, static_cast<int>(path_table.table[location].size()));
+    }
+    
+    // For each agent mentioned in agent_info, build their path
+    for (const auto& agent_pair : this->agent_info) {
+        size_t agent_id = agent_pair.first;
+        std::vector<size_t> agent_path;
+        
+        // Search through time to find this agent's positions
+        for (int t = 0; t < max_timestep; ++t) {
+            bool found = false;
+            for (size_t location = 0; location < path_table.table.size(); ++location) {
+                if (t < static_cast<int>(path_table.table[location].size()) && 
+                    path_table.table[location][t] == static_cast<int>(agent_id)) {
+                    agent_path.push_back(location);
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                // Agent not found at this timestep, probably finished
+                break;
+            }
+        }
+        
+        agent_position_cache[agent_id] = agent_path;
+    }
 }
 

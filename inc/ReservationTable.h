@@ -30,6 +30,8 @@ public:
 
 private:
     int goal_location;
+    size_t current_agent_id = SIZE_MAX; // Agent ID for geometric collision checking
+    
 	// Safe Interval Table (SIT)
 	typedef vector< list<Interval> > SIT;
     SIT sit; // location -> [t_min, t_max), num_of_collisions
@@ -48,4 +50,12 @@ private:
 	void updateSIT_vertex_only(int location);
 
     std::pair<size_t, size_t> get_agent_move(size_t agent_id, int timestep) const;
+    
+    // NEW: Geometric collision detection methods
+    void insertGeometricCollisionConstraints(int location);
+    void insertGeometricCollisionConstraintsForMovement(int from_location, int to_location, 
+                                                       double move_start_time, double move_end_time);
+    
+    // Helper method for distance calculation
+    double calculateDistance3D(int loc1, int loc2) const;
 };

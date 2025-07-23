@@ -525,6 +525,11 @@ bool LNS::runPP()
         remaining_agents--;
         successfully_planned_count++;
         path_table.insertPath(agents[id].id, agents[id].path);
+        
+        // CRITICAL: Invalidate agent position cache after updating PathTable
+        // This ensures that collision detection sees the newly added agent
+        constraint_table.clearAgentPositionCache();
+        
         ++p;
         
         if (screen >= 2) {

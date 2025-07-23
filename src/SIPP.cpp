@@ -176,8 +176,9 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
     // Regular single-trip planning
     reset();
     
-    // Create reservation table 
-    ReservationTable reservation_table(constraint_table, goal_location,
+    // Create reservation table for hard constraints only (obstacles, NFZ)
+    // Pass agent_id so ReservationTable can access PathTable for geometric collision detection
+    ReservationTable reservation_table(this->agent_id, constraint_table, goal_location,
                                      start_time, speed, radius);
     Path path;
     // Find the first interval where the start location vertex is free from hard constraints
@@ -284,7 +285,7 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
             for (const auto& arrival_interval : arrival_intervals) {
                 // Determine actual arrival time
                 double arrival_time = std::max(earliest_arrival_time, static_cast<double>(get<0>(arrival_interval)));
-                int arrival_timestep_int = static_cast<int>(arrival_time + 0.5); // Rounded integer time for checks
+                int arrival_timestep_int = static_cast<int>(arrival_time + 1); // Rounded integer time for checks
                 
                 // Check NFZ constraints first (these are hard constraints)
                 // Convert to absolute timestep for NFZ constraint checking
@@ -306,6 +307,7 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
                     has_geometric_collision = constraint_table.hasGeometricCollisionDuringMove(
                         this->agent_id, curr->location, next_location, 
                         move_start_time, move_end_time);
+                        
                 } else {
                     // Waiting - check geometric collision during wait
                     double wait_start_time = static_cast<double>(curr->timestep);
@@ -443,8 +445,8 @@ pair<Path, int> SIPP::findSuboptimalPath(const HLNode& node, const ConstraintTab
     constraint_table.insert2CAT(agent, paths);
 	runtime_build_CAT = (double)(clock() - t) / CLOCKS_PER_SEC;
 
-	// build reservation table (no longer needs agent_id directly)
-	ReservationTable reservation_table(constraint_table, goal_location, start_time, speed, radius);
+	// build reservation table with agent ID for geometric collision checking
+	ReservationTable reservation_table(agent, constraint_table, goal_location, start_time, speed, radius);
     cout << "findSuboptimalPath - start_time: " << start_time << " speed: " << speed << " radius: " << radius << endl;
 
     Path path;
@@ -755,33 +757,101 @@ bool SIPP::dominanceCheck(SIPPNode* new_node)
     auto ptr = allNodes_table.find(new_node);
     if (ptr == allNodes_table.end())
         return true;
+    
     for (auto & old_node : ptr->second)
     {
-        // In conflict-avoidance: only check time since conflicts should be 0
-        if (old_node->timestep <= new_node->timestep)
-        { // the new node is dominated by the old node
-            return false;
+        // UAV-aware dominance check that handles both hard and soft collision modes
+        
+        if (soft_collision) {
+            // SOFT COLLISION MODE (InitLNS): Minimize conflicts, allow some conflicts
+            
+            // Primary criterion: Conflict count (fewer conflicts = better)
+            if (old_node->num_of_conflicts < new_node->num_of_conflicts) {
+                // Old node has fewer conflicts -> new node is dominated
+                return false;
+            }
+            else if (old_node->num_of_conflicts > new_node->num_of_conflicts) {
+                // New node has fewer conflicts -> old node is dominated
+                if (old_node->in_openlist)
+                    eraseNodeFromLists(old_node);
+                else
+                    num_reopened++;
+                useless_nodes.push_back(old_node);
+                ptr->second.remove(old_node);
+                num_generated--;
+                return true;
+            }
+            
+            // If conflict counts are equal, compare arrival times with speed normalization
+            if (old_node->num_of_conflicts == new_node->num_of_conflicts) {
+                double old_efficiency = old_node->speed / (old_node->timestep + 1e-6);
+                double new_efficiency = new_node->speed / (new_node->timestep + 1e-6);
+                
+                if (old_node->timestep <= new_node->timestep && old_efficiency >= new_efficiency) {
+                    return false; // Old node dominates
+                }
+                else if (new_node->timestep <= old_node->timestep && new_efficiency >= old_efficiency) {
+                    // New node dominates old node
+                    if (old_node->in_openlist)
+                        eraseNodeFromLists(old_node);
+                    else
+                        num_reopened++;
+                    useless_nodes.push_back(old_node);
+                    ptr->second.remove(old_node);
+                    num_generated--;
+                    return true;
+                }
+            }
         }
-        else if (old_node->timestep >= new_node->timestep) // the old node is dominated by the new node
-        { // delete the old node
-            if (old_node->in_openlist)
-                eraseNodeFromLists(old_node);
-            else
-                num_reopened++;
-            useless_nodes.push_back(old_node);
-            ptr->second.remove(old_node);
-            num_generated--;
-            return true;
+        else {
+            // HARD COLLISION MODE (PP): Avoid conflicts entirely, prefer collision-free paths
+            
+            // Critical: In hard collision mode, collision-free paths always dominate paths with conflicts
+            if (old_node->num_of_conflicts == 0 && new_node->num_of_conflicts > 0) {
+                // Old node is collision-free, new node has conflicts -> new node is dominated
+                return false;
+            }
+            else if (old_node->num_of_conflicts > 0 && new_node->num_of_conflicts == 0) {
+                // New node is collision-free, old node has conflicts -> old node is dominated
+                if (old_node->in_openlist)
+                    eraseNodeFromLists(old_node);
+                else
+                    num_reopened++;
+                useless_nodes.push_back(old_node);
+                ptr->second.remove(old_node);
+                num_generated--;
+                return true;
+            }
+            
+            // If both nodes have same conflict status (both 0 or both >0), compare by time/efficiency
+            if (old_node->num_of_conflicts == new_node->num_of_conflicts) {
+                double old_efficiency = old_node->speed / (old_node->timestep + 1e-6);
+                double new_efficiency = new_node->speed / (new_node->timestep + 1e-6);
+                
+                if (old_node->timestep <= new_node->timestep && old_efficiency >= new_efficiency) {
+                    return false; // Old node dominates
+                }
+                else if (new_node->timestep <= old_node->timestep && new_efficiency >= old_efficiency) {
+                    // New node dominates old node
+                    if (old_node->in_openlist)
+                        eraseNodeFromLists(old_node);
+                    else
+                        num_reopened++;
+                    useless_nodes.push_back(old_node);
+                    ptr->second.remove(old_node);
+                    num_generated--;
+                    return true;
+                }
+            }
         }
-        else if(old_node->timestep < new_node->high_expansion and new_node->timestep < old_node->high_expansion)
-        { // intervals overlap --> we need to split the node to make them disjoint
-            if (old_node->timestep <= new_node->timestep)
-            {
-                // In pure conflict avoidance, we still need interval splitting for correctness
+        
+        // Handle interval overlaps for SIPP correctness
+        if (old_node->timestep < new_node->high_expansion && new_node->timestep < old_node->high_expansion) {
+            // Intervals overlap -> split them to make disjoint
+            if (old_node->timestep <= new_node->timestep) {
                 old_node->high_expansion = new_node->timestep;
             }
-            else // i.e., old_node->timestep > new_node->timestep
-            {
+            else {
                 new_node->high_expansion = old_node->timestep;
             }
         }
@@ -834,8 +904,9 @@ Path SIPP::planSingleLeg(int start_loc, int goal_loc, double start_time_leg,
     
     reset();
     
-    // Create reservation table 
-    ReservationTable reservation_table(constraint_table, goal_location,
+    // Create reservation table for hard constraints only (obstacles, NFZ)
+    // Pass agent_id so ReservationTable can access PathTable for geometric collision detection
+    ReservationTable reservation_table(this->agent_id, constraint_table, goal_location,
                                      start_time, speed, radius);
     Path path;
     // Find the first interval where the start location vertex is free from hard constraints
@@ -965,6 +1036,7 @@ Path SIPP::planSingleLeg(int start_loc, int goal_loc, double start_time_leg,
                     has_geometric_collision = constraint_table.hasGeometricCollisionDuringMove(
                         this->agent_id, curr->location, next_location, 
                         move_start_time, move_end_time);
+                        
                 } else {
                     // Waiting - check geometric collision during wait
                     double wait_start_time = static_cast<double>(curr->timestep);

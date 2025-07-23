@@ -11,6 +11,13 @@ ReservationTable::ReservationTable(const ConstraintTable& constraint_table,
     start_time(start_time), agent_speed(agent_speed), agent_radius(agent_radius),
     sit(constraint_table.map_size) {}
 
+// Constructor with agent_id (kept for compatibility)
+ReservationTable::ReservationTable(size_t agent_id, const ConstraintTable& constraint_table,
+                                  int goal_location, double start_time,
+                                  double agent_speed, double agent_radius) :
+    constraint_table(constraint_table), goal_location(goal_location),
+    start_time(start_time), agent_speed(agent_speed), agent_radius(agent_radius),
+    sit(constraint_table.map_size), current_agent_id(agent_id) {}
 
 void ReservationTable::insert2SIT(int location, int t_min, int t_max)
 {
@@ -130,7 +137,7 @@ void ReservationTable::insertSoftConstraint2SIT(int location, int t_min, int t_m
     }
 }
 
-// Creates a Safe Flight Interval Table considering only hard constraints
+// Creates a Safe Flight Interval Table considering only hard constraints (obstacles, NFZ)
 void ReservationTable::updateSIT_vertex_only(int location)
 {
     if (!sit[location].empty()) // Already updated
@@ -142,7 +149,7 @@ void ReservationTable::updateSIT_vertex_only(int location)
                               constraint_table.length_max + 1,
                               false); // Initially no conflict
 
-    // Insert hard vertex constraints from CT
+    // Insert hard vertex constraints from CT (obstacles, NFZ)
     const auto& ct_it = constraint_table.ct.find(location);
     if (ct_it != constraint_table.ct.end())
     {
@@ -160,10 +167,10 @@ void ReservationTable::updateSIT_vertex_only(int location)
         }
     }
 
-    // Note: We do NOT insert path conflicts here - we'll check them dynamically
+    // Note: We do NOT insert path conflicts here - SIPP will handle geometric collisions during expansion
 }
 
-// Get all vertex-safe intervals for a location
+// Get all vertex-safe intervals for a location (free from hard constraints only)
 list<Interval> ReservationTable::get_vertex_safe_intervals(int location, double earliest_time, double upper_bound)
 {
     list<Interval> safe_intervals;
@@ -187,8 +194,7 @@ list<Interval> ReservationTable::get_vertex_safe_intervals(int location, double 
     return safe_intervals;
 }
 
-
-// Find first vertex-safe interval for a location
+// Find first vertex-safe interval for a location (free from hard constraints only)
 bool ReservationTable::find_first_vertex_safe_interval(Interval& interval, int location, double start_after_time)
 {
     updateSIT_vertex_only(location);
