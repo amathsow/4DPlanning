@@ -1200,14 +1200,20 @@ void LNS::validateSolution() const
                 // --- RELY ON GEOMETRIC CHECK for interval [t-1, t) ---
                 if (t > 0) // Geometric check applies to movement intervals
                 {
-                    // Define the continuous time interval corresponding to discrete step t
-                    // Note: Need to consider agent start times if they are non-zero
-                    double interval_start = static_cast<double>(t - 1);
-                    double interval_end = static_cast<double>(t);
-
-                    // Adjust interval based on agent start times if necessary
-                    // This part might need refinement depending on how start_time interacts with path indexing
-                    // interval_start = max(interval_start, max(start_time1, start_time2)); // Example adjustment
+                    // Convert path indices to absolute time by adding agent start times
+                    double abs_time1_start = start_time1 + static_cast<double>(t - 1);
+                    double abs_time1_end = start_time1 + static_cast<double>(t);
+                    double abs_time2_start = start_time2 + static_cast<double>(t - 1);
+                    double abs_time2_end = start_time2 + static_cast<double>(t);
+                    
+                    // Find the overlapping time interval
+                    double interval_start = std::max(abs_time1_start, abs_time2_start);
+                    double interval_end = std::min(abs_time1_end, abs_time2_end);
+                    
+                    // Only check collision if there's an actual time overlap
+                    if (interval_start >= interval_end) {
+                        continue; // No temporal overlap, skip collision check
+                    }
 
                     // Perform the geometric check using the validation constraint table
                     // Pass the locations from the *previous* and *current* discrete steps

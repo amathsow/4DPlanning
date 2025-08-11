@@ -1,0 +1,9 @@
+num_of_rows (width):100
+num_of_cols (height):100
+num_of_depth:10
+Successfully loaded 2000 permanent obstacles.
+Number of NFZs: 0
+Finished loading NFZs. Total NFZ constraints added: 0
+number of agents = 50 agents
+Planning result: 40/50 agents planned successfully (success rate: 80%)
+Initial solution cost = 2500, runtime = 41.2509

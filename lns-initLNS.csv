@@ -1,0 +1,9 @@
+runtime,num of collisions,solution cost,initial collisions,initial solution cost,sum of distances,iterations,group size,runtime of initial solution,area under curve,LL expanded nodes,LL generated,LL reopened,LL runs,preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size
+3.10364,0,858,2,1530,578,2,3,2.01567,2.17594,419410,451884,0,26,0.717164,InitLNS(PP)_RoundTrip(wait=10),experiment3/obstacles_5pct/nfz_1/scenario_0.3dscen,1,-2030801512,10
+39.0412,0,10197,359,17746,6013,13,7.91667,20.969,2356.72,6727063,7154899,0,390,6.30571,InitLNS(PP)_RoundTrip(wait=10),experiment3/obstacles_5pct/nfz_1/scenario_0.3dscen,1,48,10
+116.529,0,33881,3063,59905,17742,30,10,56.5205,72478,19623151,20905274,0,1180,16.9766,InitLNS(PP)_RoundTrip(wait=10),experiment3/obstacles_5pct/nfz_1/scenario_0.3dscen,1,48,10
+175.713,0,33881,3057,59905,17742,33,9.6875,85.7324,95287,26360348,28512586,0,1220,18.266,InitLNS(PP)_RoundTrip(wait=10),experiment3/obstacles_5pct/nfz_1/scenario_0.3dscen,1,48,10
+160.674,0,51844,5560,92948,24581,42,9.82927,77.5792,153439,30574544,32407287,0,1606,20.0563,InitLNS(PP)_RoundTrip(wait=10),experiment3/obstacles_5pct/nfz_2/scenario_0.3dscen,1,2641,10
+209.853,0,75464,8910,135031,31093,53,9.84615,102.342,334242,38505502,40827451,0,2024,24.0443,InitLNS(PP)_RoundTrip(wait=10),experiment3/obstacles_5pct/nfz_2/scenario_0.3dscen,1,865,10
+336.835,0,224819,22871,409035,49846,83,10,161.69,1.30454e+06,60412161,64099193,0,3240,38.5136,InitLNS(PP)_RoundTrip(wait=10),experiment3/obstacles_5pct/nfz_2/scenario_0.3dscen,1,2065,10
+4.50396,0,1112,4,1852,643,3,3,2.94592,5.54081,644182,681313,0,32,0.734229,InitLNS(PP)_RoundTrip(wait=10),experiment3/obstacles_5pct/nfz_2/scenario_0.3dscen,1,145,10

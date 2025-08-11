@@ -1,0 +1,120 @@
+num_of_rows (width):100
+num_of_cols (height):100
+num_of_depth:10
+Successfully loaded 2000 permanent obstacles.
+Number of NFZs: 1
+NFZ 0 from t=70 to t=268 with 111 voxels
+Finished loading NFZs. Total NFZ constraints added: 111
+Error: Unexpected empty line for agent 50
+Generate 1000 random start and goal locations 
+number of agents = 1000 agents
+Getting initial solution with LNS...
+Iteration 1, group size = 1000, colliding pairs = 11110, solution cost = 248569, remaining time = 751.526
+Iteration 1, group size = 10, colliding pairs = 10913, solution cost = 226956, remaining time = 750.118
+Iteration 2, group size = 10, colliding pairs = 10603, solution cost = 226956, remaining time = 749.061
+Iteration 3, group size = 10, colliding pairs = 10278, solution cost = 226956, remaining time = 746.886
+Iteration 4, group size = 10, colliding pairs = 9996, solution cost = 226956, remaining time = 744.169
+Iteration 5, group size = 10, colliding pairs = 9812, solution cost = 226956, remaining time = 743.329
+Iteration 6, group size = 10, colliding pairs = 9571, solution cost = 226956, remaining time = 741.372
+Iteration 7, group size = 10, colliding pairs = 9348, solution cost = 226956, remaining time = 739.185
+Iteration 8, group size = 10, colliding pairs = 9074, solution cost = 226956, remaining time = 737.698
+Iteration 9, group size = 10, colliding pairs = 8759, solution cost = 226956, remaining time = 735.12
+Iteration 10, group size = 10, colliding pairs = 8507, solution cost = 226956, remaining time = 733.378
+Iteration 11, group size = 10, colliding pairs = 8265, solution cost = 226956, remaining time = 732.307
+Iteration 12, group size = 10, colliding pairs = 7966, solution cost = 226956, remaining time = 729.976
+Iteration 13, group size = 10, colliding pairs = 7784, solution cost = 226956, remaining time = 729.185
+Iteration 14, group size = 10, colliding pairs = 7631, solution cost = 226956, remaining time = 728.04
+Iteration 15, group size = 10, colliding pairs = 7340, solution cost = 226956, remaining time = 726.14
+Iteration 16, group size = 10, colliding pairs = 7131, solution cost = 226956, remaining time = 724.611
+Iteration 17, group size = 10, colliding pairs = 6938, solution cost = 226956, remaining time = 723.23
+Iteration 18, group size = 10, colliding pairs = 6742, solution cost = 226956, remaining time = 720.369
+Iteration 19, group size = 10, colliding pairs = 6563, solution cost = 226956, remaining time = 718.119
+Iteration 20, group size = 10, colliding pairs = 6392, solution cost = 226956, remaining time = 716.478
+Iteration 21, group size = 10, colliding pairs = 6246, solution cost = 226956, remaining time = 714.395
+Iteration 22, group size = 10, colliding pairs = 6030, solution cost = 226956, remaining time = 712.622
+Iteration 23, group size = 10, colliding pairs = 5883, solution cost = 226956, remaining time = 710.529
+Iteration 24, group size = 10, colliding pairs = 5728, solution cost = 226956, remaining time = 707.259
+Iteration 25, group size = 10, colliding pairs = 5558, solution cost = 226956, remaining time = 705.201
+Iteration 26, group size = 10, colliding pairs = 5372, solution cost = 226956, remaining time = 703.402
+Iteration 27, group size = 10, colliding pairs = 5224, solution cost = 226956, remaining time = 701.169
+Iteration 28, group size = 10, colliding pairs = 5099, solution cost = 226956, remaining time = 699.428
+Iteration 29, group size = 10, colliding pairs = 4948, solution cost = 226956, remaining time = 697.867
+Iteration 30, group size = 10, colliding pairs = 4821, solution cost = 226956, remaining time = 695.944
+Iteration 31, group size = 10, colliding pairs = 4630, solution cost = 226956, remaining time = 693.224
+Iteration 32, group size = 10, colliding pairs = 4450, solution cost = 226956, remaining time = 691.714
+Iteration 33, group size = 10, colliding pairs = 4336, solution cost = 226956, remaining time = 690.193
+Iteration 34, group size = 10, colliding pairs = 4211, solution cost = 226956, remaining time = 689.11
+Iteration 35, group size = 10, colliding pairs = 4074, solution cost = 226956, remaining time = 687.559
+Iteration 36, group size = 10, colliding pairs = 3940, solution cost = 226956, remaining time = 685.698
+Iteration 37, group size = 10, colliding pairs = 3829, solution cost = 226956, remaining time = 684.797
+Iteration 38, group size = 10, colliding pairs = 3667, solution cost = 226956, remaining time = 682.507
+Iteration 39, group size = 10, colliding pairs = 3554, solution cost = 226956, remaining time = 680.993
+Iteration 40, group size = 10, colliding pairs = 3433, solution cost = 226956, remaining time = 679.485
+Iteration 41, group size = 10, colliding pairs = 3289, solution cost = 226956, remaining time = 678.212
+Iteration 42, group size = 10, colliding pairs = 3170, solution cost = 226956, remaining time = 676.758
+Iteration 43, group size = 10, colliding pairs = 3072, solution cost = 226956, remaining time = 676.337
+Iteration 44, group size = 10, colliding pairs = 2982, solution cost = 226956, remaining time = 675.41
+Iteration 45, group size = 10, colliding pairs = 2873, solution cost = 226956, remaining time = 674.062
+Iteration 46, group size = 10, colliding pairs = 2754, solution cost = 226956, remaining time = 671.743
+Iteration 47, group size = 10, colliding pairs = 2680, solution cost = 226956, remaining time = 671.058
+Iteration 48, group size = 10, colliding pairs = 2581, solution cost = 226956, remaining time = 670.029
+Iteration 49, group size = 10, colliding pairs = 2455, solution cost = 226956, remaining time = 668.218
+Iteration 50, group size = 10, colliding pairs = 2367, solution cost = 226956, remaining time = 666.666
+Iteration 51, group size = 10, colliding pairs = 2266, solution cost = 226956, remaining time = 665.231
+Iteration 52, group size = 10, colliding pairs = 2122, solution cost = 226956, remaining time = 663.922
+Iteration 53, group size = 10, colliding pairs = 2018, solution cost = 226956, remaining time = 661.688
+Iteration 54, group size = 10, colliding pairs = 1903, solution cost = 226956, remaining time = 658.949
+Iteration 55, group size = 10, colliding pairs = 1815, solution cost = 226956, remaining time = 657.665
+Iteration 56, group size = 10, colliding pairs = 1706, solution cost = 226956, remaining time = 655.882
+Iteration 57, group size = 10, colliding pairs = 1623, solution cost = 226956, remaining time = 654.016
+Iteration 58, group size = 10, colliding pairs = 1549, solution cost = 226956, remaining time = 652.4
+Iteration 59, group size = 10, colliding pairs = 1475, solution cost = 226956, remaining time = 651.255
+Iteration 60, group size = 10, colliding pairs = 1392, solution cost = 226956, remaining time = 650.021
+Iteration 61, group size = 10, colliding pairs = 1296, solution cost = 226956, remaining time = 648.663
+Iteration 62, group size = 10, colliding pairs = 1207, solution cost = 226956, remaining time = 647.32
+Iteration 63, group size = 10, colliding pairs = 1126, solution cost = 226956, remaining time = 645.398
+Iteration 64, group size = 10, colliding pairs = 1073, solution cost = 226956, remaining time = 644.632
+Iteration 65, group size = 10, colliding pairs = 1020, solution cost = 226956, remaining time = 643.804
+Iteration 66, group size = 10, colliding pairs = 937, solution cost = 226956, remaining time = 641.316
+Iteration 67, group size = 10, colliding pairs = 906, solution cost = 226956, remaining time = 640.193
+Iteration 68, group size = 10, colliding pairs = 844, solution cost = 226956, remaining time = 637.838
+Iteration 69, group size = 10, colliding pairs = 789, solution cost = 226956, remaining time = 636.509
+Iteration 70, group size = 10, colliding pairs = 717, solution cost = 226956, remaining time = 634.601
+Iteration 71, group size = 10, colliding pairs = 656, solution cost = 226956, remaining time = 633.733
+Iteration 72, group size = 10, colliding pairs = 628, solution cost = 226956, remaining time = 633.042
+Iteration 73, group size = 10, colliding pairs = 591, solution cost = 226956, remaining time = 632.526
+Iteration 74, group size = 10, colliding pairs = 535, solution cost = 226956, remaining time = 631.436
+Iteration 75, group size = 10, colliding pairs = 497, solution cost = 226956, remaining time = 629.847
+Iteration 76, group size = 10, colliding pairs = 467, solution cost = 226956, remaining time = 629.069
+Iteration 77, group size = 10, colliding pairs = 419, solution cost = 226956, remaining time = 627.042
+Iteration 78, group size = 10, colliding pairs = 385, solution cost = 226956, remaining time = 625.726
+Iteration 79, group size = 10, colliding pairs = 334, solution cost = 226956, remaining time = 624.075
+Iteration 80, group size = 10, colliding pairs = 287, solution cost = 226956, remaining time = 621.952
+Iteration 81, group size = 10, colliding pairs = 253, solution cost = 226956, remaining time = 620.215
+Iteration 82, group size = 10, colliding pairs = 228, solution cost = 226956, remaining time = 619.561
+Iteration 83, group size = 10, colliding pairs = 198, solution cost = 226956, remaining time = 618.835
+Iteration 84, group size = 10, colliding pairs = 194, solution cost = 226956, remaining time = 616.71
+Iteration 85, group size = 10, colliding pairs = 160, solution cost = 226956, remaining time = 615.385
+Iteration 86, group size = 10, colliding pairs = 125, solution cost = 226956, remaining time = 613.41
+Iteration 87, group size = 10, colliding pairs = 124, solution cost = 226956, remaining time = 611.001
+Iteration 88, group size = 10, colliding pairs = 102, solution cost = 226956, remaining time = 610.04
+Iteration 89, group size = 10, colliding pairs = 91, solution cost = 226956, remaining time = 608.295
+Iteration 90, group size = 10, colliding pairs = 76, solution cost = 226956, remaining time = 606.229
+Iteration 91, group size = 10, colliding pairs = 55, solution cost = 226956, remaining time = 604.326
+Iteration 92, group size = 10, colliding pairs = 51, solution cost = 226956, remaining time = 602.562
+Iteration 93, group size = 10, colliding pairs = 34, solution cost = 226956, remaining time = 601.305
+Iteration 94, group size = 10, colliding pairs = 32, solution cost = 226956, remaining time = 599.695
+Iteration 95, group size = 10, colliding pairs = 26, solution cost = 226956, remaining time = 598.053
+Iteration 96, group size = 10, colliding pairs = 18, solution cost = 226956, remaining time = 596.576
+Iteration 97, group size = 10, colliding pairs = 17, solution cost = 226956, remaining time = 594.732
+Iteration 98, group size = 10, colliding pairs = 16, solution cost = 226956, remaining time = 592.6
+Iteration 99, group size = 10, colliding pairs = 12, solution cost = 226956, remaining time = 590.136
+Iteration 100, group size = 10, colliding pairs = 9, solution cost = 226956, remaining time = 589.424
+Iteration 101, group size = 10, colliding pairs = 7, solution cost = 226956, remaining time = 586.856
+Iteration 102, group size = 10, colliding pairs = 6, solution cost = 226956, remaining time = 584.699
+Iteration 103, group size = 10, colliding pairs = 5, solution cost = 226956, remaining time = 583.689
+Iteration 104, group size = 10, colliding pairs = 2, solution cost = 226956, remaining time = 580.951
+Iteration 105, group size = 10, colliding pairs = 1, solution cost = 226956, remaining time = 578.748
+Iteration 106, group size = 10, colliding pairs = 0, solution cost = 226956, remaining time = 576.383
+	InitLNS(PP)_RoundTrip(wait=10): runtime = 323.617, iterations = 107, colliding pairs = 0, initial colliding pairs = 11110, solution cost = 226956, initial solution cost = 248569, failed iterations = 0
+Initial solution cost = 226956, runtime = 323.703

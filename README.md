@@ -134,7 +134,7 @@ make
 | **k**                      | Number of agents                                                               | 0       |
 | **t**                      | Cutoff time in seconds                                                         | 7200    |
 | **seed**                   | Random seed                                                                    | 0       |
-| **screen**                 | Screen output: 0=none, 1=basic, 2=detailed                                    | 1       |
+| **screen**                 | Screen output: 0=none, 1=basic, 2=detailed                                     | 1       |
 
 ### **Round-Trip Delivery Parameters**
 | Parameter                  | Description                                                                    | Default |
@@ -146,11 +146,11 @@ make
 ### **LNS-Specific Parameters**
 | Parameter                  | Description                                                                    | Default |
 | :---                       | :---:                                                                          | :---:   |
-| **initLNS**                | Planning strategy: true=DTAPP-IICR, false=DTAPP-Inc                           | true    |
-| **banditAlgo**             | Bandit algorithm: Random, Roulette, UCB1, AlphaUCB, EpsilonGreedy, Thompson   | AlphaUCB|
+| **initLNS**                | Planning strategy: true=DTAPP-IICR, false=DTAPP-Inc                            | true    |
+| **banditAlgo**             | Bandit algorithm: Random, Roulette, UCB1, AlphaUCB, EpsilonGreedy, Thompson    | AlphaUCB|
 | **neighborSize**           | Size of the neighborhood                                                       | 8       |
 | **maxIterations**          | Maximum number of iterations                                                   | 0       |
-| **enablePruning**          | Enable direction-based neighbor pruning in SIPP (true/false)                  | true    |
+| **enablePruning**          | Enable direction-based neighbor pruning in SIPP (true/false)                   | true    |
 
 ### **UAV-ECBS Parameters**
 | Parameter                  | Description                                                                    | Default |

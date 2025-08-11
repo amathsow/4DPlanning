@@ -1,2 +1,0 @@
-number of agents,runtime,solution cost,initial solution cost,lower bound,sum of distance,iterations,group size,runtime of initial solution,restart times,area under curve,LL expanded nodes,LL generated,LL reopened,LL runs,preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size,outbound_cost,return_cost,total_cost,round_trip_enabled,delivery_wait_time
-1000,26.4556,337963,337963,0,0,1,-1,26.4556,0,0,8,17,0,1,0,"UAV-CBS","scenario_0.3dscen",0,0,0,18981.3,18981.3,337963,1,300

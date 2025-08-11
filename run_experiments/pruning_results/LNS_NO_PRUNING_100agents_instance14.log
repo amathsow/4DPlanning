@@ -1,0 +1,22 @@
+num_of_rows (width):100
+num_of_cols (height):100
+num_of_depth:10
+Successfully loaded 2000 permanent obstacles.
+Number of NFZs: 0
+Finished loading NFZs. Total NFZ constraints added: 0
+number of agents = 100 agents
+Getting initial solution with LNS...
+Iteration 1, group size = 100, colliding pairs = 190, solution cost = 27464, remaining time = 285.804
+Iteration 1, group size = 10, colliding pairs = 152, solution cost = 14756, remaining time = 284.792
+Iteration 2, group size = 10, colliding pairs = 119, solution cost = 14756, remaining time = 282.564
+Iteration 3, group size = 10, colliding pairs = 93, solution cost = 14756, remaining time = 280.86
+Iteration 4, group size = 10, colliding pairs = 68, solution cost = 14756, remaining time = 278.832
+Iteration 5, group size = 10, colliding pairs = 46, solution cost = 14756, remaining time = 277.393
+Iteration 6, group size = 10, colliding pairs = 25, solution cost = 14756, remaining time = 276.299
+Iteration 7, group size = 9, colliding pairs = 19, solution cost = 14756, remaining time = 275.061
+Iteration 8, group size = 10, colliding pairs = 3, solution cost = 14756, remaining time = 273.914
+Iteration 9, group size = 3, colliding pairs = 2, solution cost = 14756, remaining time = 273.759
+Iteration 10, group size = 5, colliding pairs = 1, solution cost = 14756, remaining time = 273.168
+Iteration 11, group size = 4, colliding pairs = 0, solution cost = 14756, remaining time = 272.617
+	InitLNS(PP): runtime = 27.3832, iterations = 12, colliding pairs = 0, initial colliding pairs = 190, solution cost = 14756, initial solution cost = 27464, failed iterations = 0
+Initial solution cost = 14756, runtime = 27.3903

@@ -201,14 +201,37 @@ bool InitLNS::run()
 bool InitLNS::runPP()
 {
     auto agents_to_plan = neighbor.agents;
-    std::random_shuffle(agents_to_plan.begin(), agents_to_plan.end());
+    //std::random_shuffle(agents_to_plan.begin(), agents_to_plan.end()); // Keep this commented
+    
+    // *** Sort the selected agents by their start times ***
+    std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
+              [this](int a, int b) { // Lambda function for comparison
+                  return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
+              });
 
     
-    // Sort agents by start time 
-    //std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
-    //          [this](int a, int b) { 
-    //              return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
-    //          });
+    // *** Randomize order for agents with the same start time ***
+    if (agents_to_plan.size() > 1) {
+        // Create a properly seeded random engine
+        std::random_device rd;  
+        std::mt19937 rng(rd()); 
+        
+        size_t block_start = 0;
+        for (size_t i = 1; i <= agents_to_plan.size(); ++i) {
+            // Check if we are at the end or if the next agent has a different start time
+            if (i == agents_to_plan.size() || 
+                agents[agents_to_plan[i]].path_planner->start_time != agents[agents_to_plan[block_start]].path_planner->start_time)
+            {
+                // If the block has more than one agent, shuffle it
+                if (i - block_start > 1) {
+                    std::shuffle(agents_to_plan.begin() + block_start, agents_to_plan.begin() + i, rng);
+                }
+                // Start a new block
+                block_start = i;
+            }
+        }
+    }
+    // *************************************************
 
     if (screen >= 2) {
         cout<<"Neighbors_set: ";
@@ -360,7 +383,30 @@ bool InitLNS::getInitialSolution()
         }
     }
     int remaining_agents = (int)neighbor.agents.size();
-    std::random_shuffle(neighbor.agents.begin(), neighbor.agents.end());
+    
+    // *** Sort agents by start time for consistent ordering ***
+    std::sort(neighbor.agents.begin(), neighbor.agents.end(), 
+              [this](int a, int b) { 
+                  return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
+              });
+
+    // *** Randomize order for agents with the same start time ***
+    if (neighbor.agents.size() > 1) {
+        std::random_device rd;  
+        std::mt19937 rng(rd()); 
+        
+        size_t block_start = 0;
+        for (size_t i = 1; i <= neighbor.agents.size(); ++i) {
+            if (i == neighbor.agents.size() || 
+                agents[neighbor.agents[i]].path_planner->start_time != agents[neighbor.agents[block_start]].path_planner->start_time)
+            {
+                if (i - block_start > 1) {
+                    std::shuffle(neighbor.agents.begin() + block_start, neighbor.agents.begin() + i, rng);
+                }
+                block_start = i;
+            }
+        }
+    }
     
     // Create constraint table and add NFZ constraints
     ConstraintTable constraint_table(instance.num_of_cols, instance.map_size, instance.num_of_depth, nullptr, &path_table);

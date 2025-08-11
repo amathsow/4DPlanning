@@ -149,8 +149,9 @@ int main(int argc, char** argv)
 	    bool use_ecbs = (vm["solver"].as<std::string>() == "UAV-ECBS");
 	    double w = vm["suboptimalityBound"].as<double>();
 	    bool focal_search = vm["focalSearch"].as<bool>();
+	    bool enable_pruning = vm["enablePruning"].as<bool>();
 	    
-	    UAV_CBS uav_cbs(instance, uav_agents, time_limit, screen, use_ecbs, w, focal_search);
+	    UAV_CBS uav_cbs(instance, uav_agents, time_limit, screen, use_ecbs, w, focal_search, enable_pruning);
 	    bool succ = uav_cbs.solve();
 	    
 	    std::string solver_name = use_ecbs ? "UAV-ECBS" : "UAV-CBS";
