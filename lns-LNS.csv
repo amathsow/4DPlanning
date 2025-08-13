@@ -7,3 +7,6 @@ number of agents,runtime,solution cost,initial solution cost,lower bound,sum of 
 500,209.893,75464,75464,31093,31093,1,-1,209.893,0,1.28723e+07,38505502,40827451,0,2024,24.0443,"LNS(PP;PP)_RoundTrip(wait=10)","experiment3/obstacles_5pct/nfz_2/scenario_0.3dscen",1,1634496607,10,36410,36559,75464,1,10
 800,336.945,224819,224819,49846,49846,1,-1,336.945,0,2.85303e+07,60412161,64099193,0,3240,38.5136,"LNS(PP;PP)_RoundTrip(wait=10)","experiment3/obstacles_5pct/nfz_2/scenario_0.3dscen",1,0,10,110318,110537,224819,1,10
 10,4.50617,1112,1112,643,643,1,-1,4.50617,0,232387,644182,681313,0,32,0.734229,"LNS(PP;PP)_RoundTrip(wait=10)","experiment3/obstacles_5pct/nfz_2/scenario_0.3dscen",1,0,10,528,531,1112,1,10
+10,204.946,788,788,607,607,1,-1,204.946,0,53404.8,21762556,21968097,0,24,26.5148,"LNS(PP;PP)_RoundTrip(wait=10)","experiment4/LinkopingSmallScenariov2_1.3dscen",1,1601464423,10,388,389,788,1,10
+50,1030.2,0,-1,3188,3188,1,-1,1030.2,0,96306.5,107799745,108815827,0,102,133.655,"LNS(PP;PP)_RoundTrip(wait=10)","experiment4/LinkopingSmallScenariov2_1.3dscen",1,0,10,2079,2082,4207,1,10
+50,1920.4,4207,4207,3188,3188,1,-1,1920.4,0,81115.6,197818626,199633169,0,174,134.29,"LNS(PP;PP)_RoundTrip(wait=10)","experiment4/LinkopingSmallScenariov2_1.3dscen",1,0,10,2079,2082,4207,1,10
