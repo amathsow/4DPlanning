@@ -10,3 +10,7 @@ runtime,num of collisions,solution cost,initial collisions,initial solution cost
 204.884,0,788,1,5440,607,2,2,180.122,24.7614,21762556,21968097,0,24,26.5148,InitLNS(PP)_RoundTrip(wait=10),experiment4/LinkopingSmallScenariov2_1.3dscen,1,815362136,10
 1030.17,47,4207,47,28589,3188,2,10,987.375,593.364,107799745,108815827,0,102,133.655,InitLNS(PP)_RoundTrip(wait=10),experiment4/LinkopingSmallScenariov2_1.3dscen,1,385,10
 1920.32,0,4207,47,28589,3188,8,5.28571,990.226,18914,197818626,199633169,0,174,134.29,InitLNS(PP)_RoundTrip(wait=10),experiment4/LinkopingSmallScenariov2_1.3dscen,1,385,10
+18.0824,0,9883,147,15760,3804,13,7.25,9.43509,551.513,2973227,3193666,0,187,5.73558,InitLNS(PP),experiment3/obstacles_5pct/nfz_1/scenario_0.3dscen,1,3601,10
+236.404,0,788,1,5440,0,2,2,207.698,28.7056,21762556,21968097,0,24,32.0895,InitLNS(PP)_RoundTrip(wait=10),experiment4/LinkopingSmallScenariov2_1.3dscen,1,97,10
+248.576,0,788,1,5440,607,2,2,218.61,29.966,21762556,21968097,0,24,2.2428e-05,InitLNS(PP)_RoundTrip(wait=10),experiment4/LinkopingSmallScenariov2_1.3dscen,1,385,10
+248.391,0,788,1,5440,607,2,2,218.489,29.9017,21762556,21968097,0,24,2.2439e-05,InitLNS(PP)_RoundTrip(wait=10),experiment4/LinkopingSmallScenariov2_1.3dscen,1,49,10

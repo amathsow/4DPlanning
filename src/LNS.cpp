@@ -81,6 +81,9 @@ bool LNS::run()
     sum_of_distances = 0;
     for (const auto & agent : agents)
     {   
+        // Ensure heuristics are computed before accessing them
+        agent.path_planner->ensure_heuristics_computed();
+
         double agent_speed = agent.path_planner->speed;
         double distance = agent.path_planner->my_heuristic[agent.path_planner->start_location];
         

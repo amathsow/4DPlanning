@@ -1,0 +1,2 @@
+runtime,num of collisions,solution cost,initial collisions,initial solution cost,sum of distances,iterations,group size,runtime of initial solution,area under curve,LL expanded nodes,LL generated,LL reopened,LL runs,preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size
+173.465,0,788,1,5440,607,2,2,151.699,21.7654,21762556,21968097,0,24,3.0904e-05,InitLNS(PP)_RoundTrip(wait=10),experiment4/LinkopingSmallScenariov2_1.3dscen,1,49,10

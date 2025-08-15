@@ -219,11 +219,11 @@ for nfz_count in "${NFZ_COUNTS[@]}"; do
                 continue
             fi
             
-            run_instance "3A" "$nfz_count" 30 "$algorithm" "$config" "$map_file" "$scenario_file" "$instance"
+            run_instance "3A" "$nfz_count" 50 "$algorithm" "$config" "$map_file" "$scenario_file" "$instance"
         done
         
         # Calculate summary for this algorithm/NFZ combination
-        calculate_summary "3A" "$nfz_count" 30 "$algorithm"
+        calculate_summary "3A" "$nfz_count" 50 "$algorithm"
     done
     
     echo ""

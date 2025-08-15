@@ -102,6 +102,13 @@ public:
 	double speed;
 	
 	vector<int> my_heuristic;  // this is the precomputed heuristic for this agent
+	
+	// Static cache for heuristics: goal_location -> heuristic_vector
+	static std::map<int, std::vector<int>> heuristic_cache;
+	
+	// Flag to enable lazy heuristic computation
+	mutable bool heuristics_computed = false;
+	
 	int compute_heuristic(int from, int to) const  // compute admissible heuristic between two locations
 	{
 		cout << "compute_heuristic" << endl;
@@ -132,7 +139,7 @@ public:
 		start_time = instance.getAgentStartTime(agent_id);
 		radius = instance.getAgentRadius(agent_id);
 		speed = instance.getAgentSpeed(agent_id);
-		compute_heuristics();
+		// Skip heuristic computation during construction - compute lazily when needed
 	}
 	virtual ~SingleAgentSolver()= default;
     void reset()
@@ -150,6 +157,7 @@ public:
     }
 
     void compute_heuristics();
+    void ensure_heuristics_computed() const;
 
 protected:
     uint64_t num_expanded = 0;

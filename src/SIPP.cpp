@@ -306,7 +306,7 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
                     
                     has_geometric_collision = constraint_table.hasGeometricCollisionDuringMove(
                         this->agent_id, curr->location, next_location, 
-                        move_start_time, move_end_time);
+                        move_start_time + this->start_time, move_end_time + this->start_time);
                         
                 } else {
                     // Waiting - check geometric collision during wait
@@ -315,7 +315,7 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
                     
                     has_geometric_collision = constraint_table.hasGeometricCollisionDuringWait(
                         this->agent_id, curr->location,
-                        wait_start_time, wait_end_time);
+                        wait_start_time + this->start_time, wait_end_time + this->start_time);
                 }
                 
                 // Handle geometric collisions based on soft_collision mode
@@ -374,7 +374,7 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
 
             // Handle geometric collisions during waiting based on soft_collision mode
             bool geom_wait_collision = constraint_table.hasGeometricCollisionDuringWait(
-                   this->agent_id, curr->location, curr->timestep, wait_start_time);
+                   this->agent_id, curr->location, curr->timestep + this->start_time, wait_start_time + this->start_time);
 
             if (!soft_collision && geom_wait_collision) {
                 continue; // Skip node if hard collision mode
@@ -1035,7 +1035,7 @@ Path SIPP::planSingleLeg(int start_loc, int goal_loc, double start_time_leg,
                     
                     has_geometric_collision = constraint_table.hasGeometricCollisionDuringMove(
                         this->agent_id, curr->location, next_location, 
-                        move_start_time, move_end_time);
+                        move_start_time + this->start_time, move_end_time + this->start_time);
                         
                 } else {
                     // Waiting - check geometric collision during wait
@@ -1044,7 +1044,7 @@ Path SIPP::planSingleLeg(int start_loc, int goal_loc, double start_time_leg,
                     
                     has_geometric_collision = constraint_table.hasGeometricCollisionDuringWait(
                         this->agent_id, curr->location,
-                        wait_start_time, wait_end_time);
+                        wait_start_time + this->start_time, wait_end_time + this->start_time);
                 }
                 
                 // Handle geometric collisions based on soft_collision mode
@@ -1104,7 +1104,7 @@ Path SIPP::planSingleLeg(int start_loc, int goal_loc, double start_time_leg,
             
             // Handle geometric collisions during waiting based on soft_collision mode
             bool geom_wait_collision = constraint_table.hasGeometricCollisionDuringWait(
-                   this->agent_id, curr->location, curr->timestep, wait_start_time);
+                   this->agent_id, curr->location, curr->timestep + this->start_time, wait_start_time + this->start_time);
 
             if (!soft_collision && geom_wait_collision) {
                 continue; // Skip node if hard collision mode

@@ -1,6 +1,9 @@
 #include "SingleAgentSolver.h"
 #include "SpaceTimeAStar.h"
 
+// Static member definition
+std::map<int, std::vector<int>> SingleAgentSolver::heuristic_cache;
+
 list<int> SingleAgentSolver::getNextLocations(int curr) const // including itself and its neighbors
 {
 	list<int> rst = instance.getNeighbors(curr);
@@ -11,6 +14,19 @@ list<int> SingleAgentSolver::getNextLocations(int curr) const // including itsel
 
 void SingleAgentSolver::compute_heuristics()
 {
+	// Check if heuristic for this goal is already cached
+	auto cache_it = heuristic_cache.find(goal_location);
+	if (cache_it != heuristic_cache.end()) {
+		my_heuristic = cache_it->second;
+		heuristics_computed = true;
+		return;
+	}
+	
+	// Initialize the heuristic vector if not already done
+	if (my_heuristic.empty()) {
+		my_heuristic.resize(instance.map_size, MAX_TIMESTEP);
+	}
+	
 	struct Node
 	{
 		int location;
@@ -28,8 +44,6 @@ void SingleAgentSolver::compute_heuristics()
 			}
 		};  // used by OPEN (heap) to compare nodes (top of the heap has min f-val, and then highest g-val)
 	};
-
-	my_heuristic.resize(instance.map_size, MAX_TIMESTEP);
 
 	// generate a heap that can save nodes (and a open_handle)
 	boost::heap::pairing_heap< Node, boost::heap::compare<Node::compare_node> > heap;
@@ -52,6 +66,17 @@ void SingleAgentSolver::compute_heuristics()
 				heap.push(next);
 			}
 		}
+	}
+	
+	// Cache the computed heuristic for future use
+	heuristic_cache[goal_location] = my_heuristic;
+	heuristics_computed = true;
+}
+
+// Ensure heuristics are computed when needed
+void SingleAgentSolver::ensure_heuristics_computed() const {
+	if (!heuristics_computed) {
+		const_cast<SingleAgentSolver*>(this)->compute_heuristics();
 	}
 }
 

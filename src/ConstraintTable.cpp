@@ -920,16 +920,30 @@ std::pair<size_t, size_t> ConstraintTable::get_agent_move(size_t agent_id, int t
         buildAgentPositionCache();
     }
     
+    // Determine this agent's start time offset if available
+    int start_time_offset = 0;
+    auto agent_it_info = this->agent_info.find(agent_id);
+    if (agent_it_info != this->agent_info.end()) {
+        start_time_offset = static_cast<int>(std::floor(agent_it_info->second.start_time));
+    }
+
+    // Convert absolute timestep to path index by subtracting start time
+    int relative_timestep = timestep - start_time_offset;
+
+    // If before the agent's start, return the start location
+    if (relative_timestep < 0 && agent_it_info != this->agent_info.end()) {
+        return {agent_it_info->second.start_location, agent_it_info->second.start_location};
+    }
+    
     // Check if agent exists in cache
     if (agent_position_cache.find(agent_id) == agent_position_cache.end()) {
         // Agent not found, try to get from agent_info
-        auto agent_it = this->agent_info.find(agent_id);
-        if (agent_it != this->agent_info.end()) {
-            if (timestep < 0) {
-                return {agent_it->second.start_location, agent_it->second.start_location};
+        if (agent_it_info != this->agent_info.end()) {
+            if (relative_timestep < 0) {
+                return {agent_it_info->second.start_location, agent_it_info->second.start_location};
             } else {
                 // Agent might have finished its path, use goal location
-                return {agent_it->second.goal_location, agent_it->second.goal_location};
+                return {agent_it_info->second.goal_location, agent_it_info->second.goal_location};
             }
         }
         return {std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max()};
@@ -939,9 +953,8 @@ std::pair<size_t, size_t> ConstraintTable::get_agent_move(size_t agent_id, int t
     
     // Handle edge cases
     if (agent_path.empty()) {
-        auto agent_it = this->agent_info.find(agent_id);
-        if (agent_it != this->agent_info.end()) {
-            size_t loc = (timestep <= 0) ? agent_it->second.start_location : agent_it->second.goal_location;
+        if (agent_it_info != this->agent_info.end()) {
+            size_t loc = (relative_timestep <= 0) ? agent_it_info->second.start_location : agent_it_info->second.goal_location;
             return {loc, loc};
         }
         return {std::numeric_limits<size_t>::max(), std::numeric_limits<size_t>::max()};
@@ -951,15 +964,15 @@ std::pair<size_t, size_t> ConstraintTable::get_agent_move(size_t agent_id, int t
     size_t from_loc, to_loc;
     int path_size = static_cast<int>(agent_path.size());
     
-    if (timestep < 0) {
+    if (relative_timestep < 0) {
         from_loc = agent_path[0];
         to_loc = agent_path[0];
-    } else if (timestep >= path_size - 1) {
+    } else if (relative_timestep >= path_size - 1) {
         from_loc = agent_path.back();
         to_loc = agent_path.back();
     } else {
-        from_loc = agent_path[timestep];
-        to_loc = agent_path[timestep + 1];
+        from_loc = agent_path[relative_timestep];
+        to_loc = agent_path[relative_timestep + 1];
     }
     
     return {from_loc, to_loc};
