@@ -5,5 +5,5 @@ Successfully loaded 2000 permanent obstacles.
 Number of NFZs: 0
 Finished loading NFZs. Total NFZ constraints added: 0
 number of agents = 10 agents
-Planning result: 8/10 agents planned successfully (success rate: 80%)
-Initial solution cost = 231, runtime = 2.17694
+Planning result: 10/10 agents planned successfully (success rate: 100%)
+Initial solution cost = 376, runtime = 3.01784

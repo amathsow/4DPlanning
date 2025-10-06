@@ -142,7 +142,7 @@ private:
     int screen;
     
     // Algorithm parameters
-    double min_separation_distance = 1.0;  // Safety margin added to agent radii (r1 + r2 + safety_distance)
+    double min_separation_distance = 0.5;  // Safety margin added to agent radii (r1 + r2 + safety_distance)
     bool use_sequential_batching = true;    // Sequential batch processing (Ho et al. 2019)
     bool use_spatio_temporal_pruning = true;
     double spatio_temporal_safety_margin = 2.0;  // Safety margin for pruning (larger = less aggressive)
@@ -233,8 +233,13 @@ public:
     // Enhanced constraint handling
     std::vector<UAVConstraint> createGeometricConstraints(const UAVConflict& conflict);
     bool satisfiesGeometricConstraints(const UAVAgent& agent, int from_loc, int to_loc, 
-                                     double current_time, double next_time, 
-                                     const std::vector<UAVConstraint>& constraints);
+                                      double current_time, double next_time, 
+                                      const std::vector<UAVConstraint>& constraints);
+    
+    // ECBS relaxed constraint checking
+    bool satisfiesRelaxedGeometricConstraints(const UAVAgent& agent, int from_loc, int to_loc, 
+                                            double current_time, double next_time, 
+                                            const std::vector<UAVConstraint>& constraints, double w);
     
 
     

@@ -368,7 +368,7 @@ bool InitLNS::runPP()
 
 bool InitLNS::getInitialSolution()
 {
-    cout << "Getting initial solution with LNS..." << endl;
+    cout << "InitLNS::getInitialSolution() started" << endl;
     neighbor.agents.clear();
     neighbor.agents.reserve(agents.size());
     sum_of_costs = 0;
@@ -444,6 +444,7 @@ bool InitLNS::getInitialSolution()
     }
     
     set<pair<int, int>> colliding_pairs;
+    
     for (auto id : neighbor.agents)
     {
         // Configure SIPP for round-trip if enabled
@@ -466,7 +467,15 @@ bool InitLNS::getInitialSolution()
             sipp_solver->soft_collision = true; // Use soft collision counting for InitLNS
         }
         
+        auto agent_start = Time::now();
         agents[id].path = agents[id].path_planner->findPath(constraint_table);
+        auto agent_end = Time::now();
+        double agent_time = ((fsec)(agent_end - agent_start)).count();
+        
+        //if (agent_time > 1.0) {
+        //    cout << "Agent " << id << " findPath took " << agent_time << " seconds" << endl;
+        //}
+        
         assert(!agents[id].path.empty() && agents[id].path.back().location == agents[id].path_planner->goal_location);
         
         // Verify NFZ compliance for this agent's path

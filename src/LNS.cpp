@@ -79,13 +79,22 @@ bool LNS::run()
 
     // only for statistic analysis, and thus is not included in runtime
     sum_of_distances = 0;
+    
     for (const auto & agent : agents)
     {   
-        // Ensure heuristics are computed before accessing them
-        agent.path_planner->ensure_heuristics_computed();
-
+        // Don't compute heuristics here - will be done when findPath is called
         double agent_speed = agent.path_planner->speed;
-        double distance = agent.path_planner->my_heuristic[agent.path_planner->start_location];
+        
+        // Calculate simple Manhattan distance as estimate
+        int start_x = instance.getColCoordinate(agent.path_planner->start_location);
+        int start_y = instance.getRowCoordinate(agent.path_planner->start_location);
+        int start_z = instance.getDepthCoordinate(agent.path_planner->start_location);
+        
+        int goal_x = instance.getColCoordinate(agent.path_planner->goal_location);
+        int goal_y = instance.getRowCoordinate(agent.path_planner->goal_location);
+        int goal_z = instance.getDepthCoordinate(agent.path_planner->goal_location);
+        
+        double distance = abs(goal_x - start_x) + abs(goal_y - start_y) + abs(goal_z - start_z);
         
         // For round-trip mode, double the distance (outbound + return) and add delivery wait time
         if (enable_round_trip) {
@@ -97,6 +106,7 @@ bool LNS::run()
             sum_of_distances += static_cast<int>(ceil(distance / agent_speed));
         }
     }
+    
     //cout << "sum_of_distances = " << sum_of_distances << endl;
 
 

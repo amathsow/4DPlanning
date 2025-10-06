@@ -1,0 +1,15 @@
+num_of_rows (width):400
+num_of_cols (height):400
+num_of_depth:25
+Successfully loaded 66490 permanent obstacles.
+Number of NFZs: 2
+NFZ 0 from t=1123 to t=1468 with 291 voxels
+NFZ 1 from t=446 to t=793 with 312 voxels
+Finished loading NFZs. Total NFZ constraints added: 603
+number of agents = 10 agents
+InitLNS::getInitialSolution() started
+Iteration 1, group size = 10, colliding pairs = 6, solution cost = 1329, remaining time = 1188.46
+Iteration 1, group size = 4, colliding pairs = 2, solution cost = 426, remaining time = 1184.02
+Iteration 2, group size = 3, colliding pairs = 0, solution cost = 426, remaining time = 1177.39
+	InitLNS(PP)_RoundTrip(wait=10): runtime = 22.6141, iterations = 3, colliding pairs = 0, initial colliding pairs = 6, solution cost = 426, initial solution cost = 1329, failed iterations = 0
+Initial solution cost = 426, runtime = 22.6747

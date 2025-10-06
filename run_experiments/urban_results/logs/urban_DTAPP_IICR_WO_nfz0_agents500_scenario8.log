@@ -1,0 +1,25 @@
+num_of_rows (width):400
+num_of_cols (height):400
+num_of_depth:25
+Successfully loaded 66490 permanent obstacles.
+Number of NFZs: 0
+Finished loading NFZs. Total NFZ constraints added: 0
+number of agents = 500 agents
+InitLNS::getInitialSolution() started
+Iteration 1, group size = 500, colliding pairs = 12110, solution cost = 399707, remaining time = 292.27
+Iteration 1, group size = 10, colliding pairs = 11563, solution cost = 139164, remaining time = 263.208
+Iteration 2, group size = 10, colliding pairs = 11098, solution cost = 139164, remaining time = 250.936
+Iteration 3, group size = 10, colliding pairs = 10603, solution cost = 139164, remaining time = 226.921
+Iteration 4, group size = 10, colliding pairs = 10154, solution cost = 139164, remaining time = 215.165
+Iteration 5, group size = 10, colliding pairs = 9674, solution cost = 139164, remaining time = 201.559
+Iteration 6, group size = 10, colliding pairs = 9123, solution cost = 139164, remaining time = 180.233
+Iteration 7, group size = 10, colliding pairs = 8677, solution cost = 139164, remaining time = 168.506
+Iteration 8, group size = 10, colliding pairs = 8259, solution cost = 139164, remaining time = 152.108
+Iteration 9, group size = 10, colliding pairs = 7911, solution cost = 139164, remaining time = 139.147
+Iteration 10, group size = 10, colliding pairs = 7483, solution cost = 139164, remaining time = 119.136
+Iteration 11, group size = 10, colliding pairs = 7101, solution cost = 139164, remaining time = 95.5676
+Iteration 12, group size = 10, colliding pairs = 6627, solution cost = 139164, remaining time = 69.2053
+Iteration 13, group size = 10, colliding pairs = 6290, solution cost = 139164, remaining time = 49.722
+Iteration 14, group size = 10, colliding pairs = 6001, solution cost = 139164, remaining time = 40.4744
+Iteration 15, group size = 10, colliding pairs = 5752, solution cost = 139164, remaining time = 35.0114
+Iteration 16, group size = 10, colliding pairs = 5383, solution cost = 139164, remaining time = 11.5573

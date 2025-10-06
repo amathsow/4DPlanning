@@ -5,14 +5,13 @@ Successfully loaded 2000 permanent obstacles.
 Number of NFZs: 0
 Finished loading NFZs. Total NFZ constraints added: 0
 number of agents = 50 agents
-Getting initial solution with LNS...
-Iteration 1, group size = 50, colliding pairs = 51, solution cost = 7515, remaining time = 294.372
-Iteration 1, group size = 10, colliding pairs = 28, solution cost = 4019, remaining time = 293.284
-Iteration 2, group size = 2, colliding pairs = 27, solution cost = 4019, remaining time = 293.124
-Iteration 3, group size = 2, colliding pairs = 26, solution cost = 4019, remaining time = 292.878
-Iteration 4, group size = 10, colliding pairs = 8, solution cost = 4019, remaining time = 291.661
-Iteration 5, group size = 5, colliding pairs = 4, solution cost = 4019, remaining time = 291.381
-Iteration 6, group size = 3, colliding pairs = 2, solution cost = 4019, remaining time = 291.066
-Iteration 7, group size = 3, colliding pairs = 0, solution cost = 4019, remaining time = 290.507
-	InitLNS(PP): runtime = 9.49335, iterations = 8, colliding pairs = 0, initial colliding pairs = 51, solution cost = 4019, initial solution cost = 7515, failed iterations = 0
-Initial solution cost = 4019, runtime = 9.49697
+InitLNS::getInitialSolution() started
+Iteration 1, group size = 50, colliding pairs = 51, solution cost = 7515, remaining time = 295.983
+Iteration 1, group size = 10, colliding pairs = 29, solution cost = 4019, remaining time = 295.294
+Iteration 2, group size = 7, colliding pairs = 23, solution cost = 4019, remaining time = 294.557
+Iteration 3, group size = 10, colliding pairs = 8, solution cost = 4019, remaining time = 293.937
+Iteration 4, group size = 3, colliding pairs = 7, solution cost = 4019, remaining time = 293.53
+Iteration 5, group size = 7, colliding pairs = 1, solution cost = 4019, remaining time = 293.106
+Iteration 6, group size = 2, colliding pairs = 0, solution cost = 4019, remaining time = 293.04
+	InitLNS(PP): runtime = 6.95976, iterations = 7, colliding pairs = 0, initial colliding pairs = 51, solution cost = 4019, initial solution cost = 7515, failed iterations = 0
+Initial solution cost = 4019, runtime = 6.96303

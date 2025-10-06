@@ -6,4 +6,4 @@ Number of NFZs: 0
 Finished loading NFZs. Total NFZ constraints added: 0
 number of agents = 10 agents
 Planning result: 10/10 agents planned successfully (success rate: 100%)
-Initial solution cost = 360, runtime = 5.5635
+Initial solution cost = 360, runtime = 5.32285

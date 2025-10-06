@@ -1,3 +1,2 @@
 number of agents,runtime,solution cost,initial solution cost,lower bound,sum of distance,iterations,group size,runtime of initial solution,restart times,area under curve,LL expanded nodes,LL generated,LL reopened,LL runs,preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size,outbound_cost,return_cost,total_cost,round_trip_enabled,delivery_wait_time
-10,1.43293,314,314,220,220,1,-1,1.43293,0,28065.3,230799,246092,0,15,0.679834,"LNS(PP;PP)","../experiment1/obstacles_5pct/scenario_18.3dscen",1,0,10,314,0,314,0,10
-10,1.26757,314,314,220,220,1,-1,1.26757,0,28080.8,230799,246092,0,15,0.75906,"LNS(PP;PP)","../experiment1/obstacles_5pct/scenario_18.3dscen",1,1701869669,10,314,0,314,0,10
+10,0.920456,314,314,298,298,1,-1,0.920456,0,4785.27,203364,217317,0,14,3.1747e-05,"LNS(PP;PP)","../experiment1/obstacles_5pct/scenario_18.3dscen",1,0,10,314,0,314,0,10

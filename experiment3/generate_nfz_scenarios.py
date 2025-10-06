@@ -302,11 +302,11 @@ def generate_nfz_scenarios(
         while agents_generated_count < num_agents and attempts < max_attempts:
             attempts += 1
             
-            try:
-                start, goal = random.sample(valid_locations, 2)
-            except ValueError:
+                try:
+                    start, goal = random.sample(valid_locations, 2)
+                except ValueError:
                 print(f"Error: Could not sample 2 distinct locations from {len(valid_locations)}.")
-                return
+                    return
 
             if (start, goal) not in agent_starts_goals:
                 # Generate start times that may interact with NFZ time windows
@@ -501,7 +501,7 @@ def main():
             nfz_seed = 1000 + int(density * 1000) + num_nfz
             np.random.seed(nfz_seed)
             random.seed(nfz_seed)
-            
+        
             # Generate NFZs for this configuration
             print(f"Generating {num_nfz} NFZs...")
             no_fly_zones_data = []
@@ -635,7 +635,7 @@ def main():
                             np.random.randint(latest_nfz, latest_nfz + 300)  # After NFZ deactivation
                         ]
                         adjusted_agent['start_time'] = np.random.choice(time_options)
-                    else:
+        else:
                         adjusted_agent['start_time'] = np.random.randint(1, 600)
                     
                     adjusted_agents.append(adjusted_agent)

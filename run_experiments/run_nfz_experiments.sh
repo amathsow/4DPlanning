@@ -13,7 +13,9 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 EXECUTABLE="$PROJECT_ROOT/preflight_plan"
 NFZ_SCENARIOS_DIR="$PROJECT_ROOT/experiment3/obstacles_5pct"  # Use 5% obstacles as requested
 RESULTS_DIR="$SCRIPT_DIR/nfz_results"
-TIME_LIMIT=900  # 1time budget is fixed at 5 minutes timeout per instance
+# Time limits for different experiments
+TIME_LIMIT_3A=420  # Experiment 3A: 100 agents, 420 seconds (7 minutes)
+TIME_LIMIT_3B=900  # Experiment 3B: 1000 agents, 900 seconds (15 minutes)
 
 # Create results directory
 mkdir -p "$RESULTS_DIR"
@@ -52,6 +54,7 @@ run_instance() {
     local map_file=$6
     local scenario_file=$7
     local instance_num=$8
+    local time_limit=$9
     
     echo "Running $experiment: $algorithm with $agent_count agents, $nfz_count NFZs, instance $instance_num"
     
@@ -68,12 +71,12 @@ run_instance() {
     # Change to project root directory for execution
     cd "$PROJECT_ROOT"
     
-    if timeout $TIME_LIMIT "$EXECUTABLE" \
+    if timeout $time_limit "$EXECUTABLE" \
         $config \
         -m "$map_file" \
         -a "$scenario_file" \
         -k $agent_count \
-        -t $TIME_LIMIT \
+        -t $time_limit \
         -o "$RESULTS_DIR/temp_output" \
         > "$log_file" 2>&1; then
         
@@ -93,7 +96,7 @@ run_instance() {
             [[ -z "$cost" ]] && cost=0
             
             # Extract planned agents from different output formats
-            # For PP: "37/50 agents planned successfully"
+            # For PP: "37/100 agents planned successfully"
             planned_agents=$(grep -o "[0-9]*/[0-9]* agents planned successfully" "$log_file" | tail -1 | cut -d'/' -f1)
             
             # For DTAPP/LNS: if colliding pairs = 0, all agents are planned
@@ -168,7 +171,7 @@ calculate_summary() {
 # Main execution
 echo "=== NFZ Experiments Started ==="
 echo "Results will be saved to: $RESULTS_DIR"
-echo "Time limit per instance: ${TIME_LIMIT}s"
+echo "Time limits: Experiment 3A (100 agents): ${TIME_LIMIT_3A}s, Experiment 3B (1000 agents): ${TIME_LIMIT_3B}s"
 echo ""
 
 # Check if executable exists
@@ -185,8 +188,8 @@ if [[ ! -d "$NFZ_SCENARIOS_DIR" ]]; then
     exit 1
 fi
 
-# Experiment 3A: Success Rate vs NFZ Count (50 agents, 4 algorithms)
-echo "=== Experiment 3A: Success Rate vs NFZ Count (50 agents) ==="
+# Experiment 3A: Success Rate vs NFZ Count (100 agents, 4 algorithms)
+echo "=== Experiment 3A: Success Rate vs NFZ Count (100 agents) ==="
 for nfz_count in "${NFZ_COUNTS[@]}"; do
     nfz_dir="$NFZ_SCENARIOS_DIR/nfz_$nfz_count"
     
@@ -219,11 +222,11 @@ for nfz_count in "${NFZ_COUNTS[@]}"; do
                 continue
             fi
             
-            run_instance "3A" "$nfz_count" 50 "$algorithm" "$config" "$map_file" "$scenario_file" "$instance"
+            run_instance "3A" "$nfz_count" 100 "$algorithm" "$config" "$map_file" "$scenario_file" "$instance" "$TIME_LIMIT_3A"
         done
         
         # Calculate summary for this algorithm/NFZ combination
-        calculate_summary "3A" "$nfz_count" 50 "$algorithm"
+        calculate_summary "3A" "$nfz_count" 100 "$algorithm"
     done
     
     echo ""
@@ -263,7 +266,7 @@ for nfz_count in "${NFZ_COUNTS[@]}"; do
                 continue
             fi
             
-            run_instance "3B" "$nfz_count" 1000 "$algorithm" "$config" "$map_file" "$scenario_file" "$instance"
+            run_instance "3B" "$nfz_count" 1000 "$algorithm" "$config" "$map_file" "$scenario_file" "$instance" "$TIME_LIMIT_3B"
         done
         
         # Calculate summary for this algorithm/NFZ combination

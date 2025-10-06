@@ -1,0 +1,30 @@
+num_of_rows (width):400
+num_of_cols (height):400
+num_of_depth:25
+Successfully loaded 66490 permanent obstacles.
+Number of NFZs: 0
+Finished loading NFZs. Total NFZ constraints added: 0
+number of agents = 500 agents
+InitLNS::getInitialSolution() started
+Iteration 1, group size = 500, colliding pairs = 11480, solution cost = 372166, remaining time = 375.635
+Iteration 1, group size = 10, colliding pairs = 10991, solution cost = 128376, remaining time = 355.186
+Iteration 2, group size = 10, colliding pairs = 10436, solution cost = 128376, remaining time = 331.829
+Iteration 3, group size = 10, colliding pairs = 9918, solution cost = 128376, remaining time = 305.954
+Iteration 4, group size = 10, colliding pairs = 9419, solution cost = 128376, remaining time = 285.81
+Iteration 5, group size = 10, colliding pairs = 9040, solution cost = 128376, remaining time = 268.949
+Iteration 6, group size = 10, colliding pairs = 8620, solution cost = 128376, remaining time = 254.307
+Iteration 7, group size = 10, colliding pairs = 8169, solution cost = 128376, remaining time = 242.639
+Iteration 8, group size = 10, colliding pairs = 7869, solution cost = 128376, remaining time = 229.882
+Iteration 9, group size = 10, colliding pairs = 7556, solution cost = 128376, remaining time = 208.612
+Iteration 10, group size = 10, colliding pairs = 7180, solution cost = 128376, remaining time = 197.735
+Iteration 11, group size = 10, colliding pairs = 6803, solution cost = 128376, remaining time = 176.175
+Iteration 12, group size = 10, colliding pairs = 6426, solution cost = 128376, remaining time = 159.415
+Iteration 13, group size = 10, colliding pairs = 6042, solution cost = 128376, remaining time = 137.624
+Iteration 14, group size = 10, colliding pairs = 5698, solution cost = 128376, remaining time = 123.709
+Iteration 15, group size = 10, colliding pairs = 5384, solution cost = 128376, remaining time = 105.719
+Iteration 16, group size = 10, colliding pairs = 5046, solution cost = 128376, remaining time = 95.5627
+Iteration 17, group size = 10, colliding pairs = 4691, solution cost = 128376, remaining time = 83.0457
+Iteration 18, group size = 10, colliding pairs = 4415, solution cost = 128376, remaining time = 60.5044
+Iteration 19, group size = 10, colliding pairs = 4157, solution cost = 128376, remaining time = 34.2029
+Iteration 20, group size = 10, colliding pairs = 3945, solution cost = 128376, remaining time = 10.7417
+Iteration 21, group size = 10, colliding pairs = 3652, solution cost = 128376, remaining time = 5.94897

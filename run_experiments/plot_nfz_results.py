@@ -6,6 +6,8 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from scipy import stats
 import os
+import re
+from pathlib import Path
 
 # Set style for publication-quality plots
 plt.style.use('default')
@@ -15,13 +17,13 @@ sns.set_palette("husl")
 plt.rcParams.update({
     'figure.dpi': 300,
     'savefig.dpi': 600,
-    'font.size': 12,
-    'axes.titlesize': 14,
-    'axes.labelsize': 12,
-    'xtick.labelsize': 10,
-    'ytick.labelsize': 10,
-    'legend.fontsize': 10,
-    'figure.titlesize': 16,
+    'font.size': 16,
+    'axes.titlesize': 18,
+    'axes.labelsize': 16,
+    'xtick.labelsize': 14,
+    'ytick.labelsize': 14,
+    'legend.fontsize': 14,
+    'figure.titlesize': 20,
     'lines.linewidth': 2,
     'lines.markersize': 8
 })
@@ -41,20 +43,107 @@ ALGO_MARKER_MAP = {
 }
 
 
-def wilson_confidence_interval(successes, trials, confidence=0.95):
-    """Calculate Wilson score confidence interval for success rate"""
-    if trials == 0:
-        return 0, 0
+def parse_log_file_runtime(log_file_path):
+    """Extract runtime from a single log file"""
+    try:
+        with open(log_file_path, 'r') as f:
+            content = f.read()
+        
+        # Look for runtime pattern at the end of the file
+        runtime_match = re.search(r'runtime = ([\d.]+)', content)
+        if runtime_match:
+            return float(runtime_match.group(1))
+        else:
+            return None
+    except Exception as e:
+        print(f"Error parsing {log_file_path}: {e}")
+        return None
+
+def load_runtime_data_from_logs(results_dir):
+    """Load individual runtime data from log files and calculate statistics"""
+    log_dir = Path(results_dir)
+    runtime_data = []
     
-    z = stats.norm.ppf(1 - (1 - confidence) / 2)
-    p = successes / trials
-    n = trials
+    # Pattern to parse log file names: EXP_ALGORITHM_AGENTSagents_NFZnfz_instanceINST.log
+    # Need to handle cases like: 3B_DTAPP_IICR_NoPruning_1000agents_1nfz_instance0.log
+    log_pattern = r'(\d\w)_(.+?)_(\d+)agents_(\d+)nfz_instance(\d+)\.log'
     
-    denominator = 1 + z**2 / n
-    center = (p + z**2 / (2 * n)) / denominator
-    margin = z * np.sqrt((p * (1 - p) + z**2 / (4 * n)) / n) / denominator
+    for log_file in log_dir.glob('*.log'):
+        match = re.match(log_pattern, log_file.name)
+        if match:
+            experiment = match.group(1)
+            algorithm_full = match.group(2)
+            agents = int(match.group(3))
+            nfz_count = int(match.group(4))
+            instance = int(match.group(5))
+            
+            # Algorithm name is already complete from the middle part
+            algorithm = algorithm_full
+            
+            # Parse runtime
+            runtime = parse_log_file_runtime(log_file)
+            if runtime is not None:
+                runtime_data.append({
+                    'Experiment': experiment,
+                    'Algorithm': algorithm,
+                    'Agent_Count': agents,
+                    'NFZ_Count': nfz_count,
+                    'Instance': instance,
+                    'Runtime': runtime
+                })
     
-    return max(0, center - margin), min(1, center + margin)
+    return pd.DataFrame(runtime_data)
+
+def calculate_runtime_statistics(runtime_df):
+    """Calculate mean, std, and confidence intervals for runtime data"""
+    stats_data = []
+    
+    # Group by experiment, algorithm, agent count, and NFZ count
+    for (exp, alg, agents, nfz), group in runtime_df.groupby(['Experiment', 'Algorithm', 'Agent_Count', 'NFZ_Count']):
+        runtimes = group['Runtime'].values
+        n_instances = len(runtimes)
+        
+        if n_instances > 0:
+            mean_runtime = np.mean(runtimes)
+            std_runtime = np.std(runtimes, ddof=1) if n_instances > 1 else 0
+            
+            # Calculate 95% CI
+            if n_instances > 1 and std_runtime > 0:
+                t_critical = stats.t.ppf(0.975, df=n_instances - 1)
+                margin_error = t_critical * (std_runtime / np.sqrt(n_instances))
+                ci_lower = mean_runtime - margin_error
+                ci_upper = mean_runtime + margin_error
+            else:
+                ci_lower = mean_runtime
+                ci_upper = mean_runtime
+            
+            stats_data.append({
+                'Experiment': exp,
+                'Algorithm': alg,
+                'Agent_Count': agents,
+                'NFZ_Count': nfz,
+                'Mean_Runtime': mean_runtime,
+                'Std_Runtime': std_runtime,
+                'CI_Lower': ci_lower,
+                'CI_Upper': ci_upper,
+                'N_Instances': n_instances
+            })
+    
+    return pd.DataFrame(stats_data)
+
+def calculate_runtime_confidence_interval(mean_runtime, std_runtime, n_instances, confidence=0.95):
+    """Calculate 95% confidence interval for runtime using t-distribution"""
+    if n_instances <= 1 or std_runtime == 0:
+        return mean_runtime, mean_runtime
+    
+    # Calculate 95% CI using t-distribution
+    t_critical = stats.t.ppf((1 + confidence) / 2, df=n_instances - 1)
+    margin_error = t_critical * (std_runtime / np.sqrt(n_instances))
+    
+    ci_lower = mean_runtime - margin_error
+    ci_upper = mean_runtime + margin_error
+    
+    return ci_lower, ci_upper
 
 
 def create_success_rate_plot(df_summary, output_dir):
@@ -89,30 +178,16 @@ def create_success_rate_plot(df_summary, output_dir):
         x = alg_data['NFZ_Count']
         y = alg_data['Success_Rate']
         
-        # Calculate confidence intervals
-        ci_lower = []
-        ci_upper = []
-        for _, row in alg_data.iterrows():
-            successes = int(row['Success_Rate'] * row['Total_Instances'] / 100)
-            trials = int(row['Total_Instances'])
-            lower, upper = wilson_confidence_interval(successes, trials)
-            ci_lower.append(lower * 100)
-            ci_upper.append(upper * 100)
-        
-        ci_lower = np.array(ci_lower)
-        ci_upper = np.array(ci_upper)
-        
-        # Plot line with confidence intervals using shared style mapping
+        # Plot line using shared style mapping (no confidence intervals for success rate)
         label = algorithm_names.get(algorithm, algorithm)
         color = ALGO_COLOR_MAP.get(algorithm, '#333333')
         marker = ALGO_MARKER_MAP.get(algorithm, 'o')
         ax.plot(x, y, marker=marker, color=color, label=label, linewidth=2, markersize=8)
-        ax.fill_between(x, ci_lower, ci_upper, alpha=0.2, color=color)
     
     # Customize plot
-    ax.set_xlabel('Number of No-Fly Zones (NFZs)', fontsize=12)
-    ax.set_ylabel('Success Rate (%)', fontsize=12)
-    ax.set_title('Algorithm Performance vs NFZ Count\n(50 agents, 5% obstacles)', fontsize=14)
+    ax.set_xlabel('Number of No-Fly Zones (NFZs)', fontsize=16)
+    ax.set_ylabel('Success Rate (%)', fontsize=16)
+    ax.set_title('Algorithm Performance vs NFZ Count\n(50 agents, 5% obstacles)', fontsize=18)
     
     # Set axis limits and ticks
     ax.set_xlim(0.5, 4.5)
@@ -121,7 +196,7 @@ def create_success_rate_plot(df_summary, output_dir):
     ax.grid(True, alpha=0.3)
     
     # Legend
-    ax.legend(loc='best', frameon=True, fancybox=True, shadow=True)
+    ax.legend(loc='best', frameon=True, fancybox=True, shadow=True, fontsize=14)
     
     # Save plot
     plt.tight_layout()
@@ -133,12 +208,17 @@ def create_success_rate_plot(df_summary, output_dir):
     plt.show()
 
 
-def create_runtime_plot(df_summary, output_dir):
+def create_runtime_plot(df_summary, output_dir, runtime_stats_df=None):
     """Create runtime vs NFZ count plot for Experiment 3B"""
     print("Creating runtime vs NFZ count plot...")
     
-    # Filter for Experiment 3B (1000 agents)
-    exp_3b = df_summary[df_summary['Experiment'] == '3B'].copy()
+    # Use runtime statistics if available, otherwise fall back to summary
+    if runtime_stats_df is not None:
+        exp_3b = runtime_stats_df[runtime_stats_df['Experiment'] == '3B'].copy()
+        use_detailed_stats = True
+    else:
+        exp_3b = df_summary[df_summary['Experiment'] == '3B'].copy()
+        use_detailed_stats = False
     
     if exp_3b.empty:
         print("No data found for Experiment 3B")
@@ -161,17 +241,47 @@ def create_runtime_plot(df_summary, output_dir):
             continue
         
         x = alg_data['NFZ_Count']
-        y = alg_data['Avg_Runtime']
+        
+        if use_detailed_stats:
+            y = alg_data['Mean_Runtime']
+            ci_lower = alg_data['CI_Lower']
+            ci_upper = alg_data['CI_Upper']
+        else:
+            y = alg_data['Avg_Runtime']
+            # Calculate confidence intervals for runtime if std data available
+            ci_lower = []
+            ci_upper = []
+            for _, row in alg_data.iterrows():
+                if 'Std_Runtime' in row and 'Total_Instances' in row:
+                    lower, upper = calculate_runtime_confidence_interval(
+                        row['Avg_Runtime'], row['Std_Runtime'], row['Total_Instances']
+                    )
+                    ci_lower.append(lower)
+                    ci_upper.append(upper)
+                else:
+                    # Fallback if std data not available
+                    ci_lower.append(row['Avg_Runtime'])
+                    ci_upper.append(row['Avg_Runtime'])
+            
+            ci_lower = np.array(ci_lower)
+            ci_upper = np.array(ci_upper)
         
         label = algorithm_names_3b.get(algorithm, algorithm)
         color = ALGO_COLOR_MAP.get(algorithm, '#2ca02c')
         marker = ALGO_MARKER_MAP.get(algorithm, 'o')
         ax.plot(x, y, marker=marker, color=color, label=label, linewidth=2, markersize=8)
+        
+        # Add error bars or confidence intervals
+        if use_detailed_stats or any(ci_lower != ci_upper):
+            ax.fill_between(x, ci_lower, ci_upper, alpha=0.2, color=color)
+            # Also add error bars for better visibility
+            ax.errorbar(x, y, yerr=[y - ci_lower, ci_upper - y], 
+                       fmt='none', color=color, capsize=5, capthick=2)
     
     # Customize plot
-    ax.set_xlabel('Number of No-Fly Zones (NFZs)', fontsize=12)
-    ax.set_ylabel('Average Runtime (seconds)', fontsize=12)
-    ax.set_title('DTAPP-IICR Runtime vs NFZ Count\n(1000 agents, 5% obstacles)', fontsize=14)
+    ax.set_xlabel('Number of No-Fly Zones (NFZs)', fontsize=16)
+    ax.set_ylabel('Average Runtime (seconds)', fontsize=16)
+    ax.set_title('DTAPP-IICR Runtime vs NFZ Count\n(1000 agents, 5% obstacles)', fontsize=18)
     
     # Set axis limits and ticks
     ax.set_xlim(0.5, 4.5)
@@ -185,7 +295,7 @@ def create_runtime_plot(df_summary, output_dir):
         ax.set_yticklabels([f'{int(t/60)}m {int(t%60)}s' if t >= 60 else f'{int(t)}s' for t in y_ticks])
     
     # Legend
-    ax.legend(loc='best', frameon=True, fancybox=True, shadow=True)
+    ax.legend(loc='best', frameon=True, fancybox=True, shadow=True, fontsize=14)
     
     # Save plot
     plt.tight_layout()
@@ -197,7 +307,7 @@ def create_runtime_plot(df_summary, output_dir):
     plt.show()
 
 
-def create_combined_analysis_plot(df_summary, output_dir):
+def create_combined_analysis_plot(df_summary, output_dir, runtime_stats_df=None):
     """Create a combined plot showing both experiments"""
     print("Creating combined analysis plot...")
     
@@ -230,17 +340,23 @@ def create_combined_analysis_plot(df_summary, output_dir):
             marker = ALGO_MARKER_MAP.get(algorithm, 'o')
             ax1.plot(x, y, marker=marker, color=color, label=label, linewidth=2, markersize=6)
         
-        ax1.set_xlabel('Number of NFZs', fontsize=11)
-        ax1.set_ylabel('Success Rate (%)', fontsize=11)
-        ax1.set_title('(a) Success Rate vs NFZ Count\n50 agents, 5% obstacles', fontsize=12)
+        ax1.set_xlabel('Number of NFZs', fontsize=16)
+        ax1.set_ylabel('Success Rate (%)', fontsize=16)
+        ax1.set_title('(a) Success Rate vs NFZ Count\n50 agents, 5% obstacles', fontsize=18)
         ax1.set_xlim(0.5, 4.5)
         ax1.set_ylim(0, 105)
         ax1.set_xticks([1, 2, 4])
         ax1.grid(True, alpha=0.3)
-        ax1.legend(loc='best', fontsize=9)
+        ax1.legend(loc='best', fontsize=14)
     
     # === Right plot: Runtime vs NFZ Count (Experiment 3B) ===
-    exp_3b = df_summary[df_summary['Experiment'] == '3B'].copy()
+    # Use runtime statistics if available, otherwise fall back to summary
+    if runtime_stats_df is not None:
+        exp_3b = runtime_stats_df[runtime_stats_df['Experiment'] == '3B'].copy()
+        use_detailed_stats = True
+    else:
+        exp_3b = df_summary[df_summary['Experiment'] == '3B'].copy()
+        use_detailed_stats = False
     
     if not exp_3b.empty:
         # Algorithm names for legend (distinguish with/without pruning)
@@ -256,20 +372,50 @@ def create_combined_analysis_plot(df_summary, output_dir):
                 continue
             
             x = alg_data['NFZ_Count']
-            y = alg_data['Avg_Runtime']
+            
+            if use_detailed_stats:
+                y = alg_data['Mean_Runtime']
+                ci_lower = alg_data['CI_Lower']
+                ci_upper = alg_data['CI_Upper']
+            else:
+                y = alg_data['Avg_Runtime']
+                # Calculate confidence intervals for runtime if std data available
+                ci_lower = []
+                ci_upper = []
+                for _, row in alg_data.iterrows():
+                    if 'Std_Runtime' in row and 'Total_Instances' in row:
+                        lower, upper = calculate_runtime_confidence_interval(
+                            row['Avg_Runtime'], row['Std_Runtime'], row['Total_Instances']
+                        )
+                        ci_lower.append(lower)
+                        ci_upper.append(upper)
+                    else:
+                        # Fallback if std data not available
+                        ci_lower.append(row['Avg_Runtime'])
+                        ci_upper.append(row['Avg_Runtime'])
+                
+                ci_lower = np.array(ci_lower)
+                ci_upper = np.array(ci_upper)
             
             label = algorithm_names_3b.get(algorithm, algorithm)
             color = ALGO_COLOR_MAP.get(algorithm, '#2ca02c')
             marker = ALGO_MARKER_MAP.get(algorithm, 'o')
             ax2.plot(x, y, marker=marker, color=color, label=label, linewidth=2, markersize=6)
+            
+            # Add error bars or confidence intervals
+            if use_detailed_stats or any(ci_lower != ci_upper):
+                ax2.fill_between(x, ci_lower, ci_upper, alpha=0.2, color=color)
+                # Also add error bars for better visibility
+                ax2.errorbar(x, y, yerr=[y - ci_lower, ci_upper - y], 
+                           fmt='none', color=color, capsize=3, capthick=1)
         
-        ax2.set_xlabel('Number of NFZs', fontsize=11)
-        ax2.set_ylabel('Average Runtime (seconds)', fontsize=11)
-        ax2.set_title('(b) Runtime vs NFZ Count\n1000 agents, 5% obstacles', fontsize=12)
+        ax2.set_xlabel('Number of NFZs', fontsize=16)
+        ax2.set_ylabel('Average Runtime (seconds)', fontsize=16)
+        ax2.set_title('(b) Runtime vs NFZ Count\n1000 agents, 5% obstacles', fontsize=18)
         ax2.set_xlim(0.5, 4.5)
         ax2.set_xticks([1, 2, 4])
         ax2.grid(True, alpha=0.3)
-        ax2.legend(loc='best', fontsize=9)
+        ax2.legend(loc='best', fontsize=14)
     
     # Save combined plot
     plt.tight_layout()
@@ -337,6 +483,17 @@ def main():
         print(f"Error loading results: {e}")
         return
     
+    # Load detailed runtime statistics from log files
+    print("Parsing individual log files for detailed runtime statistics...")
+    try:
+        runtime_df = load_runtime_data_from_logs(results_dir)
+        runtime_stats_df = calculate_runtime_statistics(runtime_df)
+        print(f"Parsed {len(runtime_df)} individual runtime measurements")
+        print(f"Calculated statistics for {len(runtime_stats_df)} configurations")
+    except Exception as e:
+        print(f"Warning: Could not parse log files for detailed statistics: {e}")
+        runtime_stats_df = None
+    
     # Create output directory
     os.makedirs(results_dir, exist_ok=True)
     
@@ -348,10 +505,10 @@ def main():
     
     # Individual plots
     create_success_rate_plot(df_summary, results_dir)
-    create_runtime_plot(df_summary, results_dir)
+    create_runtime_plot(df_summary, results_dir, runtime_stats_df)
     
     # Combined analysis plot
-    create_combined_analysis_plot(df_summary, results_dir)
+    create_combined_analysis_plot(df_summary, results_dir, runtime_stats_df)
     
     print(f"\n=== NFZ PLOTTING COMPLETE ===")
     print(f"All plots saved to: {results_dir}/")

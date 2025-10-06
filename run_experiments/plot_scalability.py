@@ -13,8 +13,14 @@ import argparse
 
 # Set style for publication-quality plots
 plt.rcParams.update({
-    'font.size': 12,
+    'font.size': 16,
     'font.family': 'serif',
+    'axes.titlesize': 18,
+    'axes.labelsize': 16,
+    'xtick.labelsize': 14,
+    'ytick.labelsize': 14,
+    'legend.fontsize': 14,
+    'figure.titlesize': 20,
     'axes.linewidth': 1.0,
     'axes.spines.right': False,
     'axes.spines.top': False,
@@ -110,21 +116,21 @@ def create_success_rate_plots(df, output_dir):
                        zorder=3)
         
         # Clean subplot formatting
-        ax.set_xlabel('Number of Agents', fontsize=14, fontweight='bold')
-        ax.set_ylabel('Success Rate (%)', fontsize=14, fontweight='bold')
+        ax.set_xlabel('Number of Agents', fontsize=16, fontweight='bold')
+        ax.set_ylabel('Success Rate (%)', fontsize=16, fontweight='bold')
         ax.set_ylim(0, 105)
         ax.grid(True, alpha=0.3, linestyle='-', linewidth=0.5)
-        ax.tick_params(axis='both', which='major', labelsize=12)
+        ax.tick_params(axis='both', which='major', labelsize=14)
         
         # Add obstacle density label in the middle of the graph
         ax.text(0.5, 0.5, f'{density.replace("pct", "%")} Obstacles', 
                 transform=ax.transAxes, ha='center', va='center',
-                fontsize=14, fontweight='bold', 
+                fontsize=16, fontweight='bold', 
                 bbox=dict(boxstyle='round,pad=0.5', facecolor='white', alpha=0.8))
         
         # Legend only on the right plot
         if i == 1:
-            ax.legend(loc='upper right', fontsize=12, 
+            ax.legend(loc='upper right', fontsize=14, 
                      framealpha=0.9, fancybox=True, shadow=True)
     
     plt.tight_layout()

@@ -1,0 +1,28 @@
+num_of_rows (width):400
+num_of_cols (height):400
+num_of_depth:25
+Successfully loaded 66490 permanent obstacles.
+Number of NFZs: 4
+NFZ 0 from t=673 to t=1108 with 132 voxels
+NFZ 1 from t=842 to t=1214 with 78 voxels
+NFZ 2 from t=1198 to t=1630 with 219 voxels
+NFZ 3 from t=13 to t=340 with 424 voxels
+Finished loading NFZs. Total NFZ constraints added: 853
+number of agents = 100 agents
+InitLNS::getInitialSolution() started
+Iteration 1, group size = 100, colliding pairs = 517, solution cost = 27010, remaining time = 843.239
+Iteration 1, group size = 10, colliding pairs = 372, solution cost = 9438, remaining time = 802.675
+Iteration 2, group size = 10, colliding pairs = 282, solution cost = 9438, remaining time = 759.522
+Iteration 3, group size = 10, colliding pairs = 202, solution cost = 9438, remaining time = 728.045
+Iteration 4, group size = 10, colliding pairs = 160, solution cost = 9438, remaining time = 699.361
+Iteration 5, group size = 10, colliding pairs = 101, solution cost = 9438, remaining time = 622.806
+Iteration 6, group size = 10, colliding pairs = 58, solution cost = 9438, remaining time = 584.661
+Iteration 7, group size = 10, colliding pairs = 30, solution cost = 9438, remaining time = 558.077
+Iteration 8, group size = 10, colliding pairs = 13, solution cost = 9438, remaining time = 516.506
+Iteration 9, group size = 8, colliding pairs = 6, solution cost = 9438, remaining time = 494.797
+Iteration 10, group size = 4, colliding pairs = 3, solution cost = 9438, remaining time = 493.744
+Iteration 11, group size = 6, colliding pairs = 2, solution cost = 9438, remaining time = 471.414
+Iteration 12, group size = 4, colliding pairs = 1, solution cost = 9438, remaining time = 451.386
+Iteration 13, group size = 5, colliding pairs = 0, solution cost = 9438, remaining time = 442.789
+	InitLNS(PP)_RoundTrip(wait=10): runtime = 757.211, iterations = 14, colliding pairs = 0, initial colliding pairs = 517, solution cost = 9438, initial solution cost = 27010, failed iterations = 0
+Initial solution cost = 9438, runtime = 757.282

@@ -1,0 +1,29 @@
+num_of_rows (width):400
+num_of_cols (height):400
+num_of_depth:25
+Successfully loaded 66490 permanent obstacles.
+Number of NFZs: 4
+NFZ 0 from t=673 to t=1108 with 132 voxels
+NFZ 1 from t=842 to t=1214 with 78 voxels
+NFZ 2 from t=1198 to t=1630 with 219 voxels
+NFZ 3 from t=13 to t=340 with 424 voxels
+Finished loading NFZs. Total NFZ constraints added: 853
+number of agents = 100 agents
+InitLNS::getInitialSolution() started
+Iteration 1, group size = 100, colliding pairs = 447, solution cost = 27032, remaining time = 857.921
+Iteration 1, group size = 10, colliding pairs = 381, solution cost = 9199, remaining time = 835.397
+Iteration 2, group size = 10, colliding pairs = 317, solution cost = 9199, remaining time = 802.632
+Iteration 3, group size = 10, colliding pairs = 248, solution cost = 9199, remaining time = 782.52
+Iteration 4, group size = 10, colliding pairs = 176, solution cost = 9199, remaining time = 744.772
+Iteration 5, group size = 10, colliding pairs = 115, solution cost = 9199, remaining time = 712.288
+Iteration 6, group size = 10, colliding pairs = 67, solution cost = 9199, remaining time = 665.433
+Iteration 7, group size = 10, colliding pairs = 38, solution cost = 9199, remaining time = 620.659
+Iteration 8, group size = 3, colliding pairs = 37, solution cost = 9199, remaining time = 620.332
+Iteration 9, group size = 10, colliding pairs = 10, solution cost = 9199, remaining time = 597.477
+Iteration 10, group size = 4, colliding pairs = 9, solution cost = 9199, remaining time = 597.102
+Iteration 11, group size = 8, colliding pairs = 6, solution cost = 9199, remaining time = 557.56
+Iteration 12, group size = 4, colliding pairs = 3, solution cost = 9199, remaining time = 534.829
+Iteration 13, group size = 5, colliding pairs = 1, solution cost = 9199, remaining time = 514.693
+Iteration 14, group size = 4, colliding pairs = 0, solution cost = 9199, remaining time = 505.661
+	InitLNS(PP)_RoundTrip(wait=10): runtime = 694.339, iterations = 15, colliding pairs = 0, initial colliding pairs = 447, solution cost = 9199, initial solution cost = 27032, failed iterations = 0
+Initial solution cost = 9199, runtime = 694.408

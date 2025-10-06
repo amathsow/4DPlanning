@@ -1,0 +1,31 @@
+num_of_rows (width):400
+num_of_cols (height):400
+num_of_depth:25
+Successfully loaded 66490 permanent obstacles.
+Number of NFZs: 0
+Finished loading NFZs. Total NFZ constraints added: 0
+number of agents = 200 agents
+InitLNS::getInitialSolution() started
+Iteration 1, group size = 200, colliding pairs = 1944, solution cost = 76020, remaining time = 995.78
+Iteration 1, group size = 10, colliding pairs = 1731, solution cost = 26733, remaining time = 980.381
+Iteration 2, group size = 10, colliding pairs = 1569, solution cost = 26733, remaining time = 967.123
+Iteration 3, group size = 10, colliding pairs = 1415, solution cost = 26733, remaining time = 952.213
+Iteration 4, group size = 10, colliding pairs = 1207, solution cost = 26733, remaining time = 942.292
+Iteration 5, group size = 10, colliding pairs = 1056, solution cost = 26733, remaining time = 930.122
+Iteration 6, group size = 10, colliding pairs = 918, solution cost = 26733, remaining time = 926.39
+Iteration 7, group size = 10, colliding pairs = 791, solution cost = 26733, remaining time = 918.752
+Iteration 8, group size = 10, colliding pairs = 682, solution cost = 26733, remaining time = 904.845
+Iteration 9, group size = 10, colliding pairs = 548, solution cost = 26733, remaining time = 888.952
+Iteration 10, group size = 10, colliding pairs = 443, solution cost = 26733, remaining time = 875.611
+Iteration 11, group size = 10, colliding pairs = 338, solution cost = 26733, remaining time = 861.456
+Iteration 12, group size = 10, colliding pairs = 271, solution cost = 26733, remaining time = 854.329
+Iteration 13, group size = 10, colliding pairs = 204, solution cost = 26733, remaining time = 848.471
+Iteration 14, group size = 10, colliding pairs = 137, solution cost = 26733, remaining time = 837.816
+Iteration 15, group size = 10, colliding pairs = 101, solution cost = 26733, remaining time = 824.584
+Iteration 16, group size = 10, colliding pairs = 53, solution cost = 26733, remaining time = 814.394
+Iteration 17, group size = 10, colliding pairs = 35, solution cost = 26733, remaining time = 809.592
+Iteration 18, group size = 10, colliding pairs = 12, solution cost = 26733, remaining time = 800.615
+Iteration 19, group size = 9, colliding pairs = 10, solution cost = 26733, remaining time = 793.47
+Iteration 20, group size = 10, colliding pairs = 0, solution cost = 26733, remaining time = 789.866
+	InitLNS(PP)_RoundTrip(wait=10): runtime = 410.134, iterations = 21, colliding pairs = 0, initial colliding pairs = 1944, solution cost = 26733, initial solution cost = 76020, failed iterations = 0
+Initial solution cost = 26733, runtime = 410.211

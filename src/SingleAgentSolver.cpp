@@ -27,6 +27,10 @@ void SingleAgentSolver::compute_heuristics()
 		my_heuristic.resize(instance.map_size, MAX_TIMESTEP);
 	}
 	
+	// For large maps, we can limit the search depth to improve performance
+	// Most agents won't need heuristics for the entire map
+	const int MAX_HEURISTIC_DISTANCE = 1000; // Limit search depth
+	
 	struct Node
 	{
 		int location;
@@ -56,6 +60,12 @@ void SingleAgentSolver::compute_heuristics()
 	{
 		Node curr = heap.top();
 		heap.pop();
+		
+		// Stop if we've reached the maximum distance
+		if (curr.value >= MAX_HEURISTIC_DISTANCE) {
+			continue;
+		}
+		
 		for (int next_location : instance.getNeighbors(curr.location))
 		{
             

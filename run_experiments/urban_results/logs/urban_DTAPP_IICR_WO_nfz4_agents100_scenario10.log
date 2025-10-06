@@ -1,0 +1,27 @@
+num_of_rows (width):400
+num_of_cols (height):400
+num_of_depth:25
+Successfully loaded 66490 permanent obstacles.
+Number of NFZs: 4
+NFZ 0 from t=673 to t=1108 with 132 voxels
+NFZ 1 from t=842 to t=1214 with 78 voxels
+NFZ 2 from t=1198 to t=1630 with 219 voxels
+NFZ 3 from t=13 to t=340 with 424 voxels
+Finished loading NFZs. Total NFZ constraints added: 853
+number of agents = 100 agents
+InitLNS::getInitialSolution() started
+Iteration 1, group size = 100, colliding pairs = 494, solution cost = 25009, remaining time = 868.586
+Iteration 1, group size = 10, colliding pairs = 417, solution cost = 8708, remaining time = 822.064
+Iteration 2, group size = 10, colliding pairs = 320, solution cost = 8708, remaining time = 819.227
+Iteration 3, group size = 10, colliding pairs = 250, solution cost = 8708, remaining time = 769.26
+Iteration 4, group size = 10, colliding pairs = 177, solution cost = 8708, remaining time = 697.425
+Iteration 5, group size = 10, colliding pairs = 140, solution cost = 8708, remaining time = 670
+Iteration 6, group size = 10, colliding pairs = 74, solution cost = 8708, remaining time = 637.148
+Iteration 7, group size = 10, colliding pairs = 38, solution cost = 8708, remaining time = 610.221
+Iteration 8, group size = 10, colliding pairs = 17, solution cost = 8708, remaining time = 579.523
+Iteration 9, group size = 5, colliding pairs = 15, solution cost = 8708, remaining time = 565.723
+Iteration 10, group size = 10, colliding pairs = 2, solution cost = 8708, remaining time = 539.058
+Iteration 11, group size = 4, colliding pairs = 1, solution cost = 8708, remaining time = 528.645
+Iteration 12, group size = 6, colliding pairs = 0, solution cost = 8708, remaining time = 513.748
+	InitLNS(PP)_RoundTrip(wait=10): runtime = 686.252, iterations = 13, colliding pairs = 0, initial colliding pairs = 494, solution cost = 8708, initial solution cost = 25009, failed iterations = 0
+Initial solution cost = 8708, runtime = 686.322

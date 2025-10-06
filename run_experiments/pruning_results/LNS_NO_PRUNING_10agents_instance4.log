@@ -5,8 +5,8 @@ Successfully loaded 2000 permanent obstacles.
 Number of NFZs: 0
 Finished loading NFZs. Total NFZ constraints added: 0
 number of agents = 10 agents
-Getting initial solution with LNS...
-Iteration 1, group size = 10, colliding pairs = 2, solution cost = 606, remaining time = 298.322
-Iteration 1, group size = 3, colliding pairs = 0, solution cost = 311, remaining time = 297.952
-	InitLNS(PP): runtime = 2.04848, iterations = 2, colliding pairs = 0, initial colliding pairs = 2, solution cost = 311, initial solution cost = 606, failed iterations = 0
-Initial solution cost = 311, runtime = 2.05062
+InitLNS::getInitialSolution() started
+Iteration 1, group size = 10, colliding pairs = 2, solution cost = 606, remaining time = 298.543
+Iteration 1, group size = 3, colliding pairs = 0, solution cost = 311, remaining time = 298.256
+	InitLNS(PP): runtime = 1.74361, iterations = 2, colliding pairs = 0, initial colliding pairs = 2, solution cost = 311, initial solution cost = 606, failed iterations = 0
+Initial solution cost = 311, runtime = 1.74532

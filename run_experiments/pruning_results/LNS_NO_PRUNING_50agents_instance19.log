@@ -5,12 +5,14 @@ Successfully loaded 2000 permanent obstacles.
 Number of NFZs: 0
 Finished loading NFZs. Total NFZ constraints added: 0
 number of agents = 50 agents
-Getting initial solution with LNS...
-Iteration 1, group size = 50, colliding pairs = 69, solution cost = 5321, remaining time = 292.966
-Iteration 1, group size = 10, colliding pairs = 36, solution cost = 3087, remaining time = 291.126
-Iteration 2, group size = 10, colliding pairs = 25, solution cost = 3087, remaining time = 290.122
-Iteration 3, group size = 10, colliding pairs = 12, solution cost = 3087, remaining time = 288.986
-Iteration 4, group size = 9, colliding pairs = 1, solution cost = 3087, remaining time = 287.909
-Iteration 5, group size = 2, colliding pairs = 0, solution cost = 3087, remaining time = 287.386
-	InitLNS(PP): runtime = 12.614, iterations = 6, colliding pairs = 0, initial colliding pairs = 69, solution cost = 3087, initial solution cost = 5321, failed iterations = 0
-Initial solution cost = 3087, runtime = 12.6173
+InitLNS::getInitialSolution() started
+Iteration 1, group size = 50, colliding pairs = 69, solution cost = 5321, remaining time = 294.701
+Iteration 1, group size = 10, colliding pairs = 39, solution cost = 3087, remaining time = 293.776
+Iteration 2, group size = 10, colliding pairs = 21, solution cost = 3087, remaining time = 292.531
+Iteration 3, group size = 5, colliding pairs = 16, solution cost = 3087, remaining time = 292.144
+Iteration 4, group size = 9, colliding pairs = 6, solution cost = 3087, remaining time = 291.111
+Iteration 5, group size = 2, colliding pairs = 5, solution cost = 3087, remaining time = 290.994
+Iteration 6, group size = 3, colliding pairs = 4, solution cost = 3087, remaining time = 290.61
+Iteration 7, group size = 4, colliding pairs = 0, solution cost = 3087, remaining time = 290.318
+	InitLNS(PP): runtime = 9.68163, iterations = 8, colliding pairs = 0, initial colliding pairs = 69, solution cost = 3087, initial solution cost = 5321, failed iterations = 0
+Initial solution cost = 3087, runtime = 9.68443

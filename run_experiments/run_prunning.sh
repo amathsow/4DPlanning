@@ -5,7 +5,7 @@
 # Test with 5, 25, and 50 agents using existing scenarios
 
 # Configuration
-TIMEOUT=300   # 1 minute timeout for testing
+TIMEOUT=300   # 5 minute timeout for testing
 SCENARIOS_DIR="experiment1/obstacles_5pct"
 MAP_FILE="$SCENARIOS_DIR/environment.3dmap"
 OUTPUT_DIR="pruning_results"
@@ -21,7 +21,7 @@ ALGORITHM_VARIANTS=(PP_NO_PRUNING LNS_NO_PRUNING PP_WITH_PRUNING LNS_WITH_PRUNIN
 mkdir -p "$OUTPUT_DIR"
 
 # Initialize results file with updated headers
-echo "Algorithm,Agents,Success_Rate,Avg_Runtime_With_Timeout,Avg_Planned_Agents" > "$OUTPUT_DIR/$RESULTS_FILE"
+echo "Algorithm,Agents,Success_Rate,Runtime,Avg_Planned_Agents" > "$OUTPUT_DIR/$RESULTS_FILE"
 
 # Colors for output
 RED='\033[0;31m'
@@ -192,13 +192,29 @@ for agent_count in "${AGENT_COUNTS[@]}"; do
         # Metric 2: Average runtime (including timeout for failed instances)
         avg_runtime=$(echo "scale=2; $total_runtime / $num_instances" | bc -l)
         
-        # Metric 3: Average planned agents per instance (rounded to integer)
+        # Metric 3: Standard deviation of runtime
+        runtime_variance=0
+        for ((i=0; i<num_instances; i++)); do
+            diff=$(echo "${runtimes[i]} - $avg_runtime" | bc -l)
+            runtime_variance=$(echo "$runtime_variance + ($diff * $diff)" | bc -l)
+        done
+        
+        if [ "$num_instances" -gt 1 ]; then
+            std_runtime=$(echo "scale=2; sqrt($runtime_variance / ($num_instances - 1))" | bc -l)
+        else
+            std_runtime="0.00"
+        fi
+        
+        # Metric 4: Average planned agents per instance (rounded to integer)
         avg_planned_agents=$(echo "scale=0; ($total_planned_agents + $num_instances/2) / $num_instances" | bc -l)
         
-        # Log results
-        echo "$algo_variant,$agent_count,$success_rate,$avg_runtime,$avg_planned_agents" >> "$OUTPUT_DIR/$RESULTS_FILE"
+        # Combine runtime with std deviation
+        runtime_with_std="${avg_runtime} ± ${std_runtime}"
         
-        echo -e "  ${YELLOW}Summary: Success Rate: ${success_rate}%, Avg Runtime: ${avg_runtime}s${NC}"
+        # Log results
+        echo "$algo_variant,$agent_count,$success_rate,$runtime_with_std,$avg_planned_agents" >> "$OUTPUT_DIR/$RESULTS_FILE"
+        
+        echo -e "  ${YELLOW}Summary: Success Rate: ${success_rate}%, Runtime: ${runtime_with_std}s${NC}"
         echo ""
         
                 # Clean up arrays
@@ -216,13 +232,13 @@ echo -e "${GREEN}Results saved to: $OUTPUT_DIR/$RESULTS_FILE${NC}"
 # Generate summary table
 echo ""
 echo -e "${BLUE}=== SUMMARY TABLE ===${NC}"
-echo "Algorithm        | Agents | Success Rate (%) | Avg Runtime (s)* | Avg Planned Agents"
-echo "-----------------|--------|------------------|-----------------|-----------------"
+echo "Algorithm        | Agents | Success Rate (%) | Runtime (s)*        | Avg Planned Agents"
+echo "-----------------|--------|------------------|---------------------|-------------------"
 
 # Read and format results
-while IFS=',' read -r algorithm agents success_rate avg_runtime avg_planned_agents; do
+while IFS=',' read -r algorithm agents success_rate runtime avg_planned_agents; do
     if [[ $algorithm != "Algorithm" ]]; then  # Skip header
-        printf "%-16s | %6s | %16s | %15s | %18s\n" "$algorithm" "$agents" "$success_rate" "$avg_runtime" "$avg_planned_agents"
+        printf "%-16s | %6s | %16s | %19s | %18s\n" "$algorithm" "$agents" "$success_rate" "$runtime" "$avg_planned_agents"
     fi
 done < "$OUTPUT_DIR/$RESULTS_FILE"
 

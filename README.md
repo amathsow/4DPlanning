@@ -117,7 +117,7 @@ make
 # Compare all three algorithms on the same instance
 ./preflight_plan --solver UAV-CBS -m uav_scenarios/environment.3dmap -a uav_scenarios/scenario_0.3dscen -k 5 -t 60 -o cbs_test --roundTrip true --deliveryWaitTime 300
 
-./preflight_plan --solver UAV-ECBS -m uav_scenarios/environment.3dmap -a uav_scenarios/scenario_0.3dscen -k 5 -t 60 -o ecbs_test --roundTrip true --deliveryWaitTime 300 --suboptimalityBound 1.3
+./preflight_plan --solver UAV-ECBS -m uav_scenarios/environment.3dmap -a uav_scenarios/scenario_0.3dscen -k 5 -t 60 -o ecbs_test --roundTrip true --deliveryWaitTime 300 --suboptimalityBound 2 --focalSearch true
 
 ./preflight_plan --solver LNS -m uav_scenarios/environment.3dmap -a uav_scenarios/scenario_0.3dscen -k 5 -t 60 -o lns_test --roundTrip true --deliveryWaitTime 300 --initLNS true
 ```

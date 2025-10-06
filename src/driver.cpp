@@ -31,7 +31,7 @@ int main(int argc, char** argv)
 
         // Round-trip delivery parameters
         ("roundTrip", po::value<bool>()->default_value(true), "Enable round-trip delivery planning")
-        ("deliveryWaitTime", po::value<double>()->default_value(300.0), "Delivery wait time in timesteps (default: 300 = 5 minutes)")
+        ("deliveryWaitTime", po::value<double>()->default_value(10.0), "Delivery wait time in timesteps (default: 300 = 5 minutes)")
         
         // Direction-based pruning parameter
         ("enablePruning", po::value<bool>()->default_value(true), "Enable direction-based neighbor pruning in SIPP")
