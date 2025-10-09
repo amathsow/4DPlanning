@@ -4,6 +4,17 @@ Preflight planning for large-scale Unmanned Aerial Vehicle (UAV) fleets in dynam
 
 We propose **DTAPP-IICR**, a Delivery-Time Aware Prioritized Planning method with Incremental and Iterative Conflict Resolution. Our framework first generates an initial solution by prioritizing missions based on urgency. Secondly, it computes round-trip trajectories using Safe Flight Interval Path Planning with Soft and Temporal Constraints (SFIPP-ST), a novel 4D single-agent planner. SFIPP-ST handles heterogeneous UAVs, strictly enforces temporal NFZs, and models inter-agent conflicts as soft constraints. Subsequently, an iterative Large Neighborhood Search, guided by a geometric conflict graph, efficiently resolves any residual conflicts. A completeness-preserving directional pruning technique further accelerates the 3D search.
 
+## 🎥 **Demonstration**
+
+Watch DTAPP-IICR in action planning paths for multiple UAVs in an urban environment with temporal No-Fly Zones:
+
+<video width="800" controls>
+  <source src="city_urban.mp4" type="video/mp4">
+  Your browser does not support the video tag.
+</video>
+
+*Urban UAV delivery scenario showing DTAPP-IICR planning round-trip trajectories while avoiding temporal NFZs and inter-agent conflicts.*
+
 ## **Algorithm Overview**
 
 ### **DTAPP-IICR **
