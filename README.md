@@ -8,13 +8,11 @@ We propose **DTAPP-IICR**, a Delivery-Time Aware Prioritized Planning method wit
 
 Watch DTAPP-IICR in action planning paths for multiple UAVs in an urban environment with temporal No-Fly Zones:
 
-[![DTAPP-IICR Urban UAV Planning Demo](https://img.shields.io/badge/▶️-Watch%20Demo%20Video-blue?style=for-the-badge)](city_urban.mp4)
+[![DTAPP-IICR Urban UAV Planning Demo](https://img.youtube.com/vi/RoGFQ7YvAG0/maxresdefault.jpg)](https://youtu.be/RoGFQ7YvAG0)
+
+**🎥 [Watch Full Demo on YouTube](https://youtu.be/RoGFQ7YvAG0)**
 
 *Urban UAV delivery scenario showing DTAPP-IICR planning round-trip trajectories while avoiding temporal NFZs and inter-agent conflicts.*
-
-**Alternative options for viewing:**
-- **Direct link**: [city_urban.mp4](city_urban.mp4) 
-- **For best GitHub compatibility**: Convert to GIF using `ffmpeg -i city_urban.mp4 -vf "fps=10,scale=800:-1" city_urban.gif`
 
 ## **Algorithm Overview**
 
