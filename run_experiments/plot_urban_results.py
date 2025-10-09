@@ -3,7 +3,6 @@
 import pandas as pd
 import numpy as np
 from pathlib import Path
-from scipy import stats
 
 def load_results():
     """Load experiment results from CSV."""
@@ -16,7 +15,7 @@ def load_results():
     return df
 
 def create_summary_table(df):
-    """Create summary table with success rate and runtime with 95% confidence intervals."""
+    """Create summary table with success rate and runtime with standard deviation."""
     
     # Algorithm labels for display
     algo_labels = {
@@ -30,18 +29,14 @@ def create_summary_table(df):
     table_data = []
     
     for _, row in df.iterrows():
-        # Calculate 95% confidence interval for runtime
+        # Format runtime as mean ± standard deviation
         n_instances = row['Total_Instances']
         mean_runtime = row['Avg_Runtime']
         std_runtime = row['Std_Runtime']
         
         if n_instances > 1 and std_runtime > 0:
-            # Calculate 95% CI using t-distribution
-            t_critical = stats.t.ppf(0.975, df=n_instances-1)  # 97.5% for two-tailed 95% CI
-            margin_error = t_critical * (std_runtime / np.sqrt(n_instances))
-            ci_lower = mean_runtime - margin_error
-            ci_upper = mean_runtime + margin_error
-            runtime_str = f"{mean_runtime:.1f} ({ci_lower:.1f}-{ci_upper:.1f})"
+            # Show mean ± standard deviation
+            runtime_str = f"{mean_runtime:.1f} ± {std_runtime:.1f}"
         else:
             # If only 1 instance or no variance, just show mean
             runtime_str = f"{mean_runtime:.1f}"

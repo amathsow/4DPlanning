@@ -1,0 +1,30 @@
+num_of_rows (width):100
+num_of_cols (height):100
+num_of_depth:10
+Successfully loaded 2000 permanent obstacles.
+Number of NFZs: 4
+NFZ 0 from t=223 to t=576 with 156 voxels
+NFZ 1 from t=204 to t=531 with 178 voxels
+NFZ 2 from t=225 to t=595 with 133 voxels
+NFZ 3 from t=261 to t=429 with 69 voxels
+Finished loading NFZs. Total NFZ constraints added: 536
+Error: Unexpected empty line for agent 50
+Generate 100 random start and goal locations 
+number of agents = 100 agents
+InitLNS::getInitialSolution() started
+Iteration 1, group size = 100, colliding pairs = 192, solution cost = 72658, remaining time = 559.197
+Iteration 1, group size = 10, colliding pairs = 146, solution cost = 42235, remaining time = 555.493
+Iteration 2, group size = 10, colliding pairs = 116, solution cost = 42235, remaining time = 550.623
+Iteration 3, group size = 10, colliding pairs = 91, solution cost = 42235, remaining time = 545.166
+Iteration 4, group size = 10, colliding pairs = 56, solution cost = 42235, remaining time = 539.648
+Iteration 5, group size = 10, colliding pairs = 37, solution cost = 42235, remaining time = 533.814
+Iteration 6, group size = 10, colliding pairs = 16, solution cost = 42235, remaining time = 530.049
+Iteration 7, group size = 8, colliding pairs = 9, solution cost = 42235, remaining time = 527.415
+Iteration 8, group size = 10, colliding pairs = 6, solution cost = 42235, remaining time = 524.332
+Iteration 9, group size = 5, colliding pairs = 5, solution cost = 42235, remaining time = 520.829
+Iteration 10, group size = 6, colliding pairs = 3, solution cost = 42235, remaining time = 518.499
+Iteration 11, group size = 6, colliding pairs = 2, solution cost = 42235, remaining time = 515.57
+Iteration 12, group size = 4, colliding pairs = 1, solution cost = 42235, remaining time = 513.512
+Iteration 13, group size = 4, colliding pairs = 0, solution cost = 42235, remaining time = 512.451
+	InitLNS(PP)_RoundTrip(wait=10): runtime = 87.5489, iterations = 14, colliding pairs = 0, initial colliding pairs = 192, solution cost = 42235, initial solution cost = 72658, failed iterations = 0
+Initial solution cost = 42235, runtime = 87.565

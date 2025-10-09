@@ -1,0 +1,24 @@
+num_of_rows (width):100
+num_of_cols (height):100
+num_of_depth:10
+Successfully loaded 2000 permanent obstacles.
+Number of NFZs: 1
+NFZ 0 from t=70 to t=268 with 111 voxels
+Finished loading NFZs. Total NFZ constraints added: 111
+Error: Unexpected empty line for agent 50
+Generate 100 random start and goal locations 
+number of agents = 100 agents
+InitLNS::getInitialSolution() started
+Iteration 1, group size = 100, colliding pairs = 215, solution cost = 48625, remaining time = 585.498
+Iteration 1, group size = 10, colliding pairs = 171, solution cost = 29870, remaining time = 583.857
+Iteration 2, group size = 10, colliding pairs = 139, solution cost = 29870, remaining time = 581.652
+Iteration 3, group size = 10, colliding pairs = 93, solution cost = 29870, remaining time = 579.687
+Iteration 4, group size = 10, colliding pairs = 70, solution cost = 29870, remaining time = 578.888
+Iteration 5, group size = 10, colliding pairs = 47, solution cost = 29870, remaining time = 577.045
+Iteration 6, group size = 10, colliding pairs = 18, solution cost = 29870, remaining time = 575.554
+Iteration 7, group size = 10, colliding pairs = 8, solution cost = 29870, remaining time = 573.79
+Iteration 8, group size = 10, colliding pairs = 2, solution cost = 29870, remaining time = 572.474
+Iteration 9, group size = 3, colliding pairs = 1, solution cost = 29870, remaining time = 572.044
+Iteration 10, group size = 4, colliding pairs = 0, solution cost = 29870, remaining time = 571.55
+	InitLNS(PP)_RoundTrip(wait=10): runtime = 28.4501, iterations = 11, colliding pairs = 0, initial colliding pairs = 215, solution cost = 29870, initial solution cost = 48625, failed iterations = 0
+Initial solution cost = 29870, runtime = 28.4644

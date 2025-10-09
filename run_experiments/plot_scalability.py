@@ -15,12 +15,6 @@ import argparse
 plt.rcParams.update({
     'font.size': 16,
     'font.family': 'serif',
-    'axes.titlesize': 18,
-    'axes.labelsize': 16,
-    'xtick.labelsize': 14,
-    'ytick.labelsize': 14,
-    'legend.fontsize': 14,
-    'figure.titlesize': 20,
     'axes.linewidth': 1.0,
     'axes.spines.right': False,
     'axes.spines.top': False,
@@ -116,22 +110,46 @@ def create_success_rate_plots(df, output_dir):
                        zorder=3)
         
         # Clean subplot formatting
-        ax.set_xlabel('Number of Agents', fontsize=16, fontweight='bold')
-        ax.set_ylabel('Success Rate (%)', fontsize=16, fontweight='bold')
+        ax.set_xlabel('Number of Agents', fontsize=18, fontweight='bold')
+        ax.set_ylabel('Success Rate (%)', fontsize=19, fontweight='bold')
         ax.set_ylim(0, 105)
-        ax.grid(True, alpha=0.3, linestyle='-', linewidth=0.5)
-        ax.tick_params(axis='both', which='major', labelsize=14)
+        ax.grid(True, alpha=0.5, linestyle='-', linewidth=0.5)
+        ax.tick_params(axis='both', which='major', labelsize=18)
+        
+        label = "a)" if i == 0 else "b)"
+        ax.text(0.5, -0.25, label, transform=ax.transAxes,
+                fontsize=22, fontweight='bold', ha='center', va='top')
         
         # Add obstacle density label in the middle of the graph
-        ax.text(0.5, 0.5, f'{density.replace("pct", "%")} Obstacles', 
-                transform=ax.transAxes, ha='center', va='center',
-                fontsize=16, fontweight='bold', 
-                bbox=dict(boxstyle='round,pad=0.5', facecolor='white', alpha=0.8))
+        # ax.text(0.5, 0.5, f'{density.replace("pct", "%")} Obstacles', 
+        #         transform=ax.transAxes, ha='center', va='center',
+        #         fontsize=14, fontweight='bold', 
+        #         bbox=dict(boxstyle='round,pad=0.5', facecolor='white', alpha=0.8))
         
-        # Legend only on the right plot
-        if i == 1:
-            ax.legend(loc='upper right', fontsize=14, 
-                     framealpha=0.9, fancybox=True, shadow=True)
+        # # Legend only on the right plot
+        # if i == 1:
+        #     ax.legend(loc='upper right', fontsize=12, 
+        #              framealpha=0.9, fancybox=True, shadow=True)
+    
+    
+    # Eliminar cualquier leyenda individual
+    for ax in axes:
+        if ax.get_legend() is not None:
+            ax.legend_.remove()
+
+    # Tomar los handles y labels del primer subplot (para evitar duplicados)
+    handles, labels = axes[0].get_legend_handles_labels()
+
+    # Crear leyenda global centrada arriba de la figura
+    fig.legend(handles, labels,
+            loc='upper center',
+            bbox_to_anchor=(0.5, 1.09),
+            ncol=len(labels),
+            fontsize=18,
+            frameon=True,
+            fancybox=True,
+            shadow=True)
+
     
     plt.tight_layout()
     

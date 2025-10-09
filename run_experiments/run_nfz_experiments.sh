@@ -14,7 +14,7 @@ EXECUTABLE="$PROJECT_ROOT/preflight_plan"
 NFZ_SCENARIOS_DIR="$PROJECT_ROOT/experiment3/obstacles_5pct"  # Use 5% obstacles as requested
 RESULTS_DIR="$SCRIPT_DIR/nfz_results"
 # Time limits for different experiments
-TIME_LIMIT_3A=420  # Experiment 3A: 100 agents, 420 seconds (7 minutes)
+TIME_LIMIT_3A=600  # Experiment 3A: 100 agents, 420 seconds (7 minutes)
 TIME_LIMIT_3B=900  # Experiment 3B: 1000 agents, 900 seconds (15 minutes)
 
 # Create results directory

@@ -16,6 +16,7 @@ sns.set_palette("husl")
 # Configure matplotlib for high-quality output
 plt.rcParams.update({
     'figure.dpi': 300,
+    'font.family': 'serif',
     'savefig.dpi': 600,
     'font.size': 16,
     'axes.titlesize': 18,
@@ -158,7 +159,7 @@ def create_success_rate_plot(df_summary, output_dir):
         return
     
     # Create figure
-    fig, ax = plt.subplots(1, 1, figsize=(10, 6))
+    fig, ax = plt.subplots(1, 1, figsize=(12, 5))
     
     # Algorithm names for legend (clean up names)
     algorithm_names = {
@@ -225,7 +226,7 @@ def create_runtime_plot(df_summary, output_dir, runtime_stats_df=None):
         return
     
     # Create figure
-    fig, ax = plt.subplots(1, 1, figsize=(10, 6))
+    fig, ax = plt.subplots(1, 1, figsize=(12, 5))
     
     # Algorithm names for legend (distinguish with/without pruning)
     algorithm_names_3b = {
@@ -312,7 +313,7 @@ def create_combined_analysis_plot(df_summary, output_dir, runtime_stats_df=None)
     print("Creating combined analysis plot...")
     
     # Create figure with subplots and increase spacing between them
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 5))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 6))
     plt.subplots_adjust(wspace=0.55)
     
     # === Left plot: Success Rate vs NFZ Count (Experiment 3A) ===
@@ -323,31 +324,50 @@ def create_combined_analysis_plot(df_summary, output_dir, runtime_stats_df=None)
             'PP_WithPruning': 'PP',
             'PP_NoPruning': 'PP (W/O)',
             'DTAPP_IICR_WithPruning': 'DTAPP-IICR',
-            'DTAPP_IICR_NoPruning': 'DTAPP-IICR (W/O)'
+            'DTAPP_IICR_NoPruning': 'DTAPP-IICR\n(W/O)'
         }
         
         for algorithm in exp_3a['Algorithm'].unique():
             alg_data = exp_3a[exp_3a['Algorithm'] == algorithm].sort_values('NFZ_Count')
-            
             if alg_data.empty:
                 continue
-            
+
             x = alg_data['NFZ_Count']
             y = alg_data['Success_Rate']
-            
+
             label = algorithm_names.get(algorithm, algorithm)
             color = ALGO_COLOR_MAP.get(algorithm, '#333333')
             marker = ALGO_MARKER_MAP.get(algorithm, 'o')
-            ax1.plot(x, y, marker=marker, color=color, label=label, linewidth=2, markersize=6)
+
+            # Línea discontinua para versiones (W/O)
+            if "NoPruning" in algorithm or "(W/O)" in label:
+                linestyle = "-"
+                linewidth = 2
+                markersize = 10
+            else:
+                linestyle = ":"
+                linewidth = 4
+                markersize = 8
+
+            ax1.plot(
+                x, y,
+                marker=marker,
+                color=color,
+                linestyle=linestyle,
+                label=label,
+                linewidth=linewidth,
+                markersize=markersize
+            )
+
         
-        ax1.set_xlabel('Number of NFZs', fontsize=16)
-        ax1.set_ylabel('Success Rate (%)', fontsize=16)
-        ax1.set_title('(a) Success Rate vs NFZ Count\n50 agents, 5% obstacles', fontsize=18)
+        ax1.set_xlabel('Number of NFZs', fontsize=22, fontweight='bold')
+        ax1.set_ylabel('Success Rate (%)', fontsize=23, fontweight='bold')
         ax1.set_xlim(0.5, 4.5)
-        ax1.set_ylim(0, 105)
+        ax1.set_ylim(0, 102)
         ax1.set_xticks([1, 2, 4])
+        ax1.tick_params(axis='both', which='major', labelsize=22)
         ax1.grid(True, alpha=0.3)
-        ax1.legend(loc='best', fontsize=14)
+        ax1.legend(loc='best', fontsize=18)
     
     # === Right plot: Runtime vs NFZ Count (Experiment 3B) ===
     # Use runtime statistics if available, otherwise fall back to summary
@@ -400,7 +420,7 @@ def create_combined_analysis_plot(df_summary, output_dir, runtime_stats_df=None)
             label = algorithm_names_3b.get(algorithm, algorithm)
             color = ALGO_COLOR_MAP.get(algorithm, '#2ca02c')
             marker = ALGO_MARKER_MAP.get(algorithm, 'o')
-            ax2.plot(x, y, marker=marker, color=color, label=label, linewidth=2, markersize=6)
+            ax2.plot(x, y, marker=marker, color=color, label=label, linewidth=3, markersize=8)
             
             # Add error bars or confidence intervals
             if use_detailed_stats or any(ci_lower != ci_upper):
@@ -409,13 +429,26 @@ def create_combined_analysis_plot(df_summary, output_dir, runtime_stats_df=None)
                 ax2.errorbar(x, y, yerr=[y - ci_lower, ci_upper - y], 
                            fmt='none', color=color, capsize=3, capthick=1)
         
-        ax2.set_xlabel('Number of NFZs', fontsize=16)
-        ax2.set_ylabel('Average Runtime (seconds)', fontsize=16)
-        ax2.set_title('(b) Runtime vs NFZ Count\n1000 agents, 5% obstacles', fontsize=18)
+        ax2.set_xlabel('Number of NFZs', fontsize=22, fontweight='bold')
+        ax2.set_ylabel('Average Runtime (sec)', fontsize=23, fontweight='bold')
         ax2.set_xlim(0.5, 4.5)
         ax2.set_xticks([1, 2, 4])
+        ax2.tick_params(axis='both', which='major', labelsize=22)
         ax2.grid(True, alpha=0.3)
-        ax2.legend(loc='best', fontsize=14)
+        ax2.legend(loc='best', fontsize=18)
+        
+    
+        
+    # === Etiquetas (a) y (b) centradas debajo de cada subplot ===
+    ax1.text(0.5, -0.22, "a)", transform=ax1.transAxes,
+             fontsize=24, fontweight='bold', ha='center', va='top')
+    ax2.text(0.5, -0.22, "b)", transform=ax2.transAxes,
+             fontsize=24, fontweight='bold', ha='center', va='top')
+
+    # Save combined plot
+    plt.tight_layout()
+    combined_file = os.path.join(output_dir, 'nfz_combined_analysis.pdf')
+
     
     # Save combined plot
     plt.tight_layout()
