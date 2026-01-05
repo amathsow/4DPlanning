@@ -11,7 +11,7 @@ ReservationTable::ReservationTable(const ConstraintTable& constraint_table,
     start_time(start_time), agent_speed(agent_speed), agent_radius(agent_radius),
     sit(constraint_table.map_size) {}
 
-// Constructor with agent_id (kept for compatibility)
+// Constructor with agent_id 
 ReservationTable::ReservationTable(size_t agent_id, const ConstraintTable& constraint_table,
                                   int goal_location, double start_time,
                                   double agent_speed, double agent_radius) :
@@ -234,7 +234,6 @@ size_t ReservationTable::find_agent_at_location(size_t location) const {
     if (constraint_table.path_table_for_CT != nullptr && !constraint_table.path_table_for_CT->table.empty()) {
         for (const auto& agent : constraint_table.agent_info) {
             // Check if this agent's path contains this location
-            // (This is a simplified approach - in a real implementation, you'd need to check timesteps)
             if (agent.second.start_location == location) {
                 return agent.first;
             }

@@ -3,7 +3,7 @@
 #include <iostream>
 #include <limits> // Required for numeric_limits
 
-// Define the static member exactly once in a .cpp file
+
 double ConstraintTable::global_safety_distance = 1.0;
 
 int ConstraintTable::getMaxTimestep() const // everything is static after the max timestep
@@ -193,36 +193,8 @@ bool ConstraintTable::hasGeometricCollision(
     return collision_result.first;
 }
 
-// New implementations for dynamic conflict detection
 
-std::tuple<double, double, double> ConstraintTable::getDirectionVector(size_t from_loc, size_t to_loc) const {
-    auto from_coords = locationToCoords(from_loc);
-    auto to_coords = locationToCoords(to_loc);
-    
-    double dx = std::get<0>(to_coords) - std::get<0>(from_coords);
-    double dy = std::get<1>(to_coords) - std::get<1>(from_coords);
-    double dz = std::get<2>(to_coords) - std::get<2>(from_coords);
-    
-    // Calculate magnitude for normalization
-    double magnitude = std::sqrt(dx * dx + dy * dy + dz * dz);
-    
-    // Avoid division by zero
-    if (magnitude > 0) {
-        dx /= magnitude;
-        dy /= magnitude;
-        dz /= magnitude;
-    }
-    
-    return std::make_tuple(dx, dy, dz);
-}
 
-double ConstraintTable::calculateDirectionSimilarity(const std::tuple<double, double, double>& dir1, 
-                                                   const std::tuple<double, double, double>& dir2) const {
-    // Calculate dot product to determine direction similarity
-    return std::get<0>(dir1) * std::get<0>(dir2) + 
-           std::get<1>(dir1) * std::get<1>(dir2) + 
-           std::get<2>(dir1) * std::get<2>(dir2);
-}
 
 double ConstraintTable::getRequiredSeparation(size_t agent1_id, size_t agent2_id, ConflictType conflict_type) const {
     const auto& info1 = agent_info.at(agent1_id);
@@ -253,76 +225,6 @@ double ConstraintTable::getRequiredSeparation(size_t agent1_id, size_t agent2_id
         default:
             return base_separation;
     }
-}
-
-ConstraintTable::ConflictType ConstraintTable::detectConflictType(size_t agent1_id, size_t agent1_from, size_t agent1_to, 
-                                              size_t agent2_id, size_t agent2_from, size_t agent2_to) const {
-    // Get direction vectors for both agents
-    auto dir1 = getDirectionVector(agent1_from, agent1_to);
-    auto dir2 = getDirectionVector(agent2_from, agent2_to);
-    
-    // Calculate direction similarity (dot product of direction vectors)
-    double dirSimilarity = calculateDirectionSimilarity(dir1, dir2);
-    
-    // Check for different conflict types based on direction similarity
-    if (dirSimilarity > 0.7) {  // Agents moving in similar directions (cos(45°) ≈ 0.7)
-        return PURSUIT;
-    } else if (dirSimilarity < -0.7) {  // Agents moving in opposite directions
-        return HEAD_ON;
-    } else {  // Agents crossing paths
-        return INTERSECTION;
-    }
-}
-
-bool ConstraintTable::hasPursuitConflict(size_t agent1_id, size_t agent1_start, size_t agent1_goal,
-                                      size_t agent2_id, size_t agent2_start, size_t agent2_goal) const {
-    auto pos1 = getDirectionVector(agent1_start, agent1_goal);
-    auto pos2 = getDirectionVector(agent2_start, agent2_goal);
-    
-    // Calculate the Euclidean distance between agent directions
-    double dx = std::get<0>(pos1) - std::get<0>(pos2);
-    double dy = std::get<1>(pos1) - std::get<1>(pos2);
-    double dz = std::get<2>(pos1) - std::get<2>(pos2);
-    
-    // Check if agents are moving in similar directions (angle < 90 degrees)
-    double similarity = calculateDirectionSimilarity(pos1, pos2);
-    
-    // Agents are moving in similar directions, and Euclidean distance is small
-    return similarity > 0 && (dx*dx + dy*dy + dz*dz) < 0.5;
-}
-
-bool ConstraintTable::hasHeadOnConflict(size_t agent1_id, size_t agent1_start, size_t agent1_goal,
-                                      size_t agent2_id, size_t agent2_start, size_t agent2_goal) const {
-    auto pos1 = getDirectionVector(agent1_start, agent1_goal);
-    auto pos2 = getDirectionVector(agent2_start, agent2_goal);
-    
-    // Calculate the Euclidean distance between agent directions
-    double dx = std::get<0>(pos1) - std::get<0>(pos2);
-    double dy = std::get<1>(pos1) - std::get<1>(pos2);
-    double dz = std::get<2>(pos1) - std::get<2>(pos2);
-    
-    // Check if agents are moving in opposite directions (angle > 90 degrees, dot product < 0)
-    double similarity = calculateDirectionSimilarity(pos1, pos2);
-    
-    // Agents are moving in opposite directions
-    return similarity < 0;
-}
-
-bool ConstraintTable::hasIntersectionConflict(size_t agent1_id, size_t agent1_start, size_t agent1_goal,
-                                           size_t agent2_id, size_t agent2_start, size_t agent2_goal) const {
-    auto pos1 = getDirectionVector(agent1_start, agent1_goal);
-    auto pos2 = getDirectionVector(agent2_start, agent2_goal);
-    
-    // Calculate the Euclidean distance between agent directions
-    double dx = std::get<0>(pos1) - std::get<0>(pos2);
-    double dy = std::get<1>(pos1) - std::get<1>(pos2);
-    double dz = std::get<2>(pos1) - std::get<2>(pos2);
-    
-    // Check if agents are moving in perpendicular directions (angle close to 90 degrees, dot product near 0)
-    double similarity = calculateDirectionSimilarity(pos1, pos2);
-    
-    // Agents are moving in perpendicular directions (similarity close to 0)
-    return std::abs(similarity) < 0.1;
 }
 
 int ConstraintTable::getLastCollisionTimestep(int location) const
@@ -710,7 +612,7 @@ std::tuple<double, double, double> ConstraintTable::locationToCoords(size_t loc)
     return std::make_tuple(x, y, z);
 }
 
-// Function moved from ReservationTable.cpp
+
 // Checks for geometric collisions during a move for a specific agent
 bool ConstraintTable::hasGeometricCollisionDuringMove(
     size_t moving_agent_id, int from, int to,
@@ -814,7 +716,7 @@ bool ConstraintTable::hasGeometricCollisionDuringMove(
     return false;
 }
 
-// Function moved from ReservationTable.cpp
+
 // Check for geometric collisions during a wait for a specific agent
 bool ConstraintTable::hasGeometricCollisionDuringWait(
     size_t waiting_agent_id, int location,
@@ -907,7 +809,8 @@ bool ConstraintTable::hasGeometricCollisionDuringWait(
 
     // No collision detected during the wait
     return false;
-}// Function moved from ReservationTable.cpp
+}
+
 // Gets an agent's move [from, to] locations for the discrete interval [timestep, timestep+1)
 std::pair<size_t, size_t> ConstraintTable::get_agent_move(size_t agent_id, int timestep) const {
     // Ensure path table exists

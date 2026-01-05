@@ -20,11 +20,11 @@ public:
                     double start_time = 0,
                     double agent_speed = 1.0, double agent_radius = 0.5);
 
-    // Simplified: Get intervals where vertex 'location' is free from hard constraints (CT, landmarks)
+    //  Get intervals where vertex 'location' is free from hard constraints (CT, landmarks)
     // starting at or after 'earliest_time'.
     list<Interval> get_vertex_safe_intervals(int location, double earliest_time, double upper_bound);
 
-    // Simplified: Find the first interval where vertex 'location' is free from hard constraints
+    // Find the first interval where vertex 'location' is free from hard constraints
     // starting at or after 'start_after_time'. Returns true if found.
     bool find_first_vertex_safe_interval(Interval& interval, int location, double start_after_time);
 

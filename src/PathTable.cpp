@@ -94,8 +94,6 @@ void PathTable::getConflictingAgents(int agent_id, set<int>& conflicting_agents,
                     }
                 }
                 
-                // We can't check geometric collisions directly here since we don't have access to 
-                // ConstraintTable. But we can identify potentially conflicting agents based on proximity.
                 
                 // Infer num_rows and assume fixed depth (adjust if needed)
                 size_t assumed_depth = 4; // WARNING: Assuming fixed depth

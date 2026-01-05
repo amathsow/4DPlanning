@@ -94,27 +94,8 @@ public:
     std::tuple<double, double, double> calculateVelocityVector(
         size_t agent_id, size_t from_loc, size_t to_loc) const;
 
-    // Deprecated dynamic conflict detection methods (kept for backward compatibility)
-    ConflictType detectConflictType(size_t agent1_id, size_t agent1_from, size_t agent1_to, 
-                                   size_t agent2_id, size_t agent2_from, size_t agent2_to) const;
-    
-    bool hasPursuitConflict(size_t agent1_id, size_t agent1_from, size_t agent1_to, 
-                            size_t agent2_id, size_t agent2_from, size_t agent2_to) const;
-    
-    bool hasHeadOnConflict(size_t agent1_id, size_t agent1_from, size_t agent1_to, 
-                           size_t agent2_id, size_t agent2_from, size_t agent2_to) const;
-    
-    bool hasIntersectionConflict(size_t agent1_id, size_t agent1_from, size_t agent1_to, 
-                                 size_t agent2_id, size_t agent2_from, size_t agent2_to) const;
-    
+    // Get required separation based on conflict type (used by calculateTimeToCollision)
     double getRequiredSeparation(size_t agent1_id, size_t agent2_id, ConflictType conflict_type) const;
-    
-    // Helper method to calculate direction vector between locations
-    std::tuple<double, double, double> getDirectionVector(size_t from_loc, size_t to_loc) const;
-    
-    // Calculate dot product of two direction vectors to determine if agents are moving in similar directions
-    double calculateDirectionSimilarity(const std::tuple<double, double, double>& dir1, 
-                                      const std::tuple<double, double, double>& dir2) const;
 
 	ConstraintTable(size_t num_col, size_t map_size, size_t num_depth = 1, const PathTable* path_table_for_CT = nullptr,
 	        const PathTableWC * path_table_for_CAT = nullptr) :

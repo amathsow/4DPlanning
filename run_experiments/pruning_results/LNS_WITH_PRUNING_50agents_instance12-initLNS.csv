@@ -1,2 +1,0 @@
-runtime,num of collisions,solution cost,initial collisions,initial solution cost,sum of distances,iterations,group size,runtime of initial solution,area under curve,LL expanded nodes,LL generated,LL reopened,LL runs,preprocessing runtime,solver name,instance name,success,selected_neighbor,neighbor_size
-6.88563,0,4444,49,7763,2020,6,6.8,4.54322,64.308,1492250,1584853,0,84,3.6686e-05,InitLNS(PP),../experiment1/obstacles_5pct/scenario_11.3dscen,1,0,10

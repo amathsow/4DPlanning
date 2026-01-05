@@ -1,1 +1,0 @@
-DEBUG: Running ../preflight_plan -m ../experiment1/obstacles_5pct/environment.3dmap -a ../experiment1/obstacles_5pct/scenario_9.3dscen -k 10 -t 300 -o pruning_results/LNS_WITH_PRUNING_10agents_instance10 --outputPaths=paths.txt --seed=0 --deliveryWaitTime=10 --roundTrip=false --initLNS true --enablePruning true

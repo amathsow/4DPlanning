@@ -161,8 +161,7 @@ void SIPP::updatePath(const LLNode* goal, vector<PathEntry> &path)
 }
 
 
-// find path by A*
-// Returns a path that minimizes the collisions with the paths in the path table, breaking ties by the length
+// SFIPP-ST plannign for one way trip
 Path SIPP::findPath(const ConstraintTable& constraint_table)
 {
     // Store constraint table for use in other methods
@@ -859,7 +858,7 @@ bool SIPP::dominanceCheck(SIPPNode* new_node)
     return true;
 }
 
-// Round-trip planning implementation
+// Round-trip planning implementation for SFIPP-ST
 Path SIPP::planRoundTripPath(const ConstraintTable& constraint_table) {
     int original_start = start_location;
     int delivery_goal = goal_location;
@@ -890,6 +889,7 @@ Path SIPP::planRoundTripPath(const ConstraintTable& constraint_table) {
     return complete_path;
 }
 
+// SFIPP-ST plannign for outbound or return leg
 Path SIPP::planSingleLeg(int start_loc, int goal_loc, double start_time_leg, 
                         const ConstraintTable& constraint_table) {
     // Store original values

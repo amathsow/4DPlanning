@@ -151,7 +151,7 @@ bool Instance::addObstacle(int obstacle)
     int obstacle_y = getColCoordinate(obstacle);
     int obstacle_z = getDepthCoordinate(obstacle);
 
-    // Define potential neighbor coordinates in 3D (6-neighborhood) - Used for connectivity check ONLY
+    // Define potential neighbor coordinates in 3D (6-neighborhood) 
     int dx[] = {0, 1, 0, -1, 0, 0};
     int dy[] = {-1, 0, 1, 0, 0, 0};
     int dz[] = {0, 0, 0, 0, 1, -1};
@@ -469,8 +469,6 @@ bool Instance::loadAgents()
     goal_locations.resize(num_of_agents);
     agent_info.resize(num_of_agents);
 
-    // Skip the empty line
-    //getline(myfile, line);
 
     // Read each agent's data
     for (int i = 0; i < num_of_agents; i++)
@@ -790,4 +788,3 @@ bool Instance::validateSolution(const vector<Path*>& paths, int sum_of_costs, in
     return true;
 }
 
-// NOTE: Instance::getDegree was removed from here and updated definition is in Instance.h 

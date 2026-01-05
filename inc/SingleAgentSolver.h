@@ -139,7 +139,7 @@ public:
 		start_time = instance.getAgentStartTime(agent_id);
 		radius = instance.getAgentRadius(agent_id);
 		speed = instance.getAgentSpeed(agent_id);
-		// Skip heuristic computation during construction - compute lazily when needed
+		
 	}
 	virtual ~SingleAgentSolver()= default;
     void reset()

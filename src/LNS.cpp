@@ -15,7 +15,7 @@
 
 
 
-// DTAPP-IICR simplified constructor
+// DTAPP-IICR  constructor
 LNS::LNS(const Instance& instance, double time_limit,
          int neighbor_size, int num_of_iterations, bool use_init_lns,
          int screen,
@@ -157,7 +157,7 @@ bool LNS::run()
     }
     
     // Note: Cost improvement via LNS iterations is not used in DTAPP-IICR
-    // The algorithm returns after finding a collision-free initial solution
+    // The algorithm returns after finding a collision-free initial solution (An improvement might be made in the future)
 
 
     average_group_size = - iteration_stats.front().num_of_agents;
@@ -211,7 +211,7 @@ bool LNS::getInitialSolution()
 bool LNS::runPP()
 {
     auto agents_to_plan = neighbor.agents;
-    //std::random_shuffle(agents_to_plan.begin(), agents_to_plan.end()); // Keep this commented
+    //std::random_shuffle(agents_to_plan.begin(), agents_to_plan.end()); 
     
     // *** Sort the selected agents by their start times ***
     std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
@@ -354,8 +354,7 @@ bool LNS::runPP()
         successfully_planned_count++;
         path_table.insertPath(agents[id].id, agents[id].path);
         
-        // CRITICAL: Invalidate agent position cache after updating PathTable
-        // This ensures that collision detection sees the newly added agent
+
         constraint_table.clearAgentPositionCache();
         
         ++p;
@@ -407,8 +406,7 @@ bool LNS::runPP()
         return false;
     }
 }
-// Note: PIBT-related functions and unused destroy heuristics removed
-// DTAPP-IICR only uses InitLNS with collision-based strategy
+
 
 void LNS::validateSolution() const
 {
@@ -432,8 +430,7 @@ void LNS::validateSolution() const
         sum += (int)agent.path.size() - 1;
     }
      // Set the path table pointer for the validation CT
-    validation_ct.path_table_for_CT = &path_table; // Assuming path_table is up-to-date
-
+    validation_ct.path_table_for_CT = &path_table; 
 
     for (int i = 0; i < agents.size(); i++)
     {
@@ -780,7 +777,7 @@ bool LNS::verifyNFZCompliance() {
     }
     
     if (!violations_found) {
-        cout << "✅ NO NFZ VIOLATIONS FOUND" << endl;
+        cout << " NO NFZ VIOLATIONS FOUND" << endl;
     }
     return !violations_found;
 }
@@ -818,11 +815,6 @@ std::tuple<int, int, int> LNS::calculateRoundTripCosts() const {
         
         double agent_speed = agent.path_planner->speed;
         int total_path_length = agent.path.size() - 1;
-        
-        // For round-trip: estimate outbound and return segments
-        // Outbound: start to delivery location
-        // Wait: delivery_wait_time timesteps
-        // Return: delivery location back to start
         
         // Estimate outbound cost (roughly half the path minus wait time)
         int wait_timesteps = static_cast<int>(delivery_wait_time);

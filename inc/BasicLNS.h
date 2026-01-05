@@ -49,7 +49,7 @@ public:
     double average_group_size = -1;
     int sum_of_costs = 0;
 
-    // Simplified constructor for DTAPP-IICR
+    // constructor for DTAPP-IICR
     BasicLNS(const Instance& instance, double time_limit, int neighbor_size, int screen);
     
     virtual ~BasicLNS() = default;
