@@ -4,51 +4,23 @@
 //#include "GCBS.h"
 //#include "PBS.h"
 
+// DTAPP-IICR simplified constructor
 InitLNS::InitLNS(const Instance& instance, vector<Agent>& agents, double time_limit,
-         const string & replan_algo_name, const string & init_destroy_name, int neighbor_size, int screen, const string & bandit_algorithm_name, int neighborhoodSizes,
+         int neighbor_size, int screen,
          bool enable_round_trip, double delivery_wait_time, bool enable_pruning) :
-         BasicLNS(instance, time_limit, neighbor_size, screen, bandit_algorithm_name, neighborhoodSizes, alphaUCB, initialEpsilon, lambdaDecay, decayWindow, INIT_COUNT), 
-         agents(agents), replan_algo_name(replan_algo_name), enable_round_trip(enable_round_trip), delivery_wait_time(delivery_wait_time), enable_pruning(enable_pruning),
+         BasicLNS(instance, time_limit, neighbor_size, screen),
+         agents(agents), replan_algo_name("PP"), enable_round_trip(enable_round_trip), delivery_wait_time(delivery_wait_time), enable_pruning(enable_pruning),
          path_table(instance.map_size, agents.size()), collision_graph(agents.size()), goal_table(instance.map_size, -1)
- {
-     replan_time_limit = time_limit;
-     ucb1Constant = 1000;
-     if (init_destroy_name == "Adaptive")
-     {
-        ALNS = true;
-        heuristicBanditStats.destroy_weights.assign(INIT_COUNT, 1);
-        heuristicBanditStats.destroy_weights_squared.assign(INIT_COUNT, 1);
-        heuristicBanditStats.destroy_counts.assign(INIT_COUNT, 0);
-        decay_factor = 0;
-        reaction_factor = 0;
-        if(numberOfNeighborhoodSizeCandidates > 0)
-        {
-            for(int index = 0; index < INIT_COUNT; index++)
-            {
-                neighborhoodBanditStats.push_back(new BanditStats());
-                neighborhoodBanditStats[index]->destroy_weights.assign(numberOfNeighborhoodSizeCandidates, 1);
-                neighborhoodBanditStats[index]->destroy_weights_squared.assign(numberOfNeighborhoodSizeCandidates, 1);
-                neighborhoodBanditStats[index]->destroy_counts.assign(numberOfNeighborhoodSizeCandidates, 0);
-            }
-        }
-     }
-     else if (init_destroy_name == "Target")
-         init_destroy_strategy = TARGET_BASED;
-     else if (init_destroy_name == "Collision")
-         init_destroy_strategy = COLLISION_BASED;
-     else if (init_destroy_name == "Random")
-         init_destroy_strategy = RANDOM_BASED;
-     else
-     {
-         cerr << "Init Destroy heuristic " << init_destroy_name << " does not exists. " << endl;
-         exit(-1);
-     }
+{
+    replan_time_limit = time_limit;
+    
+    // DTAPP-IICR uses only Collision-based destroy strategy
+    init_destroy_strategy = COLLISION_BASED;
 
-     for (auto& i:agents) {
-         goal_table[i.path_planner->goal_location] = i.id;
-     }
-
- }
+    for (auto& i : agents) {
+        goal_table[i.path_planner->goal_location] = i.id;
+    }
+}
 
 bool InitLNS::run()
 {
@@ -82,24 +54,10 @@ bool InitLNS::run()
     while (runtime < time_limit and num_of_colliding_pairs > 0)
     {
         assert(instance.validateSolution(paths, sum_of_costs, num_of_colliding_pairs));
-        if (ALNS)
-            chooseDestroyHeuristicbyALNS();
 
-        switch (init_destroy_strategy)
-        {
-            case TARGET_BASED:
-                succ = generateNeighborByTarget();
-                break;
-            case COLLISION_BASED:
-                succ = generateNeighborByCollisionGraph();
-                break;
-            case RANDOM_BASED:
-                succ = generateNeighborRandomly();
-                break;
-            default:
-                cerr << "Wrong neighbor generation strategy" << endl;
-                exit(-1);
-        }
+        // Use collision-based destroy strategy (DTAPP-IICR)
+        succ = generateNeighborByCollisionGraph();
+        
         if(!succ || neighbor.agents.empty())
             continue;
 
@@ -113,14 +71,7 @@ bool InitLNS::run()
             }
         }
         if (neighbor.old_colliding_pairs.empty()) // no need to replan
-        {
-            assert(init_destroy_strategy == RANDOM_BASED);
-            if (ALNS) // update destroy heuristics
-            {
-                updateDestroyAndNeighborhoodWeights(0, false);
-            }
             continue;
-        }
 
         // store the neighbor information
         neighbor.old_paths.resize(neighbor.agents.size());
@@ -150,20 +101,9 @@ bool InitLNS::run()
 
         }
 
-        if (replan_algo_name == "PP" || neighbor.agents.size() == 1)
-            succ = runPP();
-        else
-        {
-            cerr << "Wrong replanning strategy" << endl;
-            exit(-1);
-        }
+        // Replan using Priority Planning (PP)
+        succ = runPP();
 
-        if (ALNS) // update destroy heuristics
-        {
-            const bool condition = neighbor.colliding_pairs.size() < neighbor.old_colliding_pairs.size();
-            const double value = (double)(neighbor.old_colliding_pairs.size() - neighbor.colliding_pairs.size());
-            updateDestroyAndNeighborhoodWeights(value, condition);
-        }
         if (screen >= 2)
             cout << "New colliding pairs = " << neighbor.colliding_pairs.size() << endl;
         if (succ) // update collision graph
@@ -578,18 +518,6 @@ bool InitLNS::updateCollidingPairs(set<pair<int, int>>& colliding_pairs, int age
     return has_collision;
 }
 
-void InitLNS::chooseDestroyHeuristicbyALNS()
-{
-    sampleDestroyHeuristicAndNeighborhoodSize();
-    switch (selected_neighbor)
-    {
-        case 0 : init_destroy_strategy = TARGET_BASED; break;
-        case 1 : init_destroy_strategy = COLLISION_BASED; break;
-        case 2 : init_destroy_strategy = RANDOM_BASED; break;
-        default : cerr << "ERROR" << endl; exit(-1);
-    }
-}
-
 bool InitLNS::generateNeighborByCollisionGraph()
 {
     vector<int> all_vertices;
@@ -636,151 +564,6 @@ bool InitLNS::generateNeighborByCollisionGraph()
         cout << "Generate " << neighbor.agents.size() << " neighbors by collision graph" << endl;
     return true;
 
-}
-bool InitLNS::generateNeighborByTarget()
-{
-    int a = -1;
-    auto r = rand() % (num_of_colliding_pairs * 2);
-    int sum = 0;
-    for (int i = 0 ; i < (int)collision_graph.size(); i++)
-    {
-        sum += (int)collision_graph[i].size();
-        if (r <= sum and !collision_graph[i].empty())
-        {
-            a = i;
-            break;
-        }
-    }
-    assert(a != -1 and !collision_graph[a].empty());
-    set<pair<int,int>> A_start; // an ordered set of (time, id) pair.
-    set<int> A_target;
-
-
-    for(int t = 0 ;t< path_table.table[agents[a].path_planner->start_location].size();t++){
-        for(auto id : path_table.table[agents[a].path_planner->start_location][t]){
-            if (id!=a)
-                A_start.insert(make_pair(t,id));
-        }
-    }
-
-
-
-    agents[a].path_planner->findMinimumSetofColldingTargets(goal_table,A_target);// generate non-wait path and collect A_target
-
-
-    if (screen >= 3){
-        cout<<"     Selected a : "<< a<<endl;
-        cout<<"     Select A_start: ";
-        for(auto e: A_start)
-            cout<<"("<<e.first<<","<<e.second<<"), ";
-        cout<<endl;
-        cout<<"     Select A_target: ";
-        for(auto e: A_target)
-            cout<<e<<", ";
-        cout<<endl;
-    }
-
-    set<int> neighbors_set;
-
-    neighbors_set.insert(a);
-
-    if(A_start.size() + A_target.size() >= neighbor_size-1){
-        if (A_start.empty()){
-            vector<int> shuffled_agents;
-            shuffled_agents.assign(A_target.begin(),A_target.end());
-            std::random_shuffle(shuffled_agents.begin(), shuffled_agents.end());
-            neighbors_set.insert(shuffled_agents.begin(), shuffled_agents.begin() + neighbor_size-1);
-        }
-        else if (A_target.size() >= neighbor_size){
-            vector<int> shuffled_agents;
-            shuffled_agents.assign(A_target.begin(),A_target.end());
-            std::random_shuffle(shuffled_agents.begin(), shuffled_agents.end());
-            neighbors_set.insert(shuffled_agents.begin(), shuffled_agents.begin() + neighbor_size-2);
-
-            neighbors_set.insert(A_start.begin()->second);
-        }
-        else{
-            neighbors_set.insert(A_target.begin(), A_target.end());
-            for(auto e : A_start){
-                //A_start is ordered by time.
-                if (neighbors_set.size()>= neighbor_size)
-                    break;
-                neighbors_set.insert(e.second);
-
-            }
-        }
-    }
-    else if (!A_start.empty() || !A_target.empty()){
-        neighbors_set.insert(A_target.begin(), A_target.end());
-        for(auto e : A_start){
-            neighbors_set.insert(e.second);
-        }
-
-        set<int> tabu_set;
-        while(neighbors_set.size()<neighbor_size){
-            int rand_int = rand() % neighbors_set.size();
-            auto it = neighbors_set.begin();
-            std::advance(it, rand_int);
-            a = *it;
-            tabu_set.insert(a);
-
-            if(tabu_set.size() == neighbors_set.size())
-                break;
-
-            vector<int> targets;
-            for(auto p: agents[a].path){
-                if(goal_table[p.location]>-1){
-                    targets.push_back(goal_table[p.location]);
-                }
-            }
-
-            if(targets.empty())
-                continue;
-            rand_int = rand() %targets.size();
-            neighbors_set.insert(*(targets.begin()+rand_int));
-        }
-    }
-
-
-
-    neighbor.agents.assign(neighbors_set.begin(), neighbors_set.end());
-    if (screen >= 2)
-        cout << "Generate " << neighbor.agents.size() << " neighbors by target" << endl;
-    return true;
-}
-bool InitLNS::generateNeighborRandomly()
-{
-    if (neighbor_size >= agents.size())
-    {
-        neighbor.agents.resize(agents.size());
-        for (int i = 0; i < (int)agents.size(); i++)
-            neighbor.agents[i] = i;
-        return true;
-    }
-    set<int> neighbors_set;
-    auto total = num_of_colliding_pairs * 2 + agents.size();
-    while(neighbors_set.size() < neighbor_size)
-    {
-        vector<int> r(neighbor_size - neighbors_set.size());
-        for (auto i = 0; i < neighbor_size - neighbors_set.size(); i++)
-            r[i] = rand() % total;
-        std::sort(r.begin(), r.end());
-        int sum = 0;
-        for (int i = 0, j = 0; i < agents.size() and j < r.size(); i++)
-        {
-            sum += (int)collision_graph[i].size() + 1;
-            if (sum >= r[j])
-            {
-                neighbors_set.insert(i);
-                while (j < r.size() and sum >= r[j])
-                    j++;
-            }
-        }
-    }
-    neighbor.agents.assign(neighbors_set.begin(), neighbors_set.end());
-    if (screen >= 2)
-        cout << "Generate " << neighbor.agents.size() << " neighbors randomly" << endl;
-    return true;
 }
 
 // Random walk; return the first agent that the agent collides with
@@ -870,7 +653,7 @@ void InitLNS::writeResultToFile(const string & file_name, int sum_of_distances, 
           iteration_stats.size() << "," << average_group_size << "," <<
           iteration_stats.front().runtime << "," << auc << "," <<
           num_LL_expanded << "," << num_LL_generated << "," << num_LL_reopened << "," << num_LL_runs << "," <<
-          preprocessing_time << "," << getSolverName() << "," << instance.getInstanceName() << "," << iteration_stats.back().success << "," << selected_neighbor << "," << neighbor_size << endl;
+          preprocessing_time << "," << getSolverName() << "," << instance.getInstanceName() << "," << iteration_stats.back().success << "," << 0 << "," << neighbor_size << endl;
     stats.close();
 }
 

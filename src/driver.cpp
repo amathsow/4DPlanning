@@ -2,8 +2,6 @@
 #include <boost/tokenizer.hpp>
 #include "LNS.h"
 #include "UAV_CBS.h"
-#include "PIBT/pibt.h"
-#include <unordered_set>
 
 /* Main function */
 int main(int argc, char** argv)
@@ -22,11 +20,10 @@ int main(int argc, char** argv)
 		("screen,s", po::value<int>()->default_value(1),
 		        "screen option (0: none; 1: LNS results; 2:LNS detailed results; 3:MAPF detailed results)")
 		("stats", po::value<std::string>(), "output stats file")
-        ("banditAlgo", po::value<std::string>()->default_value("AlphaUCB"), "Bandit algorithm for Adaptive LNS (Random, Roulette, UCB1, AlphaUCB, EpsilonGreedy,Thompson)")
 
 		// solver
-		("solver", po::value<std::string>()->default_value("LNS"), "solver (LNS, A-BCBS, A-EECBS, UAV-CBS, UAV-ECBS)")
-		("sipp", po::value<bool>()->default_value(true), "Use SIPP as the single-agent solver")
+		("solver", po::value<std::string>()->default_value("LNS"), "solver (LNS)")
+		("sipp", po::value<bool>()->default_value(true), "Use SIPP-FT as the single-agent solver")
 		("seed", po::value<int>()->default_value(0), "Random seed")
 
         // Round-trip delivery parameters
@@ -36,32 +33,13 @@ int main(int argc, char** argv)
         // Direction-based pruning parameter
         ("enablePruning", po::value<bool>()->default_value(true), "Enable direction-based neighbor pruning in SIPP")
 
-        // params for LNS
+        // params for LNS (DTAPP-IICR)
         ("initLNS", po::value<bool>()->default_value(true),
-             "use LNS to find initial solutions if the initial solver fails")
-        ("neighborSize", po::value<int>()->default_value(10), "Size of the neighborhood")
-        ("neighborCandidateSizes", po::value<int>()->default_value(1), "Number of possible neighborhood sizes (bandit adaptation)")
-        ("maxIterations", po::value<int>()->default_value(0), "maximum number of iterations")
-        ("alphaUCB", po::value<double>()->default_value(10000), "parameter alpha of UCB")
-        ("initialEpsilon", po::value<double>()->default_value(0.5), "Initial epsilon greedy")
-        ("lambdaDecay", po::value<double>()->default_value(5), "lambda decay for epsilon greedy")
-        ("decayWindow", po::value<double>()->default_value(100), "sliding window for non stationary environment")
-        ("initAlgo", po::value<std::string>()->default_value("PP"),
-                "MAPF algorithm for finding the initial solution (PP, PPS, PIBT, winPIBT)")
-        ("replanAlgo", po::value<std::string>()->default_value("PP"),
-                "MAPF algorithm for replanning (EECBS, CBS, PP, PPS,PIBT, winPIBT)")
-        ("destroyStrategy", po::value<std::string>()->default_value("Adaptive"),
-                "Heuristics for finding subgroups (Random, RandomWalk, Hotspots, Intersection, Adaptive)")
-        ("pibtWindow", po::value<int>()->default_value(5),
-             "window size for winPIBT")
-        ("winPibtSoftmode", po::value<bool>()->default_value(true),
-             "winPIBT soft mode")
-
-         // params for initLNS
-         ("initDestroyStrategy", po::value<std::string>()->default_value("Collision"),
-          "Heuristics for finding subgroups (Target, Collision, Random, Adaptive)")
+             "use LNS for iterative conflict resolution (DTAPP-IICR)")
+        ("neighborSize", po::value<int>()->default_value(10), "Size of the neighborhood for LNS")
+        ("maxIterations", po::value<int>()->default_value(0), "maximum number of LNS iterations (0 = no limit)")
          
-         // params for UAV-ECBS
+         // params for UAV-ECBS (Batch CBS/ECBS: Japan study paper)	
          ("suboptimalityBound", po::value<double>()->default_value(1.0), "ECBS suboptimality bound (w)")
          ("focalSearch", po::value<bool>()->default_value(false), "Enable focal search in ECBS")
 		;
@@ -75,20 +53,6 @@ int main(int argc, char** argv)
 	}
 	po::notify(vm);
 
-	// Validate banditAlgo
-	std::unordered_set<std::string> valid_bandit_algos = {
-	    "Random", "Roulette", "UCB1", "AlphaUCB", "EpsilonGreedy", "Thompson"
-	};
-	std::string bandit_algo = vm["banditAlgo"].as<std::string>();
-	if (valid_bandit_algos.find(bandit_algo) == valid_bandit_algos.end()) {
-	    std::cerr << "Invalid bandit algorithm: " << bandit_algo << std::endl;
-	    return -1;
-	}
-
-	PIBTPPS_option pipp_option;
-	pipp_option.windowSize = vm["pibtWindow"].as<int>();
-	pipp_option.winPIBTSoft = vm["winPibtSoftmode"].as<bool>();
-
 	srand(static_cast<int>(time(0)));
 
 	Instance instance(vm["map"].as<std::string>(), vm["agents"].as<std::string>(), vm["agentNum"].as<int>());
@@ -98,21 +62,12 @@ int main(int argc, char** argv)
 
 	if (vm["solver"].as<std::string>() == "LNS")
 	{
+	    // DTAPP-IICR: Delivery-Time Aware Prioritized Planning with Iterative Conflict Resolution
 	    LNS lns(instance, time_limit,
-	            vm["initAlgo"].as<std::string>(),
-	            vm["replanAlgo"].as<std::string>(),
-	            vm["destroyStrategy"].as<std::string>(),
 	            vm["neighborSize"].as<int>(),
 	            vm["maxIterations"].as<int>(),
 	            vm["initLNS"].as<bool>(),
-	            vm["initDestroyStrategy"].as<std::string>(),
-	            vm["sipp"].as<bool>(),
-	            screen, pipp_option, vm["banditAlgo"].as<std::string>(),
-	            vm["neighborCandidateSizes"].as<int>(),
-	            vm["alphaUCB"].as<double>(),  
-	            vm["initialEpsilon"].as<double>(),
-	            vm["lambdaDecay"].as<double>(),
-	            vm["decayWindow"].as<double>(),
+	            screen,
 	            vm["roundTrip"].as<bool>(),
 	            vm["deliveryWaitTime"].as<double>(),
 	            vm["enablePruning"].as<bool>());
@@ -121,7 +76,15 @@ int main(int argc, char** argv)
 	    {
 	        lns.validateSolution();
 	        if (vm.count("outputPaths"))
+	        {
 	            lns.writePathsToFile(vm["outputPaths"].as<std::string>());
+	            // Write separate outbound and return paths for round-trip mode
+	            if (vm["roundTrip"].as<bool>())
+	            {
+	                lns.writeOutboundPathsToFile(vm["outputPaths"].as<std::string>());
+	                lns.writeReturnPathsToFile(vm["outputPaths"].as<std::string>());
+	            }
+	        }
 	    }
 	    if (vm.count("output"))
 	        lns.writeResultToFile(vm["output"].as<std::string>());

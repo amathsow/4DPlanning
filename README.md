@@ -1,4 +1,4 @@
-# DTAPP-IICR: Delivery-Time Aware Prioritized Planning with Iterative Conflict Resolution
+# Multi UAVs Preflight Planning in a Shared and Dynamic Airspace
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![AAMAS 2026](https://img.shields.io/badge/AAMAS-2026-blue.svg)](https://aamas2026.org/)
@@ -11,40 +11,23 @@ This repository contains the official implementation of **DTAPP-IICR**, a novel 
 
 ---
 
-## 📖 Citation
-
-If you use this code in your research, please cite our AAMAS 2026 paper:
-
-```bibtex
-@inproceedings{author2026dtapp,
-  title     = {DTAPP-IICR: Delivery-Time Aware Prioritized Planning with Iterative Conflict Resolution for Large-Scale UAV Fleets},
-  author    = {Author, First and Author, Second and Author, Third},
-  booktitle = {Proceedings of the 25th International Conference on Autonomous Agents and Multiagent Systems (AAMAS)},
-  year      = {2026},
-  publisher = {IFAAMAS}
-}
-```
-
----
-
-## 🎥 Demonstration
+## Demonstration
 
 Watch DTAPP-IICR in action planning paths for multiple UAVs in an urban environment with temporal No-Fly Zones:
 
-[![DTAPP-IICR Urban UAV Planning Demo](https://img.youtube.com/vi/RoGFQ7YvAG0/maxresdefault.jpg)](https://youtu.be/RoGFQ7YvAG0)
+![DTAPP-IICR Urban UAV Planning with NFZs](liu_nfz.gif)
 
-**[▶️ Watch Full Demo on YouTube](https://youtu.be/RoGFQ7YvAG0)**
+*Urban UAV delivery scenario showing DTAPP-IICR planning round-trip trajectories while avoiding temporal NFZs (red zones) and inter-agent conflicts.*
 
-*Urban UAV delivery scenario showing DTAPP-IICR planning round-trip trajectories while avoiding temporal NFZs and inter-agent conflicts.*
 
 ---
 
-## 🚀 Key Features
+## Key Features
 
 | Feature | Description |
 |---------|-------------|
-| **Continuous Time** | Geometric conflict detection in continuous time, not discrete timesteps |
-| **Heterogeneous Agents** | Support for UAVs with varying speeds, sizes (radii), and mission profiles |
+| **Continuous Time** | Geometric conflict detection in continuous time |
+| **Heterogeneous Agents** | Support for UAVs with varying speeds, sizes (radii), and starter times |
 | **Temporal NFZs** | Dynamic No-Fly Zones that activate/deactivate over time |
 | **Round-Trip Missions** | Full outbound → delivery wait → return trajectory planning |
 | **3D Airspace** | Native support for 3D voxel-based environments |
@@ -52,7 +35,7 @@ Watch DTAPP-IICR in action planning paths for multiple UAVs in an urban environm
 
 ---
 
-## 🏗️ Algorithm Overview
+##  Algorithm Overview
 
 ### DTAPP-IICR Framework
 
@@ -74,29 +57,51 @@ Our framework operates in three stages:
 
 | Algorithm | Description | Command |
 |-----------|-------------|---------|
-| **DTAPP-IICR** | Full framework with iterative conflict resolution (recommended) | `--initLNS true --enablePruning true` |
-| **DTAPP-PP** | Priority Planning only (no LNS repair) | `--initLNS false --enablePruning true` |
+| **DTAPP-IICR** | Full framework with iterative conflict resolution  | `--initLNS true --enablePruning true` |
+| **DTAPP-PP** | Priority Planning only (no LNS repair: soft constraint is considered as hard constraints) | `--initLNS false --enablePruning true` |
 
 ### Baseline Algorithms
 
-For comparison, we also provide implementations of:
+For comparison, we re-implemented the algorithms from:
+
+> **"Multi-Agent Path Finding for UAV Traffic Management"**  
+> F. Ho, R. Geraldes, A. Gonçalves, A. Salta, M. Cavazza, H. Prendinger — *AAMAS 2019*
 
 | Algorithm | Description | Command |
 |-----------|-------------|---------|
 | **UAV-CBS** | Conflict-Based Search adapted for 3D UAV planning | `--solver UAV-CBS` |
-| **UAV-ECBS** | Enhanced CBS with suboptimality bounds | `--solver UAV-ECBS --suboptimalityBound 2.0` |
+| **UAV-ECBS** | Enhanced CBS with suboptimality bounds | `--solver UAV-ECBS --suboptimalityBound 1.5` |
 
 ---
 
-## 📦 Installation
+## Installation
 
 ### Prerequisites
 
 - **C++ Compiler**: GCC 9+ or Clang 10+ with C++17 support
 - **CMake**: Version 3.16 or higher
-- **Python**: Version 3.10 or higher
-- **Boost**: Version 1.81.0 ([download](https://www.boost.org/))
-- **Eigen3**: Version 3.3+ ([download](https://eigen.tuxfamily.org/))
+- **Python**: Version 3.10+ (for experiment scripts and visualization)
+- **Boost**: [boost.org](https://www.boost.org/) — used for program options parsing
+- **Eigen3**: [eigen.tuxfamily.org](https://eigen.tuxfamily.org/) — used for linear algebra computing
+
+### Installing Dependencies (Ubuntu/Debian)
+
+```bash
+# Update package lists
+sudo apt update
+
+# Install build tools
+sudo apt install build-essential cmake
+
+# Install Eigen library (linear algebra)
+sudo apt install libeigen3-dev
+
+# Install Boost library (program options)
+sudo apt install libboost-all-dev
+
+# Install Python dependencies (for experiments/visualization)
+pip install numpy matplotlib pandas
+```
 
 ### Build Instructions
 
@@ -105,25 +110,21 @@ For comparison, we also provide implementations of:
 git clone https://github.com/your-username/4DPlanning.git
 cd 4DPlanning
 
-# 2. Install Python dependencies
-pip install -r requirements.txt
-
-# 3. Build the C++ planner
+# 2. Build the C++ planner
 cmake -DCMAKE_BUILD_TYPE=Release .
 make -j$(nproc)
 ```
 
 After successful compilation, you will have the `preflight_plan` executable in the project root.
 
----
-
-## 💻 Usage
-
-### Basic Usage
+### Verify Installation
 
 ```bash
-./preflight_plan -m <map_file> -a <scenario_file> -k <num_agents> -t <time_limit> -o <output_file> [options]
+./preflight_plan --help
 ```
+
+---
+
 
 ### Command-Line Arguments
 
@@ -132,13 +133,27 @@ After successful compilation, you will have the `preflight_plan` executable in t
 | `-m, --map` | Path to the 3D map file (`.3dmap`) | Required |
 | `-a, --agents` | Path to the scenario file (`.3dscen`) | Required |
 | `-k, --agentNum` | Number of agents to plan for | Required |
-| `-t, --cutoffTime` | Time limit in seconds | 300 |
-| `-o, --output` | Output file prefix | Required |
+| `-t, --cutoffTime` | Time limit in seconds | 7200 |
+| `-o, --output` | Output file prefix for results CSV | Optional |
+| `--outputPaths` | Output file prefix for path files | Optional |
+| `--stats` | Output file for iteration statistics | Optional |
 | `--roundTrip` | Enable round-trip mission planning | `true` |
-| `--deliveryWaitTime` | Wait time at delivery location (seconds) | 10 |
+| `--deliveryWaitTime` | Wait time at delivery location (timesteps) | 10 |
 | `--initLNS` | Use LNS for conflict resolution | `true` |
+| `--neighborSize` | Size of the neighborhood for LNS | 10 |
 | `--enablePruning` | Enable directional pruning | `true` |
 | `--screen` | Verbosity level (0=silent, 1=normal, 2=verbose) | 1 |
+| `--seed` | Random seed for reproducibility | 0 |
+
+### Output Files
+
+When you specify output options, the following files are generated:
+
+| Option | Files Generated |
+|--------|-----------------|
+| `-o <prefix>` | `<prefix>-LNS.csv` (results), `<prefix>-initLNS.csv` (InitLNS stats) |
+| `--outputPaths <prefix>` | `<prefix>.txt` (full paths), `<prefix>_outbound.txt`, `<prefix>_return.txt` |
+| `--stats <prefix>` | `<prefix>.csv` (iteration statistics) |
 
 ### Example Commands
 
@@ -147,17 +162,28 @@ After successful compilation, you will have the `preflight_plan` executable in t
 ./preflight_plan \
   -m uav_scenarios_nfz/environment_nfz.3dmap \
   -a uav_scenarios_nfz/scenario_0.3dscen \
-  -k 100 -t 300 -o results/dtapp_iicr \
+  -k 100 -t 300 \
+  -o results/dtapp_iicr \
+  --outputPaths results/dtapp_iicr_paths \
   --roundTrip true --deliveryWaitTime 10 \
   --initLNS true --enablePruning true --screen 1
 ```
+
+This generates:
+- `results/dtapp_iicr-LNS.csv` — Solution statistics
+- `results/dtapp_iicr-initLNS.csv` — InitLNS iteration details
+- `results/dtapp_iicr_paths.txt` — Full round-trip paths
+- `results/dtapp_iicr_paths_outbound.txt` — Outbound paths only
+- `results/dtapp_iicr_paths_return.txt` — Return paths only
 
 **Priority Planning (PP) Baseline:**
 ```bash
 ./preflight_plan \
   -m uav_scenarios_nfz/environment_nfz.3dmap \
   -a uav_scenarios_nfz/scenario_0.3dscen \
-  -k 50 -t 300 -o results/pp_baseline \
+  -k 50 -t 300 \
+  -o results/pp_baseline \
+  --outputPaths results/pp_paths \
   --roundTrip true --deliveryWaitTime 10 \
   --initLNS false --enablePruning true --screen 1
 ```
@@ -166,23 +192,89 @@ After successful compilation, you will have the `preflight_plan` executable in t
 ```bash
 # UAV-CBS (Optimal)
 ./preflight_plan --solver UAV-CBS \
-  -m uav_scenarios/environment.3dmap \
-  -a uav_scenarios/scenario_0.3dscen \
-  -k 10 -t 60 -o results/cbs_test \
+  -m uav_scenarios_nfz/environment_nfz.3dmap \
+  -a uav_scenarios_nfz/scenario_0.3dscen \
+  -k 10 -t 60 \
+  -o results/cbs_test \
   --roundTrip true --deliveryWaitTime 10
 
 # UAV-ECBS (Bounded Suboptimal)
 ./preflight_plan --solver UAV-ECBS \
-  -m uav_scenarios/environment.3dmap \
-  -a uav_scenarios/scenario_0.3dscen \
-  -k 10 -t 60 -o results/ecbs_test \
+  -m uav_scenarios_nfz/environment_nfz.3dmap \
+  -a uav_scenarios_nfz/scenario_0.3dscen \
+  -k 10 -t 60 \
+  -o results/ecbs_test \
   --roundTrip true --deliveryWaitTime 10 \
   --suboptimalityBound 2.0 --focalSearch true
 ```
 
 ---
 
-## 🧪 Reproducing Paper Experiments
+## Input File Formats
+
+### 3D Map File (`.3dmap`)
+
+Defines the 3D voxel grid environment with optional temporal No-Fly Zones:
+
+```
+<width> <height> <depth>
+<num_obstacles>
+<obs_x> <obs_y> <obs_z>
+...
+<num_nfz>
+<zone_id> <t_start> <t_end> <num_voxels>
+<voxel_x> <voxel_y> <voxel_z>
+...
+```
+
+**Example:**
+```
+100 100 4
+400
+0 25 2
+0 35 0
+...
+2
+0 482 592 381
+26 60 0
+26 60 1
+...
+1 150 355 456
+30 40 0
+...
+```
+
+### Scenario File (`.3dscen`)
+
+Defines agent start/goal locations and properties:
+
+```
+<width> <height> <depth>
+<num_agents>
+<start_x> <start_y> <start_z> <goal_x> <goal_y> <goal_z> <start_time> <radius> <speed> <optional>
+...
+```
+
+**Example:**
+```
+100 100 4
+500
+41 58 1 23 66 3 5 0.53 4.58 0
+87 34 0 87 32 3 5 0.79 4.49 0
+...
+```
+
+| Field | Description |
+|-------|-------------|
+| `start_x/y/z` | Agent starting position |
+| `goal_x/y/z` | Agent goal/delivery position |
+| `start_time` | Mission start time (timesteps) |
+| `radius` | Agent collision radius |
+| `speed` | Agent speed (voxels per timestep) |
+
+---
+
+## Reproducing Paper Experiments
 
 All experiments from the AAMAS 2026 paper can be reproduced using the scripts in `run_experiments/`.
 
@@ -237,91 +329,29 @@ python plot_urban_results.py
 
 ---
 
-## 📁 Project Structure
+##  Demo
 
-```
-4DPlanning/
-├── src/                    # C++ source files
-│   ├── driver.cpp          # Main entry point
-│   ├── LNS.cpp             # Large Neighborhood Search
-│   ├── InitLNS.cpp         # Initial solution & conflict resolution
-│   ├── SIPP.cpp            # Safe Interval Path Planning
-│   └── ...
-├── inc/                    # C++ header files
-├── experiment1-4/          # Scenario generation scripts
-├── run_experiments/        # Experiment runner scripts & plotting
-├── uav_scenarios_nfz/      # Sample scenarios with NFZs
-├── CMakeLists.txt          # CMake build configuration
-├── requirements.txt        # Python dependencies
-└── README.md               # This file
-```
-
----
-
-## 📊 Input File Formats
-
-### 3D Map File (`.3dmap`)
-
-Defines the 3D voxel grid environment:
-
-```
-type octile3d
-height <rows>
-width <cols>
-depth <layers>
-nfz <num_nfz>
-map
-<layer 0 data>
-...
-<layer n data>
-nfz_data
-<nfz_x> <nfz_y> <nfz_z> <start_time> <end_time>
-...
-```
-
-- `.` = free space
-- `@` or `T` = obstacle
-
-### Scenario File (`.3dscen`)
-
-Defines agent start/goal locations and properties:
-
-```
-version 1
-<bucket> <map_file> <cols> <rows> <depth> <start_x> <start_y> <start_z> <goal_x> <goal_y> <goal_z> <optimal_length> <start_time> <speed> <radius>
-...
-```
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
-
----
-
-## 🙏 Acknowledgments
+##  Acknowledgments
 
 This work builds upon several foundational contributions to Multi-Agent Path Finding:
 
 - [MAPF-LNS2](https://github.com/Jiaoyang-Li/MAPF-LNS2) by Li et al. (AAAI 2022) — Large Neighborhood Search framework
-- [SIPPS](https://github.com/PathPlanning/SIPPS) — Safe Interval Path Planning with Soft Constraints
-- [libMultiRobotPlanning](https://github.com/whoenig/libMultiRobotPlanning) — CBS implementation reference
+- [UNetyEmu](https://github.com/intrig-unicamp/UNetyEmu) — Unity-based simulator for aerial and non-aerial vehicles with integrated network emulation
 
 ---
 
-## 📚 References
+## References
 
-1. J. Li, Z. Chen, D. Harabor, P. J. Stuckey, and S. Koenig. *"MAPF-LNS2: Fast Repairing for Multi-Agent Path Finding via Large Neighborhood Search"*. AAAI 2022. [[Paper]](https://ojs.aaai.org/index.php/AAAI/article/view/21266)
+1. Jiaoyang Li, Zhe Chen, Daniel Harabor, Peter J. Stuckey and Sven Koenig. *"MAPF-LNS2: Fast Repairing for Multi-Agent Path Finding via Large Neighborhood Search"*. In Proceedings of the AAAI Conference on Artificial Intelligence, 2022. [[Paper]](https://ojs.aaai.org/index.php/AAAI/article/view/21266)
 
-2. J. Li et al. *"MAPF-LNS: Anytime Multi-Agent Path Finding via Large Neighborhood Search"*. IJCAI 2021.
+2. Jiaoyang Li, Zhe Chen, Daniel Harabor, Peter J. Stuckey, Sven Koenig. *"Anytime Multi-Agent Path Finding via Large Neighborhood Search"*. In Proceedings of the International Joint Conference on Artificial Intelligence (IJCAI), pages 4127-4135, 2021. [[Paper]](https://www.ijcai.org/proceedings/2021/0568.pdf)
 
-3. T. Phan et al. *"Adaptive Anytime Multi-Agent Path Finding using Bandit-Based Large Neighborhood Search"*. AAAI 2024.
+3. F. Ho, R. Geraldes, A. Gonçalves, A. Salta, M. Cavazza, and H. Prendinger. *"Multi-Agent Path Finding for UAV Traffic Management"*. AAMAS 2019. [[Paper]](https://dl.acm.org/doi/10.5555/3306127.3331795)
 
-4. M. Phillips and M. Likhachev. *"SIPP: Safe Interval Path Planning for Dynamic Environments"*. ICRA 2011.
+4. Rodriguez Cesen, M.; Góes de Castro, A.; Santana, I.; Fontes, R. R.; R. Cesen, F.; Esteve Rothenberg, C. (2025). *"UNetyEmu: Unity-based simulator for aerial and non-aerial vehicles with integrated network emulation"*. In 43rd SBRC 2025, Brazil. [[Paper]](https://doi.org/10.5753/sbrc_estendido.2025.7122)
 
 ---
 
-## 📧 Contact
+##  Contact
 
-For questions or issues, please open a [GitHub Issue](https://github.com/your-username/4DPlanning/issues) or contact the authors.
+For questions or issues, please open a [GitHub Issue](https://github.com/amathsow/4DPlanning/issues) or contact the authors.

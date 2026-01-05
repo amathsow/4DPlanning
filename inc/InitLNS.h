@@ -1,7 +1,8 @@
 #pragma once
 #include "BasicLNS.h"
 
-enum init_destroy_heuristic { TARGET_BASED, COLLISION_BASED, RANDOM_BASED, INIT_COUNT };
+// Destroy heuristic for LNS - only Collision-based is used in DTAPP-IICR
+enum init_destroy_heuristic { COLLISION_BASED };
 
 class InitLNS : public BasicLNS
 {
@@ -10,7 +11,7 @@ public:
     int num_of_colliding_pairs = 0;
 
     InitLNS(const Instance& instance, vector<Agent>& agents, double time_limit,
-            const string & replan_algo_name, const string & init_destroy_name, int neighbor_size, int screen, const string & bandit_algorithm_name, int neighborhoodSizes,
+            int neighbor_size, int screen,
             bool enable_round_trip = false, double delivery_wait_time = 300.0, bool enable_pruning = true);
 
     bool getInitialSolution();
@@ -55,11 +56,7 @@ private:
 
     bool updateCollidingPairs(set<pair<int, int>>& colliding_pairs, int agent_id, const Path& path) const;
 
-    void chooseDestroyHeuristicbyALNS();
-
     bool generateNeighborByCollisionGraph();
-    bool generateNeighborByTarget();
-    bool generateNeighborRandomly();
 
     // int findRandomAgent() const;
     int randomWalk(int agent_id);
