@@ -213,8 +213,6 @@ public:
     
     // ECBS-specific functions
     UAV_CBSNode* selectNodeECBS();
-    void updateFocalList();
-    bool isInFocalBound(UAV_CBSNode* node) const;
     
     // UAV-specific functions from Ho et al. 2019
     // Removed checkSeparationConstraint and calculateSeparationDistance - now using time-to-collision
@@ -254,10 +252,6 @@ public:
     bool isPrunedByBounds(const UAVAgent& agent, int location, int timestep, 
                          const UAV_CBSNode::PruningBounds& bounds);
     
-    // Batching method (Section 4.3 in paper)
-    bool solveBatch(std::vector<UAVAgent>& batch_agents);
-    bool solveIncremental(std::vector<UAVAgent>& agents);
-    
     // Low-level search (CBS A* with geometric constraints)
     UAVPath findPathWithConstraints(const UAVAgent& agent, const std::vector<UAVConstraint>& constraints, double w = 1.0);
     
@@ -291,9 +285,6 @@ public:
     double calculateHeuristic(int from_loc, int to_loc, double speed);
     std::vector<int> getNeighbors(int location);
     std::vector<int> reconstructPath(AStarNode* goal_node);
-    
-    // Round-trip operations (Section 4.4 in paper)
-    UAVPath planRoundTripPath(UAVAgent& agent, const std::vector<UAVConstraint>& constraints);
     
     // Utilities
     void printSolution();

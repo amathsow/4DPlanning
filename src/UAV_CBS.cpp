@@ -404,8 +404,7 @@ bool UAV_CBS::validateNode(UAV_CBSNode* node) {
     return agents_with_paths.size() == agents.size();
 }
 
-// Removed checkSeparationConstraint and calculateSeparationDistance
-// Now using time-to-collision (calculateTimeToCollision) for all geometric conflict detection
+
 
 // Algorithm 1: Spatio-Temporal Pruning from Ho et al. 2019
 void UAV_CBS::computeConflictSets() {
@@ -470,8 +469,7 @@ void UAV_CBS::computeConflictSets() {
              << " pairs need conflict checking (" << pruning_percentage << "%)" << endl;
     }
     
-    // Trust Algorithm 1 - don't disable pruning even if it's aggressive
-    // This is the intended behavior from Ho et al. 2019
+
 }
 
 bool UAV_CBS::hasTemporalOverlap(const UAVAgent& agent1, const UAVAgent& agent2) {
@@ -540,9 +538,6 @@ double UAV_CBS::shortestDistance(const UAVAgent& agent1, const UAVAgent& agent2,
 }
 
 void UAV_CBS::computePruningBounds(UAV_CBSNode* node) {
-    // Simplified spatio-temporal pruning bounds computation
-    // In full implementation, this would use computational geometry
-    // to compute tighter bounds based on agent trajectories
     
     node->pruning_bounds.min_x = 0;
     node->pruning_bounds.max_x = instance.num_of_cols - 1;
@@ -564,47 +559,6 @@ bool UAV_CBS::isPrunedByBounds(const UAVAgent& agent, int location, int timestep
            y < bounds.min_y || y > bounds.max_y ||
            z < bounds.min_z || z > bounds.max_z ||
            timestep < bounds.min_time || timestep > bounds.max_time;
-}
-
-UAVPath UAV_CBS::planRoundTripPath(UAVAgent& agent, const std::vector<UAVConstraint>& constraints) {
-    // For CBS, we use symmetric round-trip assumption:
-    // Total cost = 2 * outbound_cost + delivery_wait_time
-    // So we only plan the outbound path and calculate symmetric cost
-    
-    // Plan only the outbound path (start -> goal) using CBS A* search
-            UAVPath outbound_path = findPathWithConstraints(agent, constraints, suboptimality_bound);
-    
-    // For CBS cost calculation, we'll handle the symmetric cost in the cost computation
-    // The path returned is just the outbound path
-    return outbound_path;
-}
-
-bool UAV_CBS::solveBatch(vector<UAVAgent>& batch_agents) {
-    // Store original agents
-    vector<UAVAgent> original_agents = agents;
-    agents = batch_agents;
-    
-    bool result = solve();
-    
-    // Restore original agents
-    agents = original_agents;
-    return result;
-}
-
-bool UAV_CBS::solveIncremental(vector<UAVAgent>& incremental_agents) {
-    bool all_solved = true;
-    
-    for (auto& agent : incremental_agents) {
-        vector<UAVAgent> single_agent = {agent};
-        if (!solveBatch(single_agent)) {
-            all_solved = false;
-            if (screen >= 1) {
-                cout << "Failed to solve for agent " << agent.id << endl;
-            }
-        }
-    }
-    
-    return all_solved;
 }
 
 void UAV_CBS::printSolution() {
@@ -1603,8 +1557,6 @@ UAV_CBSNode* UAV_CBS::selectNodeECBS() {
              << ", w=" << suboptimality_bound << endl;
     }
     
-    // For ECBS, we want to potentially select suboptimal nodes that have fewer conflicts
-    // This is the key difference from CBS - we trade optimality for conflict reduction
     
     std::vector<UAV_CBSNode*> temp_nodes;
     std::vector<UAV_CBSNode*> focal_list;
@@ -1624,8 +1576,7 @@ UAV_CBSNode* UAV_CBS::selectNodeECBS() {
     UAV_CBSNode* selected_node = nullptr;
     
     if (!focal_list.empty()) {
-        // ECBS heuristic: from focal list, select node with minimum conflicts
-        // This allows accepting higher cost if it reduces conflicts significantly
+
         int min_conflicts = INT_MAX;
         double best_f_in_focal = DBL_MAX;
         
@@ -1633,7 +1584,7 @@ UAV_CBSNode* UAV_CBS::selectNodeECBS() {
             int conflicts = candidate->uav_conflicts.size();
             double candidate_f = candidate->g_val + candidate->h_val;
             
-            // Primary: minimize conflicts, Secondary: minimize f-value
+           
             if (conflicts < min_conflicts || 
                 (conflicts == min_conflicts && candidate_f < best_f_in_focal)) {
                 min_conflicts = conflicts;
@@ -1662,21 +1613,6 @@ UAV_CBSNode* UAV_CBS::selectNodeECBS() {
     }
     
     return selected_node;
-}
-
-void UAV_CBS::updateFocalList() {
-    // This function is now simplified and only used for compatibility
-    // The actual focal search logic is handled in selectNodeECBS()
-}
-
-bool UAV_CBS::isInFocalBound(UAV_CBSNode* node) const {
-    if (open_list.empty()) return false;
-    
-    double current_lowerbound = open_list.top()->g_val + open_list.top()->h_val;
-    double focal_threshold = suboptimality_bound * current_lowerbound;
-    double node_f = node->g_val + node->h_val;
-    
-    return node_f <= focal_threshold;
 }
 
 std::vector<UAVConflict> UAV_CBS::selectPrioritizedConflicts(const std::vector<UAVConflict>& conflicts) {
@@ -1795,79 +1731,7 @@ std::vector<std::vector<int>> UAV_CBS::createSequentialBatches() {
     return batches;
 }
 
-/*
-// Removed old planAgentBatch function
-    // Plan paths for all agents in this batch simultaneously
-    std::vector<UAVPath> batch_paths;
-    
-    for (int agent_id : agent_batch) {
-        // Plan path for this agent considering existing constraints
-        UAVPath path = findPathWithConstraints(agents[agent_id], node->constraints, suboptimality_bound);
-        
-        if (path.empty()) {
-            if (screen >= 2) {
-                cout << "Failed to plan path for agent " << agent_id << " in batch" << endl;
-            }
-            return false;
-        }
-        
-        batch_paths.push_back(path);
-    }
-    
-    // Update node with batch paths
-    updateNodeWithBatchPaths(node, agent_batch, batch_paths);
-    return true;
-}
 
-void UAV_CBS::updateNodeWithBatchPaths(UAV_CBSNode* node, const std::vector<int>& agent_batch, 
-                                       const std::vector<UAVPath>& batch_paths) {
-    // Update node with new paths from batch planning
-    for (int i = 0; i < agent_batch.size(); i++) {
-        int agent_id = agent_batch[i];
-        const UAVPath& new_path = batch_paths[i];
-        
-        // Update or add path for this agent
-        bool found = false;
-        for (auto& path_pair : node->paths) {
-            if (path_pair.first == agent_id) {
-                // Calculate cost difference
-                int old_cost = calculatePathCost(path_pair.second, agent_id);
-                int new_cost = calculatePathCost(new_path, agent_id);
-                
-                node->g_val = node->g_val - old_cost + new_cost;
-                path_pair.second = new_path;
-                found = true;
-                break;
-            }
-        }
-        
-        if (!found) {
-            // Add new path
-            int cost = calculatePathCost(new_path, agent_id);
-            node->paths.push_back({agent_id, new_path});
-            node->g_val += cost;
-        }
-    }
-    
-    // Recompute conflicts after batch update
-    vector<UAVPath> current_paths(agents.size());
-    for (const auto& path_pair : node->paths) {
-        current_paths[path_pair.first] = path_pair.second;
-    }
-    node->uav_conflicts = findConflicts(current_paths);
-}
-
-int UAV_CBS::calculatePathCost(const UAVPath& path, int agent_id) {
-    if (path.empty()) return 0;
-    
-    int outbound_cost = (path.size() - 1) / agents[agent_id].speed;
-    return agents[agent_id].is_round_trip ?
-        (2 * outbound_cost + static_cast<int>(agents[agent_id].delivery_wait_time)) :
-        outbound_cost;
-}
-*/
-
-// Duplicate function definition removed - using the one at line 1416
 
 bool UAV_CBS::processSequentialBatches() {
     auto batch_start_time = high_resolution_clock::now();  // Track total batch processing time
