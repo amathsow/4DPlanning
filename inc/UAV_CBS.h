@@ -36,7 +36,7 @@ struct CapsuleVolume {
 struct UAVConstraint {
     int agent_id;
     CapsuleVolume occupied_space;
-    double conflict_start_time, conflict_end_time;  // Conflict interval IC (use double for precise time)
+    double conflict_start_time, conflict_end_time;  // Conflict interval IC 
     
     UAVConstraint(int agent, const CapsuleVolume& space, double start_t, double end_t)
         : agent_id(agent), occupied_space(space), 
@@ -52,7 +52,7 @@ struct UAVConflict {
     double separation_distance;
     
     // Conflict interval and geometric information
-    double conflict_start_time, conflict_end_time;  // IC interval (use double for precise time)
+    double conflict_start_time, conflict_end_time;  // IC interval 
     CapsuleVolume capsule1, capsule2;            // Occupied spaces
     
     // Default constructor
@@ -79,14 +79,14 @@ struct UAVAgent {
     bool is_round_trip;     // Round-trip operation
     double delivery_wait_time;
     
-    // Path storage (no path planner - CBS uses its own A* search)
+    
     UAVPath path;
     
     UAVAgent(int id, double r, double s, double st, int start_loc, int goal_loc, 
              const Instance& instance, bool round_trip = false, double wait_time = 0.0)
         : id(id), radius(r), speed(s), start_time(st), start_location(start_loc), 
           goal_location(goal_loc), is_round_trip(round_trip), delivery_wait_time(wait_time) {
-        // No path planner initialization - CBS handles path planning internally
+       
     }
 };
 
@@ -157,7 +157,7 @@ private:
     
     // ECBS-specific parameters
     bool use_ecbs = false;           // Enable ECBS mode
-    double suboptimality_bound = 5.0; // w parameter (1.0 = optimal, >1.0 = suboptimal)
+    double suboptimality_bound = 2.0; // w parameter (1.0 = optimal, >1.0 = suboptimal)
     bool use_focal_search = true;     // Enable focal search in low-level (should be true for ECBS)
     
     // Search trees
@@ -199,7 +199,7 @@ public:
     std::vector<UAV_CBSNode*> generateChildren(UAV_CBSNode* node);
     bool validateNode(UAV_CBSNode* node);
     
-    // Enhanced conflict selection and sequential batching (Ho et al. 2019 optimizations)
+    // conflict selection and sequential batching (Ho et al. 2019 optimizations)
     std::vector<UAVConflict> selectPrioritizedConflicts(const std::vector<UAVConflict>& conflicts);
     double calculateConflictPriority(const UAVConflict& conflict);
     std::vector<std::vector<int>> createSequentialBatches();  // Create batches for sequential processing
@@ -214,8 +214,6 @@ public:
     // ECBS-specific functions
     UAV_CBSNode* selectNodeECBS();
     
-    // UAV-specific functions from Ho et al. 2019
-    // Removed checkSeparationConstraint and calculateSeparationDistance - now using time-to-collision
     
     // Geometric conflict detection (Section 3.2 in paper)
     bool detectGeometricConflict(const UAVAgent& agent1, const UAVAgent& agent2,
@@ -289,7 +287,7 @@ public:
     // Utilities
     void printSolution();
     void writeSolutionToFile(const std::string& filename);
-    void writeResultToFile(const std::string& name, bool success = true) const;  // LNS-compatible CSV format
+    void writeResultToFile(const std::string& name, bool success = true) const;  // LNS-compatible CSV format for comparison
     double getSolutionCost();
     bool validateSolution();
     

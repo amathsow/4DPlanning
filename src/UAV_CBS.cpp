@@ -2190,7 +2190,7 @@ std::vector<UAVConstraint> UAV_CBS::createCommittedPathConstraints(int agent_id)
             continue; // Skip spatially distant agents
         }
         
-        // Use coarser temporal sampling to reduce constraint density (Ho et al. 2019)
+        // Use coarser temporal sampling to reduce constraint density 
         // Make temporal sampling much coarser for high agent counts
         int max_constraints_per_path = std::max(2, 5 - static_cast<int>(committed_paths.size()) / 10); // Much fewer constraints as agent count increases
         int time_step_size = std::max(5, static_cast<int>(committed_path.size() / max_constraints_per_path));
