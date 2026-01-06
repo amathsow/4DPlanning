@@ -1,0 +1,32 @@
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+CMakeScripts/
+cmake-build-*/
+
+# Build artifacts
+*.o
+*.a
+*.so
+*.dylib
+preflight_plan
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Output files
+*.csv
+*_outbound
+*_return
+*.txt.paths
+
+# OS
+.DS_Store
+Thumbs.db
+

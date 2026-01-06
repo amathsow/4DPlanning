@@ -138,7 +138,7 @@ After successful compilation, you will have the `preflight_plan` executable in t
 | `--outputPaths` | Output file prefix for path files | Optional |
 | `--stats` | Output file for iteration statistics | Optional |
 | `--roundTrip` | Enable round-trip mission planning | `true` |
-| `--deliveryWaitTime` | Wait time at delivery location (timesteps) | 10 |
+| `--deliveryWaitTime` | Wait time at delivery location (seconds) | 10 |
 | `--initLNS` | Use LNS for conflict resolution | `true` |
 | `--neighborSize` | Size of the neighborhood for LNS | 10 |
 | `--enablePruning` | Enable directional pruning | `true` |
@@ -163,18 +163,18 @@ When you specify output options, the following files are generated:
   -m uav_scenarios_nfz/environment_nfz.3dmap \
   -a uav_scenarios_nfz/scenario_0.3dscen \
   -k 100 -t 300 \
-  -o results/dtapp_iicr \
-  --outputPaths results/dtapp_iicr_paths \
+  -o dtapp_iicr_solution \
+  --outputPaths dtapp_iicr_paths \
   --roundTrip true --deliveryWaitTime 10 \
   --initLNS true --enablePruning true --screen 1
 ```
 
 This generates:
-- `results/dtapp_iicr-LNS.csv` — Solution statistics
-- `results/dtapp_iicr-initLNS.csv` — InitLNS iteration details
-- `results/dtapp_iicr_paths.txt` — Full round-trip paths
-- `results/dtapp_iicr_paths_outbound.txt` — Outbound paths only
-- `results/dtapp_iicr_paths_return.txt` — Return paths only
+- `dtapp_iicr_solution-LNS.csv` — Solution statistics
+- `dtapp_iicr_solution-initLNS.csv` — InitLNS iteration details
+- `dtapp_iicr_paths.txt` — Full round-trip paths
+- `dtapp_iicr_paths_outbound.txt` — Outbound paths only
+- `dtapp_iicr_paths_return.txt` — Return paths only
 
 **Priority Planning (PP) Baseline:**
 ```bash
@@ -182,8 +182,8 @@ This generates:
   -m uav_scenarios_nfz/environment_nfz.3dmap \
   -a uav_scenarios_nfz/scenario_0.3dscen \
   -k 50 -t 300 \
-  -o results/pp_baseline \
-  --outputPaths results/pp_paths \
+  -o pp_baseline \
+  --outputPaths pp_paths \
   --roundTrip true --deliveryWaitTime 10 \
   --initLNS false --enablePruning true --screen 1
 ```
@@ -195,7 +195,7 @@ This generates:
   -m uav_scenarios_nfz/environment_nfz.3dmap \
   -a uav_scenarios_nfz/scenario_0.3dscen \
   -k 10 -t 60 \
-  -o results/cbs_test \
+  -o cbs_test \
   --roundTrip true --deliveryWaitTime 10
 
 # UAV-ECBS (Bounded Suboptimal)
@@ -203,7 +203,7 @@ This generates:
   -m uav_scenarios_nfz/environment_nfz.3dmap \
   -a uav_scenarios_nfz/scenario_0.3dscen \
   -k 10 -t 60 \
-  -o results/ecbs_test \
+  -o ecbs_test \
   --roundTrip true --deliveryWaitTime 10 \
   --suboptimalityBound 2.0 --focalSearch true
 ```
