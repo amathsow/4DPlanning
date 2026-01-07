@@ -78,12 +78,6 @@ int main(int argc, char** argv)
 	        if (vm.count("outputPaths"))
 	        {
 	            lns.writePathsToFile(vm["outputPaths"].as<std::string>());
-	            // Write separate outbound and return paths for round-trip mode
-	            if (vm["roundTrip"].as<bool>())
-	            {
-	                lns.writeOutboundPathsToFile(vm["outputPaths"].as<std::string>());
-	                lns.writeReturnPathsToFile(vm["outputPaths"].as<std::string>());
-	            }
 	        }
 	    }
 	    if (vm.count("output"))
