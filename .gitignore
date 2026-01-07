@@ -9,7 +9,6 @@ cmake-build-*/
 # Build artifacts
 *.o
 *.a
-*.so
 *.dylib
 preflight_plan
 
