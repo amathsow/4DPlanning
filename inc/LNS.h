@@ -56,5 +56,5 @@ private:
     
     int calculateSpeedAwareCost() const;
     std::tuple<int, int, int> calculateRoundTripCosts() const;
-    std::pair<Path, Path> splitRoundTripPath(const Path& full_path) const;
+    std::pair<Path, Path> splitRoundTripPath(const Path& full_path, int goal_location) const;
 };

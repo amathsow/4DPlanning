@@ -673,7 +673,8 @@ void LNS::writeOutboundPathsToFile(const string & base_file_name) const
 
     for (const auto &agent : agents)
     {
-        auto [outbound_path, return_path] = splitRoundTripPath(agent.path);
+        int goal_loc = agent.path_planner->goal_location;
+        auto [outbound_path, return_path] = splitRoundTripPath(agent.path, goal_loc);
         
         // Include agent ID, radius, and speed in the header
         output << "Agent " << agent.id 
@@ -712,7 +713,8 @@ void LNS::writeReturnPathsToFile(const string & base_file_name) const
 
     for (const auto &agent : agents)
     {
-        auto [outbound_path, return_path] = splitRoundTripPath(agent.path);
+        int goal_loc = agent.path_planner->goal_location;
+        auto [outbound_path, return_path] = splitRoundTripPath(agent.path, goal_loc);
         
         // Include agent ID, radius, and speed in the header
         output << "Agent " << agent.id 
@@ -834,7 +836,7 @@ std::tuple<int, int, int> LNS::calculateRoundTripCosts() const {
 }
 
 // Helper function to split round-trip path into outbound and return segments
-std::pair<Path, Path> LNS::splitRoundTripPath(const Path& full_path) const {
+std::pair<Path, Path> LNS::splitRoundTripPath(const Path& full_path, int goal_location) const {
     Path outbound_path;
     Path return_path;
     
@@ -851,54 +853,41 @@ std::pair<Path, Path> LNS::splitRoundTripPath(const Path& full_path) const {
         return std::make_pair(full_path, return_path);
     }
     
-    // Find the delivery location (where agent stays for wait_timesteps)
-    // Look for a sequence of identical locations
+    // Find when agent first arrives at the GOAL location (delivery point)
     int delivery_start = -1;
     int delivery_end = -1;
     
-    for (int t = 0; t < total_timesteps - wait_timesteps; t++) {
-        bool is_waiting = true;
-        int current_location = full_path[t].location;
-        
-        // Check if agent stays at same location for wait_timesteps
-        for (int w = 0; w < wait_timesteps && (t + w) < total_timesteps; w++) {
-            if (full_path[t + w].location != current_location) {
-                is_waiting = false;
-                break;
-            }
-        }
-        
-        if (is_waiting) {
+    for (int t = 0; t < total_timesteps; t++) {
+        if (full_path[t].location == goal_location) {
             delivery_start = t;
-            delivery_end = t + wait_timesteps - 1;
             break;
         }
     }
     
     if (delivery_start == -1) {
-        // Couldn't find clear delivery waiting period, split roughly in half
-        int split_point = (total_timesteps - wait_timesteps) / 2;
-        
-        // Outbound path: from start to split point
-        for (int t = 0; t <= split_point; t++) {
-            outbound_path.push_back(full_path[t]);
+        // Agent never reaches goal - return full path as outbound
+        return std::make_pair(full_path, return_path);
+    }
+    
+    // Find when agent leaves the goal location (end of delivery waiting)
+    // This includes both the explicit wait time and any conflict-avoidance waiting
+    delivery_end = delivery_start;
+    for (int t = delivery_start; t < total_timesteps; t++) {
+        if (full_path[t].location == goal_location) {
+            delivery_end = t;
+        } else {
+            break; // Agent started moving away from goal
         }
-        
-        // Return path: from split point + wait time to end
-        for (int t = split_point + wait_timesteps; t < total_timesteps; t++) {
-            return_path.push_back(full_path[t]);
-        }
-    } else {
-        // Clear delivery period found
-        // Outbound path: from start to delivery start
-        for (int t = 0; t <= delivery_start; t++) {
-            outbound_path.push_back(full_path[t]);
-        }
-        
-        // Return path: from delivery end to final destination
-        for (int t = delivery_end; t < total_timesteps; t++) {
-            return_path.push_back(full_path[t]);
-        }
+    }
+    
+    // Outbound path: from start until first arrival at goal (inclusive)
+    for (int t = 0; t <= delivery_start; t++) {
+        outbound_path.push_back(full_path[t]);
+    }
+    
+    // Return path: from last position at goal until end (includes waiting at goal + return journey)
+    for (int t = delivery_end; t < total_timesteps; t++) {
+        return_path.push_back(full_path[t]);
     }
     
     return std::make_pair(outbound_path, return_path);
