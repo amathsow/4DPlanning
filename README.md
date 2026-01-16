@@ -331,6 +331,21 @@ python plot_urban_results.py
 
 ##  Demo
 
+To run the demo:
+
+```bash
+cd demo
+python runDemo_DTAPP-IICR.py
+```
+
+The LiUSmall.x86_64 file containing an exported version of the UNetyEmu simulator will be executed:
+
+![Demo Agent DTAPP-IICR](demo_agent.png)
+
+During the simulation, you will be able to follow the flight of the drones while interacting with some visual components. At any time during the simulation, you can click on the button in the lower right corner to show or hide the menu with all the available options that you can use with your keyboard keys:
+
+![Demo Menu DTAPP-IICR](demo_menu.png)
+
 ##  Acknowledgments
 
 This work builds upon several foundational contributions to Multi-Agent Path Finding:
