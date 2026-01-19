@@ -331,20 +331,28 @@ python plot_urban_results.py
 
 ##  Demo
 
-To run the demo:
+To run the demo, execute the following:
 
 ```bash
 cd demo
 python runDemo_DTAPP-IICR.py
 ```
 
-The LiUSmall.x86_64 file containing an exported version of the UNetyEmu simulator will be executed:
+This code will run the `LiUSmall.x86_64` program, which contains an exported version of the UNetyEmu simulator using a 3D map of a small part of Linköping University.
 
 ![Demo Agent DTAPP-IICR](demo_agent.png)
 
-During the simulation, you will be able to follow the flight of the drones while interacting with some visual components. At any time during the simulation, you can click on the button in the lower right corner to show or hide the menu with all the available options that you can use with your keyboard keys:
+During the simulation, it is possible to observe the outbound and return routes of 100 drones with different size and speed characteristics. The drones start the simulation by carrying a package and taking off at an altitude of 2 meters from their initial position. After that, they wait until the second marks their departure time and execute their planned outbound route using our proposed algorithm. Upon reaching their destination, and during 10 seconds, the drones land, deliver the package, and take off again to immediately begin the planned return route.
+
+You will be able to follow the flight of the drones while interacting with some visual components. At any time during the simulation, you can click on the button in the lower right corner to show or hide the menu with all the available options that you can use with your keyboard keys:
 
 ![Demo Menu DTAPP-IICR](demo_menu.png)
+
+For this demonstration, we used map `uav_scenarios_nfz/LiUSmall3DMap_demo.3dmap` with two no-fly zones and scenario `uav_scenarios_nfz/scenario_demo.3dscen` with 100 drones in the scene distributed across three hubs. The starting positions were selected randomly within each hub, while the package delivery positions were added randomly throughout the map, considering not only the ground but also the roofs of buildings.
+
+The simulation takes about 6 minutes to complete all the routes for the 100 drones. After that, the drones will remain turned off in the positions where they started.
+
+---
 
 ##  Acknowledgments
 
@@ -352,6 +360,8 @@ This work builds upon several foundational contributions to Multi-Agent Path Fin
 
 - [MAPF-LNS2](https://github.com/Jiaoyang-Li/MAPF-LNS2) by Li et al. (AAAI 2022) — Large Neighborhood Search framework
 - [UNetyEmu](https://github.com/intrig-unicamp/UNetyEmu) — Unity-based simulator for aerial and non-aerial vehicles with integrated network emulation
+
+This work was supported by Ericsson Telecomunicações Ltda., and by the São Paulo Research Foundation~(FAPESP)~\fapesp, grant \texttt{2021/00199-8}, CPE SMARTNESS~\smartness. 
 
 ---
 
