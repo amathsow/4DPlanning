@@ -361,7 +361,7 @@ This work builds upon several foundational contributions to Multi-Agent Path Fin
 - [MAPF-LNS2](https://github.com/Jiaoyang-Li/MAPF-LNS2) by Li et al. (AAAI 2022) — Large Neighborhood Search framework
 - [UNetyEmu](https://github.com/intrig-unicamp/UNetyEmu) — Unity-based simulator for aerial and non-aerial vehicles with integrated network emulation
 
-This work was supported by Ericsson Telecomunicações Ltda., and by the São Paulo Research Foundation (FAPESP), grant 2021/00199-8, CPE SMARTNESS.
+This work is supported in part by Sweden’s Innovation Agency Vinnova (Projects 2022-02671 DyMuDRoP and  2024-01322 AHA-IMPUT). Also, this work was supported by Ericsson Telecomunicações Ltda., and by the São Paulo Research Foundation (FAPESP), grant 2021/00199-8, CPE SMARTNESS.
 
 ---
 
