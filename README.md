@@ -9,6 +9,8 @@
 
 This repository contains the official implementation of **DTAPP-IICR**, a novel preflight planning framework for large-scale Unmanned Aerial Vehicle (UAV) fleets in dynamic, shared airspace. The framework addresses key challenges in Unmanned Traffic Management (UTM), including temporal No-Fly Zones (NFZs), heterogeneous vehicle profiles, and complex round-trip mission profiles.
 
+📄 [Pre-print arXiv version](https://doi.org/10.48550/arXiv.2602.12055)
+
 ---
 
 ## Demonstration
