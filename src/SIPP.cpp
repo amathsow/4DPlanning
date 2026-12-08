@@ -1,6 +1,7 @@
 #include "SIPP.h"
 #include <limits>
 #include <cmath>
+#include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -174,6 +175,11 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
     
     // Regular single-trip planning
     reset();
+    // [fix] InitLNS: let the search see the other UAVs (it lands at its destination: exempt there)
+    soft_check = soft_collision && constraint_table.path_table_for_CAT != nullptr;
+    soft_handover_cell = -1;
+    if (soft_check)
+        constraint_table.prepareSeparationIndex(agent_id, goal_location);
     
     // Create reservation table for hard constraints only (obstacles, NFZ)
     // Pass agent_id so ReservationTable can access PathTable for geometric collision detection
@@ -298,7 +304,17 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
                 // Then check geometric collision
                 bool has_geometric_collision = false;
                 
-                if (next_location != curr->location) {
+                if (soft_check) {
+                    // [fix] in-flight check against the other UAVs' paths (search time = path index):
+                    // the arrival sample at next (not the arrival at the delivery point, which is the
+                    // handover) and, after the first move, the samples spent at curr before moving
+                    const int arrival_idx = static_cast<int>(std::lround(arrival_time));
+                    if (next_location != soft_handover_cell)
+                        has_geometric_collision = softBlocked(next_location, arrival_idx, arrival_idx, constraint_table);
+                    if (!has_geometric_collision && curr->parent != nullptr)
+                        has_geometric_collision = softBlocked(curr->location, static_cast<int>(std::lround(curr->timestep)) + 1,
+                                                              arrival_idx - 1, constraint_table);
+                } else if (next_location != curr->location) {
                     // Moving - check geometric collision during move
                     double move_start_time = static_cast<double>(curr->timestep);
                     double move_end_time = static_cast<double>(arrival_timestep_int);
@@ -372,7 +388,12 @@ Path SIPP::findPath(const ConstraintTable& constraint_table)
             }
 
             // Handle geometric collisions during waiting based on soft_collision mode
-            bool geom_wait_collision = constraint_table.hasGeometricCollisionDuringWait(
+            // [fix] in-flight check of the samples spent waiting (the start node is on the ground)
+            bool geom_wait_collision = soft_check
+                ? (curr->parent != nullptr &&
+                   softBlocked(curr->location, static_cast<int>(std::lround(curr->timestep)) + 1,
+                               static_cast<int>(std::lround(wait_start_time)), constraint_table))
+                : constraint_table.hasGeometricCollisionDuringWait(
                    this->agent_id, curr->location, curr->timestep + this->start_time, wait_start_time + this->start_time);
 
             if (!soft_collision && geom_wait_collision) {
@@ -862,15 +883,25 @@ bool SIPP::dominanceCheck(SIPPNode* new_node)
 Path SIPP::planRoundTripPath(const ConstraintTable& constraint_table) {
     int original_start = start_location;
     int delivery_goal = goal_location;
+    // [fix] InitLNS: let the search see the other UAVs (both legs use the same snapshot of their paths)
+    soft_check = soft_collision && constraint_table.path_table_for_CAT != nullptr;
+    if (soft_check)
+        constraint_table.prepareSeparationIndex(agent_id);
     
     // Step 1: Plan outbound leg (start -> delivery goal)
+    soft_handover_cell = delivery_goal;
     Path outbound_path = planSingleLeg(original_start, delivery_goal, start_time, constraint_table);
+    soft_handover_cell = -1;
     if (outbound_path.empty()) {
         return Path(); // Return empty path if outbound fails
     }
+    const int outbound_conflicts = num_collisions;   // [fix] updatePath of the return leg overwrites it
     
     // Calculate arrival time at delivery location
-    double arrival_time = start_time + (outbound_path.size() - 1);
+    // [fix] the leg search runs in absolute time (path index = time; the UAV sits at its hub until its
+    // start time), so the arrival time is the last index. Adding start_time again delayed the return by
+    // start_time + the outbound duration: UAVs stayed 38-293 steps at the delivery point instead of W.
+    double arrival_time = static_cast<double>(outbound_path.size() - 1);
     double delivery_start_time = arrival_time;
     double delivery_end_time = delivery_start_time + delivery_wait_time;
     
@@ -883,6 +914,8 @@ Path SIPP::planRoundTripPath(const ConstraintTable& constraint_table) {
         return Path(); // Return empty path if return fails
     }
     
+    num_collisions += outbound_conflicts;   // [fix] conflicts of both legs
+
     // Step 4: Combine all three segments
     Path complete_path = combinePathSegments(outbound_path, waiting_path, return_path);
     
@@ -1028,7 +1061,17 @@ Path SIPP::planSingleLeg(int start_loc, int goal_loc, double start_time_leg,
                 // Then check geometric collision
                 bool has_geometric_collision = false;
                 
-                if (next_location != curr->location) {
+                if (soft_check) {
+                    // [fix] in-flight check against the other UAVs' paths (search time = path index):
+                    // the arrival sample at next (not the arrival at the delivery point, which is the
+                    // handover) and, after the first move, the samples spent at curr before moving
+                    const int arrival_idx = static_cast<int>(std::lround(arrival_time));
+                    if (next_location != soft_handover_cell)
+                        has_geometric_collision = softBlocked(next_location, arrival_idx, arrival_idx, constraint_table);
+                    if (!has_geometric_collision && curr->parent != nullptr)
+                        has_geometric_collision = softBlocked(curr->location, static_cast<int>(std::lround(curr->timestep)) + 1,
+                                                              arrival_idx - 1, constraint_table);
+                } else if (next_location != curr->location) {
                     // Moving - check geometric collision during move
                     double move_start_time = static_cast<double>(curr->timestep);
                     double move_end_time = static_cast<double>(arrival_timestep_int);
@@ -1103,7 +1146,12 @@ Path SIPP::planSingleLeg(int start_loc, int goal_loc, double start_time_leg,
             }
             
             // Handle geometric collisions during waiting based on soft_collision mode
-            bool geom_wait_collision = constraint_table.hasGeometricCollisionDuringWait(
+            // [fix] in-flight check of the samples spent waiting (the start node is on the ground)
+            bool geom_wait_collision = soft_check
+                ? (curr->parent != nullptr &&
+                   softBlocked(curr->location, static_cast<int>(std::lround(curr->timestep)) + 1,
+                               static_cast<int>(std::lround(wait_start_time)), constraint_table))
+                : constraint_table.hasGeometricCollisionDuringWait(
                    this->agent_id, curr->location, curr->timestep + this->start_time, wait_start_time + this->start_time);
 
             if (!soft_collision && geom_wait_collision) {
@@ -1155,6 +1203,16 @@ Path SIPP::planSingleLeg(int start_loc, int goal_loc, double start_time_leg,
     return path;
 }
 
+bool SIPP::softBlocked(int loc, int t_from, int t_to, const ConstraintTable& constraint_table) const
+{
+    if (t_from > t_to) return false;
+    int forever;
+    const std::vector<int>& bt = constraint_table.blockedTimes(loc, forever);
+    if (t_to >= forever) return true;
+    auto it = std::lower_bound(bt.begin(), bt.end(), t_from);
+    return it != bt.end() && *it <= t_to;
+}
+
 Path SIPP::generateWaitingPath(int location, double start_time_wait, double wait_duration) {
     Path waiting_path;
     
@@ -1181,7 +1239,9 @@ Path SIPP::combinePathSegments(const Path& outbound, const Path& waiting, const 
     }
     
     // Add return path (excluding the first timestep to avoid duplication)
-    for (size_t i = 1; i < return_path.size(); ++i) {
+    // [fix] the return leg is planned in absolute time as well (index = time, the UAV at the delivery
+    // point until it may leave), so continue at the index reached so far
+    for (size_t i = std::max<size_t>(1, combined_path.size()); i < return_path.size(); ++i) {
         combined_path.push_back(return_path[i]);
     }
     

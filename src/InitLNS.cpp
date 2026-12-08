@@ -1,4 +1,13 @@
 #include "InitLNS.h"
+
+// [fix] Only in-flight conflicts are counted: a UAV at its start cell (take-off) or at the last cell of
+// its path (landing: the hub for a round trip, the destination for a one-way trip), or doing its parcel
+// handover at the delivery point (ConstraintTable::handoverWindow), is not checked.
+static bool notInFlight(const Path& p, int t, size_t loc, const std::pair<int, int>& handover)
+{
+    return loc == (size_t)p.front().location || loc == (size_t)p.back().location ||
+           (handover.first <= t && t <= handover.second);
+}
 #include <queue>
 #include <algorithm>
 //#include "GCBS.h"
@@ -135,43 +144,94 @@ bool InitLNS::run()
     }
 
     printResult();
+    if (num_of_colliding_pairs > 0)
+        printRemainingCollisions();
     return (num_of_colliding_pairs == 0);
+}
+
+// [diagnostic] the search and the collision graph must agree: a path the search found conflict-free must
+// not create colliding pairs (if it does, the search cannot see that conflict and LNS cannot repair it)
+void InitLNS::reportMismatch(int id, size_t new_pairs)
+{
+    if (agents[id].path_planner->num_collisions != 0 || new_pairs == 0)
+        return;
+    if (++num_mismatches <= 10)
+        cout << "[check] agent " << id << ": the search reported no conflict but its path adds " << new_pairs
+             << " colliding pair(s)" << endl;
+}
+
+// [diagnostic] where the colliding pairs left at the end collide (same rule as hasCollision)
+void InitLNS::printRemainingCollisions() const
+{
+    cout << "[check] search/collision-graph mismatches: " << num_mismatches << endl;
+    int shown = 0;
+    for (int i = 0; i < (int)agents.size() && shown < 10; i++) {
+        for (int j : collision_graph[i]) {
+            if (j <= i || shown >= 10) continue;
+            const Agent* ag[2] = {&agents[i], &agents[j]};
+            std::pair<int, int> ho[2];
+            int lift[2], land[2];
+            for (int k = 0; k < 2; k++) {
+                const Path& p = ag[k]->path;
+                ho[k] = ConstraintTable::handoverWindow(p, ag[k]->path_planner->start_location,
+                                                        ag[k]->path_planner->goal_location);
+                lift[k] = 0;
+                while (lift[k] + 1 < (int)p.size() && p[lift[k]].location == p.front().location) lift[k]++;
+                land[k] = (int)p.size() - 1;
+                while (land[k] > 0 && p[land[k]].location == p.back().location) land[k]--;
+            }
+            const double sep = ag[0]->path_planner->radius + ag[1]->path_planner->radius +
+                               ConstraintTable::global_safety_distance;
+            const int max_time = (int)std::max(ag[0]->path.size(), ag[1]->path.size());
+            int first = -1, count = 0;
+            double first_dist = 0;
+            for (int t = 0; t < max_time; t++) {
+                size_t loc[2];
+                bool skip = false;
+                for (int k = 0; k < 2; k++) {
+                    const Path& p = ag[k]->path;
+                    loc[k] = (t < (int)p.size()) ? p[t].location : p.back().location;
+                    if (notInFlight(p, t, loc[k], ho[k])) skip = true;
+                }
+                if (skip) continue;
+                const double d = std::sqrt(
+                    std::pow(instance.getColCoordinate(loc[0]) - instance.getColCoordinate(loc[1]), 2) +
+                    std::pow(instance.getRowCoordinate(loc[0]) - instance.getRowCoordinate(loc[1]), 2) +
+                    std::pow(instance.getDepthCoordinate(loc[0]) - instance.getDepthCoordinate(loc[1]), 2));
+                if (d < sep) { if (first < 0) { first = t; first_dist = d; } count++; }
+            }
+            cout << "[check] remaining pair (" << i << ", " << j << "): " << count << " conflicting steps, first at t="
+                 << first << ", distance " << first_dist << " < " << sep << endl;
+            for (int k = 0; k < 2 && first >= 0; k++) {
+                const Path& p = ag[k]->path;
+                const size_t l = (first < (int)p.size()) ? p[first].location : p.back().location;
+                cout << "    UAV " << ag[k]->id << " start " << ag[k]->path_planner->start_time << " at ("
+                     << instance.getColCoordinate(l) << "," << instance.getRowCoordinate(l) << ","
+                     << instance.getDepthCoordinate(l) << "): " << (first - lift[k] + 1) << " step(s) after take-off, "
+                     << (land[k] - first + 1) << " before landing";
+                if (ho[k].first <= ho[k].second)
+                    cout << ", handover " << ho[k].first << ".." << ho[k].second;
+                cout << endl;
+            }
+            shown++;
+        }
+    }
 }
 
 bool InitLNS::runPP()
 {
     auto agents_to_plan = neighbor.agents;
-    //std::random_shuffle(agents_to_plan.begin(), agents_to_plan.end()); // Keep this commented
-    
-    // *** Sort the selected agents by their start times ***
-    std::sort(agents_to_plan.begin(), agents_to_plan.end(), 
-              [this](int a, int b) { // Lambda function for comparison
-                  return agents[a].path_planner->start_time < agents[b].path_planner->start_time; 
-              });
 
-    
-    // *** Randomize order for agents with the same start time ***
+    // [fix] Repair order: random priorities within the group, as in MAPF-LNS2 (Alg. 3 line 13 does not fix
+    // the order; the initial plan in getInitialSolution keeps the start-time order). With the start-time
+    // order the earlier UAV of a colliding pair was always replanned first, without seeing the later one,
+    // so it took the same path again; when the later UAV cannot avoid it (e.g. its fixed take-off is next
+    // to the earlier UAV's route) the pair was never repaired, however long LNS ran.
     if (agents_to_plan.size() > 1) {
-        // Create a properly seeded random engine
-        std::random_device rd;  
-        std::mt19937 rng(rd()); 
-        
-        size_t block_start = 0;
-        for (size_t i = 1; i <= agents_to_plan.size(); ++i) {
-            // Check if we are at the end or if the next agent has a different start time
-            if (i == agents_to_plan.size() || 
-                agents[agents_to_plan[i]].path_planner->start_time != agents[agents_to_plan[block_start]].path_planner->start_time)
-            {
-                // If the block has more than one agent, shuffle it
-                if (i - block_start > 1) {
-                    std::shuffle(agents_to_plan.begin() + block_start, agents_to_plan.begin() + i, rng);
-                }
-                // Start a new block
-                block_start = i;
-            }
-        }
+        std::random_device rd;
+        std::mt19937 rng(rd());
+        std::shuffle(agents_to_plan.begin(), agents_to_plan.end(), rng);
     }
-    // *************************************************
 
     if (screen >= 2) {
         cout<<"Neighbors_set: ";
@@ -183,6 +243,10 @@ bool InitLNS::runPP()
     auto p = agents_to_plan.begin();
     neighbor.sum_of_costs = 0;
     neighbor.colliding_pairs.clear();
+    // [fix] agents of the neighbourhood not replanned yet must not be checked against their old paths
+    // (they are restored from neighbor.old_paths if the replanning is rejected)
+    for (int a : agents_to_plan)
+        agents[a].path.clear();
     runtime = ((fsec)(Time::now() - start_time)).count();
     double T = min(time_limit - runtime, replan_time_limit);
     auto time = Time::now();
@@ -253,10 +317,10 @@ bool InitLNS::runPP()
             cout << "WARNING: Agent " << id << " replanned path violates NFZ constraints!" << endl;
         }
         
-        if (agents[id].path_planner->num_collisions > 0)
-            updateCollidingPairs(neighbor.colliding_pairs, agents[id].id, agents[id].path);
-        assert(agents[id].path_planner->num_collisions > 0 or
-            !updateCollidingPairs(neighbor.colliding_pairs, agents[id].id, agents[id].path));
+        // [fix] always check: the search's own count missed pairs (it never saw the other UAVs)
+        const size_t pairs_before = neighbor.colliding_pairs.size();
+        updateCollidingPairs(neighbor.colliding_pairs, agents[id].id, agents[id].path);
+        reportMismatch(id, neighbor.colliding_pairs.size() - pairs_before);
         // Calculate speed-aware cost for this agent
         double agent_speed = agents[id].path_planner->speed;
         int path_length = agents[id].path.size() - 1;
@@ -424,8 +488,9 @@ bool InitLNS::getInitialSolution()
             cout << "WARNING: Agent " << id << " path violates NFZ constraints!" << endl;
         }
         
-        if (agents[id].path_planner->num_collisions > 0)
-            updateCollidingPairs(colliding_pairs, agents[id].id, agents[id].path);
+        const size_t pairs_before = colliding_pairs.size();
+        updateCollidingPairs(colliding_pairs, agents[id].id, agents[id].path);   // [fix] always check
+        reportMismatch(id, colliding_pairs.size() - pairs_before);
         sum_of_costs += (int)agents[id].path.size() - 1;
         remaining_agents--;
         path_table.insertPath(agents[id].id, agents[id].path);
@@ -453,6 +518,7 @@ bool InitLNS::getInitialSolution()
     // Build collision graph with speed-aware collision detection
     collision_graph.clear();
     collision_graph.resize(agents.size());
+    num_of_colliding_pairs = 0;   // [fix] recounted below over all pairs (was added on top of the count above)
     
     for (int i = 0; i < agents.size(); i++)
     {
@@ -480,9 +546,15 @@ bool InitLNS::updateCollidingPairs(set<pair<int, int>>& colliding_pairs, int age
         if (i == agent_id) continue;
         
         const Path& other_path = agents[i].path;
+        if (path.empty() || other_path.empty()) continue;   // [fix] not planned (yet)
         double agent_radius = agents[agent_id].path_planner->radius;
         double other_radius = agents[i].path_planner->radius;
-        double safety_distance = agent_radius + other_radius;
+        // [fix] same separation as hasCollision and the paper (r_i + r_j + gamma)
+        double safety_distance = agent_radius + other_radius + ConstraintTable::global_safety_distance;
+        const std::pair<int, int> ho1 = ConstraintTable::handoverWindow(path,
+            agents[agent_id].path_planner->start_location, agents[agent_id].path_planner->goal_location);
+        const std::pair<int, int> ho2 = ConstraintTable::handoverWindow(other_path,
+            agents[i].path_planner->start_location, agents[i].path_planner->goal_location);
         
         // Check for collisions between the two paths
         int max_time = max(path.size(), other_path.size());
@@ -492,6 +564,8 @@ bool InitLNS::updateCollidingPairs(set<pair<int, int>>& colliding_pairs, int age
             // Get positions at time t (stay at goal if path is shorter)
             size_t agent_loc = (t < path.size()) ? path[t].location : path.back().location;
             size_t other_loc = (t < other_path.size()) ? other_path[t].location : other_path.back().location;
+            if (notInFlight(path, t, agent_loc, ho1) || notInFlight(other_path, t, other_loc, ho2))
+                continue;   // [fix] take-off, landing, handover
             
             // Calculate 3D distance between locations using coordinates
             int agent_x = instance.getColCoordinate(agent_loc);
@@ -542,7 +616,7 @@ bool InitLNS::generateNeighborByCollisionGraph()
         while ((int)neighbors_set.size() < neighbor_size && count < 10)
         {
             int a1 = *std::next(neighbors_set.begin(), rand() % neighbors_set.size());
-            int a2 = randomWalk(a1);
+            int a2 = randomWalk(a1, neighbors_set);   // [paper Case 1] geometric walk, new UAVs only
             if (a2 != NO_AGENT)
                 neighbors_set.insert(a2);
             else
@@ -566,27 +640,67 @@ bool InitLNS::generateNeighborByCollisionGraph()
 
 }
 
-// Random walk; return the first agent that the agent collides with
-int InitLNS::randomWalk(int agent_id)
+// [paper Sec. 4.5, Case 1] Spatial random walk. Start at agent_id's position at a random time index t of
+// its path, then move to a random cell of the 26-neighbourhood or wait, one step per time index. Stop at
+// the first time t where another UAV b (not in `exclude`) is in flight and closer to the walker than
+// r_a + r_b + gamma (the collision-graph rule of updateCollidingPairs, with the same take-off / landing /
+// handover exemptions), and return b (random among the UAVs hit at that step). NO_AGENT once no UAV is
+// in flight any more (after the longest path every UAV has landed).
+// The released code (from MAPF-LNS2) only stopped on another UAV in the exact same cell at the same t,
+// which almost never happens with continuous separation distances, and could return members of the set.
+int InitLNS::randomWalk(int agent_id, const set<int>& exclude)
 {
-    int t = rand() % agents[agent_id].path.size();
-    int loc = agents[agent_id].path[t].location;
-    while (t <= path_table.makespan and
-           (path_table.table[loc].size() <= t or
-           path_table.table[loc][t].empty() or
-           (path_table.table[loc][t].size() == 1 and path_table.table[loc][t].front() == agent_id)))
+    const Path& own = agents[agent_id].path;
+    if (own.empty())
+        return NO_AGENT;
+    const int n = (int)agents.size();
+    const double ra = agents[agent_id].path_planner->radius;
+    int horizon = 0;
+    vector<int> candidates;
+    vector<std::pair<int, int>> handover(n, {1, 0});
+    for (int b = 0; b < n; b++)
     {
+        const Path& pb = agents[b].path;
+        if (b == agent_id || pb.empty() || exclude.count(b))
+            continue;
+        candidates.push_back(b);
+        horizon = max(horizon, (int)pb.size());
+        handover[b] = ConstraintTable::handoverWindow(pb, agents[b].path_planner->start_location,
+                                                      agents[b].path_planner->goal_location);
+    }
+    if (candidates.empty())
+        return NO_AGENT;
+
+    int t = rand() % (int)own.size();
+    int loc = own[t].location;
+    vector<int> hits;
+    while (t < horizon)
+    {
+        const int x = instance.getColCoordinate(loc), y = instance.getRowCoordinate(loc),
+                  z = instance.getDepthCoordinate(loc);
+        hits.clear();
+        for (int b : candidates)
+        {
+            const Path& pb = agents[b].path;
+            if (t >= (int)pb.size())
+                continue;   // landed
+            const size_t lb = pb[t].location;
+            if (notInFlight(pb, t, lb, handover[b]))
+                continue;   // take-off, landing, handover
+            const double dx = x - instance.getColCoordinate(lb), dy = y - instance.getRowCoordinate(lb),
+                         dz = z - instance.getDepthCoordinate(lb);
+            const double sep = ra + agents[b].path_planner->radius + ConstraintTable::global_safety_distance;
+            if (dx * dx + dy * dy + dz * dz < sep * sep)
+                hits.push_back(b);
+        }
+        if (!hits.empty())
+            return hits[rand() % hits.size()];
         auto next_locs = instance.getNeighbors(loc);
-        next_locs.push_back(loc);
-        int step = rand() % next_locs.size();
-        auto it = next_locs.begin();
+        next_locs.push_back(loc);   // wait
         loc = *std::next(next_locs.begin(), rand() % next_locs.size());
         t = t + 1;
     }
-    if (t > path_table.makespan)
-        return NO_AGENT;
-    else
-        return *std::next(path_table.table[loc][t].begin(), rand() % path_table.table[loc][t].size());
+    return NO_AGENT;
 }
 
 void InitLNS::writeIterStatsToFile(const string & file_name) const
@@ -743,6 +857,11 @@ bool InitLNS::hasCollision(const Agent& agent1, const Agent& agent2) const
     double radius1 = agent1.path_planner->radius;
     double radius2 = agent2.path_planner->radius;
     double safety_distance = radius1 + radius2 + 1.0; // Add 1-meter safety gap
+    if (path1.empty() || path2.empty()) return false;   // [fix] not planned
+    const std::pair<int, int> ho1 = ConstraintTable::handoverWindow(path1, agent1.path_planner->start_location,
+                                                                    agent1.path_planner->goal_location);
+    const std::pair<int, int> ho2 = ConstraintTable::handoverWindow(path2, agent2.path_planner->start_location,
+                                                                    agent2.path_planner->goal_location);
     
     int max_time = max(path1.size(), path2.size());
     
@@ -751,6 +870,8 @@ bool InitLNS::hasCollision(const Agent& agent1, const Agent& agent2) const
         // Get positions at time t
         size_t loc1 = (t < path1.size()) ? path1[t].location : path1.back().location;
         size_t loc2 = (t < path2.size()) ? path2[t].location : path2.back().location;
+        if (notInFlight(path1, t, loc1, ho1) || notInFlight(path2, t, loc2, ho2))
+            continue;   // [fix] take-off, landing, handover
         
         // Calculate 3D distance using coordinates
         int x1 = instance.getColCoordinate(loc1);

@@ -2,6 +2,8 @@
 #include "common.h"
 #include "CBSNode.h"
 #include "PathTable.h"
+#include <deque>
+#include <cstdint>
 
 class ConstraintTable
 {
@@ -55,6 +57,49 @@ public:
     
     void buildAgentPositionCache() const;
     void clearAgentPositionCache() const { agent_position_cache.clear(); }
+
+    // ---- Separation index for the soft-collision SIPP of InitLNS (path_table_for_CAT != nullptr) ----
+    // Same rule as InitLNS::updateCollidingPairs: UAVs a and b conflict at path index t (path index =
+    // absolute time) if their cells at t are closer than r_a + r_b + global_safety_distance; a UAV at
+    // its own hub or at the last cell of its path (take-off / landing; the last cell is the hub for a
+    // round trip, the destination for a one-way trip) or doing its parcel handover (see
+    // handoverWindow) is not checked; after its path the UAV has landed.
+    // prepareSeparationIndex(a) snapshots the other UAVs' paths for one search of UAV a;
+    // blockedTimes(loc) then gives the sorted path indices at which a would conflict at loc, and the
+    // index from which loc is blocked forever by a parked UAV (INT_MAX if never).
+    // landing_loc: the searching UAV's own landing cell besides its hub (one-way destination), exempt too
+    void prepareSeparationIndex(size_t agent_id, size_t landing_loc = std::numeric_limits<size_t>::max()) const;
+    // Parcel handover of a round trip (path ends at the hub): the path indices [first, last] of the
+    // stay at the delivery point that starts with the first arrival there. {1, 0} if none.
+    static std::pair<int, int> handoverWindow(const Path& path, size_t hub, size_t goal);
+    const std::vector<int>& blockedTimes(size_t loc, int& blocked_forever_from) const;
+    // Hard vertex constraints [t_min, t_max) stored at loc (NFZs in InitLNS), nullptr if none
+    const list< pair<int, int> >* hardVertexBlocks(size_t loc) const
+    {
+        auto it = ct.find(loc);
+        return it == ct.end() ? nullptr : &it->second;
+    }
+    // [speed] 3D buckets (SEP_BUCKET x SEP_BUCKET cells, one layer) and the sample's x, y stored in it
+    // (z = the bucket's layer): blockedTimes scans only the layers within reach and does no division
+    // per sample. Same blocked times as the 2D-bucket version (the layers it skips are >= reach away).
+    struct SepSample { double r; int t; short x, y; };
+    static constexpr int SEP_BUCKET = 3;                     // spatial bucket size (cells, x and y)
+    mutable std::vector<double> sep_radius;                  // radius per agent id
+    mutable std::vector<size_t> sep_hub;                     // hub (start location) per agent id
+    mutable std::vector<size_t> sep_goal;                    // delivery point (goal location) per agent id
+    mutable std::vector< std::vector<SepSample> > sep_buckets; // [(z * nby + y/B) * nbx + x/B]: in-flight samples
+    mutable std::vector<int> sep_used;                       // non-empty buckets (cleared at the next prepare)
+    // [speed] blockedTimes cache of the current search, one 64-bit word per cell: (build << 32) | n, with
+    // n = 0 if nothing is blocked there, else the sorted times are sep_pool[n - 1]. A cell with nothing
+    // blocked (the common case) costs one memory read (the former stamp/slot/pool cache cost three).
+    mutable std::vector<uint64_t> sep_key;
+    mutable std::deque< std::vector<int> > sep_pool;         // deque: returned references stay valid
+    mutable size_t sep_pool_used = 0;
+    mutable uint32_t sep_build = 0;                           // 0: index not prepared
+    mutable size_t sep_agent = std::numeric_limits<size_t>::max();
+    mutable size_t sep_landing = std::numeric_limits<size_t>::max();
+    mutable double sep_ra = 0.0, sep_rmax = 0.0;
+    mutable int sep_nbx = 0, sep_nby = 0, sep_nbz = 0;
 
     // Helper function to get an agent's move at a specific timestep
     // Moved here as it's used by geometric collision checks

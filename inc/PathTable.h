@@ -35,6 +35,7 @@ public:
     void insertPath(int agent_id);
     void deletePath(int agent_id);
     const Path* getPath(int agent_id) const {return paths[agent_id]; }
+    size_t numAgents() const { return paths.size(); }
     int getFutureNumOfCollisions(int loc, int time) const; // return #collisions when the agent waiting at loc starting from time forever
     int getNumOfCollisions(int from, int to, int to_time) const;
     bool hasCollisions(int from, int to, int to_time) const;

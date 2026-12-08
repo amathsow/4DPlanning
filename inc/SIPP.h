@@ -144,4 +144,11 @@ private:
 	                   const ConstraintTable& constraint_table);
 	Path generateWaitingPath(int location, double start_time, double wait_duration);
 	Path combinePathSegments(const Path& outbound, const Path& waiting, const Path& return_path);
+
+	// In-flight collision check for InitLNS (soft_collision with the CAT path table). The search time is
+	// the absolute time (= path index). True if the UAV at loc at any time in [t_from, t_to] would be
+	// closer than r_i + r_j + 1 to another UAV in flight (ConstraintTable::blockedTimes).
+	bool soft_check = false;
+	int soft_handover_cell = -1; // outbound leg of a round trip: the delivery point (arrival = handover, not checked)
+	bool softBlocked(int loc, int t_from, int t_to, const ConstraintTable& constraint_table) const;
 };

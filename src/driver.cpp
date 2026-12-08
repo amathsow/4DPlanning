@@ -75,10 +75,11 @@ int main(int argc, char** argv)
 	    if (succ)
 	    {
 	        lns.validateSolution();
-	        if (vm.count("outputPaths"))
-	        {
-	            lns.writePathsToFile(vm["outputPaths"].as<std::string>());
-	        }
+	    }
+	    // [diagnostic] write the paths even if no collision-free solution was found, so they can be checked
+	    if (vm.count("outputPaths"))
+	    {
+	        lns.writePathsToFile(vm["outputPaths"].as<std::string>());
 	    }
 	    if (vm.count("output"))
 	        lns.writeResultToFile(vm["output"].as<std::string>());

@@ -153,7 +153,21 @@ void ReservationTable::updateSIT_vertex_only(int location)
     const auto& ct_it = constraint_table.ct.find(location);
     if (ct_it != constraint_table.ct.end())
     {
+        // [fix] NFZs do not apply at the UAV's own start and goal cells (a hub or delivery point inside
+        // an NFZ is not a violation, as in the search's NFZ check); other constraints still do
+        bool own_cell = false;
+        auto info = constraint_table.agent_info.find(current_agent_id);
+        if (info != constraint_table.agent_info.end())
+            own_cell = (static_cast<size_t>(location) == info->second.start_location ||
+                        static_cast<size_t>(location) == info->second.goal_location);
         for (auto time_range : ct_it->second) {
+            if (own_cell) {
+                bool is_nfz = false;
+                for (const auto& nfz : constraint_table.nfz_constraints)
+                    if (std::get<0>(nfz) == location && std::get<1>(nfz) == time_range.first &&
+                        std::get<2>(nfz) == time_range.second) { is_nfz = true; break; }
+                if (is_nfz) continue;
+            }
             insert2SIT(location, time_range.first, time_range.second);
         }
     }

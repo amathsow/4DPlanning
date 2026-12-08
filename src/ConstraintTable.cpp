@@ -2,6 +2,7 @@
 #include <cmath>
 #include <iostream>
 #include <limits> // Required for numeric_limits
+#include <algorithm>
 
 
 double ConstraintTable::global_safety_distance = 1.0;
@@ -920,3 +921,129 @@ void ConstraintTable::buildAgentPositionCache() const {
     }
 }
 
+
+
+// ---------------------------------------------------------------------------------------------
+// Separation index for the soft-collision SIPP (see ConstraintTable.h)
+std::pair<int, int> ConstraintTable::handoverWindow(const Path& path, size_t hub, size_t goal)
+{
+    if (path.empty() || goal == hub || static_cast<size_t>(path.back().location) != hub)
+        return {1, 0};                                   // not a round trip
+    int first = 0;
+    while (first < static_cast<int>(path.size()) && static_cast<size_t>(path[first].location) != goal) first++;
+    if (first == static_cast<int>(path.size())) return {1, 0};
+    int last = first;
+    while (last + 1 < static_cast<int>(path.size()) && static_cast<size_t>(path[last + 1].location) == goal) last++;
+    return {first, last};
+}
+
+void ConstraintTable::prepareSeparationIndex(size_t agent_id, size_t landing_loc) const
+{
+    if (sep_key.size() != map_size) { sep_key.assign(map_size, 0); sep_build = 0; }
+    if (++sep_build == 0) { std::fill(sep_key.begin(), sep_key.end(), 0); sep_build = 1; }   // wrap-around
+    sep_pool_used = 0;
+    sep_agent = agent_id;
+    sep_landing = landing_loc;
+    sep_rmax = 0.0;
+    const int B = SEP_BUCKET;
+    const int cols = static_cast<int>(num_col);
+    const int layer = static_cast<int>(num_col * num_rows);
+    sep_nbx = (cols + B - 1) / B;
+    sep_nby = (static_cast<int>(num_rows) + B - 1) / B;
+    sep_nbz = static_cast<int>((map_size + layer - 1) / layer);
+    const size_t num_buckets = static_cast<size_t>(sep_nbx) * sep_nby * sep_nbz;
+    if (sep_buckets.size() != num_buckets) {
+        sep_buckets.assign(num_buckets, std::vector<SepSample>());
+        sep_used.clear();
+    }
+    for (int k : sep_used) sep_buckets[k].clear();            // [speed] only the buckets filled last time
+    sep_used.clear();
+    if (path_table_for_CAT == nullptr) return;
+
+    const size_t n = path_table_for_CAT->numAgents();
+    if (sep_radius.size() != n) {
+        sep_radius.assign(n, 0.0);
+        sep_hub.assign(n, std::numeric_limits<size_t>::max());
+        sep_goal.assign(n, std::numeric_limits<size_t>::max());
+        for (const auto& kv : agent_info)
+            if (kv.first < n) {
+                sep_radius[kv.first] = kv.second.radius;
+                sep_hub[kv.first] = kv.second.start_location;
+                sep_goal[kv.first] = kv.second.goal_location;
+            }
+    }
+    sep_ra = (agent_id < n) ? sep_radius[agent_id] : 0.0;
+
+    for (size_t b = 0; b < n; ++b) {
+        if (b == agent_id) continue;
+        const Path* pb = path_table_for_CAT->getPath(static_cast<int>(b));
+        if (pb == nullptr || pb->empty()) continue;            // not planned (yet)
+        const size_t hub = sep_hub[b];
+        const double rb = sep_radius[b];
+        const std::pair<int, int> handover = handoverWindow(*pb, hub, sep_goal[b]);
+        const size_t landing = pb->back().location;            // hub (round trip) or destination (one-way)
+        bool airborne = false;
+        for (int t = 0; t < static_cast<int>(pb->size()); ++t) {
+            const int loc = (*pb)[t].location;
+            if (static_cast<size_t>(loc) == hub || static_cast<size_t>(loc) == landing)
+                continue;                                         // take-off / landing (on the ground)
+            if (handover.first <= t && t <= handover.second) continue;   // parcel handover
+            const int x = loc % cols, y = (loc % layer) / cols, z = loc / layer;
+            const int k = (z * sep_nby + y / B) * sep_nbx + x / B;
+            std::vector<SepSample>& bucket = sep_buckets[k];
+            if (bucket.empty()) sep_used.push_back(k);
+            bucket.push_back({rb, t, static_cast<short>(x), static_cast<short>(y)});
+            airborne = true;
+        }
+        // after its path the UAV has landed (at its hub or one-way destination): not checked, no tail
+        if (airborne) sep_rmax = std::max(sep_rmax, rb);
+    }
+}
+
+const std::vector<int>& ConstraintTable::blockedTimes(size_t loc, int& blocked_forever_from) const
+{
+    static const std::vector<int> none;
+    // a UAV is not checked after its path (it has landed), so no cell is blocked forever
+    blocked_forever_from = std::numeric_limits<int>::max();
+    if (sep_build == 0 || loc >= sep_key.size()) return none;        // index not prepared
+    const uint64_t key = sep_key[loc];
+    if (static_cast<uint32_t>(key >> 32) == sep_build) {             // computed in this search
+        const uint32_t n = static_cast<uint32_t>(key);
+        return n == 0 ? none : sep_pool[n - 1];
+    }
+    const uint64_t stamp = static_cast<uint64_t>(sep_build) << 32;
+    if ((sep_agent < sep_hub.size() && loc == sep_hub[sep_agent]) || loc == sep_landing) {
+        sep_key[loc] = stamp;                                        // own take-off / landing cell
+        return none;
+    }
+    if (sep_pool_used == sep_pool.size()) sep_pool.emplace_back();
+    std::vector<int>& out = sep_pool[sep_pool_used];
+    out.clear();
+    const int cols = static_cast<int>(num_col), rows = static_cast<int>(num_rows);
+    const int layer = cols * rows;
+    const int q = static_cast<int>(loc);
+    const int qx = q % cols, qy = (q % layer) / cols, qz = q / layer;
+    const double reach = sep_ra + sep_rmax + global_safety_distance;
+    const int span = std::max(0, static_cast<int>(std::ceil(reach)) - 1);  // |d| < reach on each axis
+    const int B = SEP_BUCKET;
+    const int bx0 = std::max(0, qx - span) / B, bx1 = std::min(cols - 1, qx + span) / B;
+    const int by0 = std::max(0, qy - span) / B, by1 = std::min(rows - 1, qy + span) / B;
+    // [speed] only the layers within reach: |dz| > span means |dz| >= ceil(reach) >= sep, never a conflict
+    const int z0 = std::max(0, qz - span), z1 = std::min(sep_nbz - 1, qz + span);
+    for (int z = z0; z <= z1; ++z) {
+        const int dz = z - qz;
+        for (int by = by0; by <= by1; ++by)
+            for (int bx = bx0; bx <= bx1; ++bx)
+                for (const SepSample& s : sep_buckets[(z * sep_nby + by) * sep_nbx + bx]) {
+                    const double sep = sep_ra + s.r + global_safety_distance;
+                    const int dx = s.x - qx, dy = s.y - qy;
+                    if (std::abs(dx) >= sep || std::abs(dy) >= sep || std::abs(dz) >= sep) continue;
+                    if (std::sqrt(static_cast<double>(dx * dx + dy * dy + dz * dz)) < sep) out.push_back(s.t);
+                }
+    }
+    if (out.empty()) { sep_key[loc] = stamp; return none; }
+    std::sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    sep_key[loc] = stamp | static_cast<uint64_t>(++sep_pool_used);
+    return out;
+}

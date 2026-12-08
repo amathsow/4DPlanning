@@ -59,7 +59,10 @@ private:
     bool generateNeighborByCollisionGraph();
 
     // int findRandomAgent() const;
-    int randomWalk(int agent_id);
+    // Case 1 of the paper (Sec. 4.5): spatial random walk from agent_id's position at a random time;
+    // returns the first UAV not in `exclude` whose safety buffer overlaps the walker
+    // (distance < r_a + r_b + gamma, same exemptions as the collision graph), NO_AGENT if none
+    int randomWalk(int agent_id, const set<int>& exclude);
 
     void printCollisionGraph() const;
 
@@ -67,6 +70,9 @@ private:
             unordered_map<int, set<int>>& sub_graph);
 
     bool hasCollision(const Agent& agent1, const Agent& agent2) const;
+    int num_mismatches = 0;                         // [diagnostic]
+    void reportMismatch(int id, size_t new_pairs);  // [diagnostic]
+    void printRemainingCollisions() const;          // [diagnostic]
 
     bool verifyAgentNFZCompliance(const Agent& agent) const;
     
